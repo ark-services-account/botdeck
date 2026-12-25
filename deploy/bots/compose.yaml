@@ -6,6 +6,8 @@ services:
   botdeck:
     image: ${BOTDECK_IMAGE:?run scripts/install.sh first}
     container_name: botdeck
+    # The name people see for this machine in the app.
+    hostname: ${BOTDECK_HOSTNAME:-botdeck}
     restart: unless-stopped
     stop_grace_period: 30s
     # Loopback only. Put your own HTTPS in front, for example `tailscale serve`.
@@ -19,6 +21,8 @@ services:
     dns:
       - ${BOTDECK_DNS_1:-1.1.1.1}
       - ${BOTDECK_DNS_2:-9.9.9.9}
+    # Without this Docker copies the host's search domain, such as your tailnet's name.
+    dns_search: .
     mem_limit: ${BOTDECK_MEMORY:-4g}
     memswap_limit: ${BOTDECK_MEMORY:-4g}
     cpus: ${BOTDECK_CPUS:-3}
