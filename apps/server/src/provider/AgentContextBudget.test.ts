@@ -28,7 +28,10 @@ import * as EnvironmentThemeService from "../environmentTheme.ts";
 import * as HomeWidgets from "../homeWidgets.ts";
 // bots:
 import * as BotContributions from "../bots/BotContributions.ts";
+import * as BotFallback from "../bots/BotFallback.ts";
 import * as BotMemory from "../bots/BotMemory.ts";
+import * as BotMessaging from "../bots/BotMessaging.ts";
+import * as BotRooms from "../bots/BotRooms.ts";
 import * as BotService from "../bots/BotService.ts";
 import * as BotStore from "../bots/BotStore.ts";
 import * as GitManager from "../git/GitManager.ts";
@@ -310,9 +313,12 @@ const layerPeersAndHandoff = Layer.mergeAll(
 ).pipe(Layer.provideMerge(layerPeerForwarding));
 
 // bots: the handlers of the bot tools need them.
-const layerBots = Layer.mergeAll(BotService.layer, BotMemory.layer).pipe(
-  Layer.provide(Layer.mergeAll(BotContributions.layerNoRooms, BotContributions.layerNoInbox)),
+const layerBots = BotMessaging.layer.pipe(
+  Layer.provide(BotFallback.layer),
+  Layer.provideMerge(Layer.mergeAll(BotService.layer, BotMemory.layer)),
+  Layer.provide(Layer.mergeAll(BotRooms.layer, BotContributions.layerNoInbox)),
   Layer.provide(BotStore.layer),
+  Layer.provide(RuntimeLayer.layerEventSink),
 );
 
 const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
