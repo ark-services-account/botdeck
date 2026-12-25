@@ -9,6 +9,8 @@ import * as BotStore from "./BotStore.ts";
 
 /** About 4,000 tokens. A bot reads the rest with `bot_memories`. */
 const MEMORY_CHARACTERS = 16_000;
+/** The newest corrections by the person that go in with a message. */
+const MEMORY_EDITS = 10;
 
 export class BotIdentity extends Context.Service<
   BotIdentity,
@@ -19,6 +21,11 @@ export class BotIdentity extends Context.Service<
      * provider session is refreshed whenever it does.
      */
     readonly instructionsForThread: (threadId: ThreadId) => Effect.Effect<string | null, BotsError>;
+    /**
+     * The memories the person has changed, or null. A bot that has repeated the old version in this
+     * conversation believes itself over its instructions, so this goes in with the next message.
+     */
+    readonly memoryEditsForThread: (threadId: ThreadId) => Effect.Effect<string | null, BotsError>;
   }
 >()("t3/bots/BotIdentity") {}
 
@@ -99,7 +106,9 @@ You are a member of these group chats: ${input.rooms.join(", ")}. Post in one fr
 ${
   memory.lines.length === 0
     ? "Nothing yet."
-    : `${memory.lines.join("\n")}${memory.left === 0 ? "" : `\n\n${memory.left} older memories are left out here. Read them with bot_memories.`}`
+    : `This list is up to date. The person edits it too, so when an earlier message in this conversation says something else, the message is out of date and the list is right. Never save an old message over it.
+
+${memory.lines.join("\n")}${memory.left === 0 ? "" : `\n\n${memory.left} older memories are left out here. Read them with bot_memories.`}`
 }
 
 Save lasting facts, preferences and decisions with bot_remember as soon as you learn them, and remove what is no longer true with bot_forget. Do not save secrets or passing details.`,
@@ -128,7 +137,19 @@ const make = Effect.gen(function* () {
       folders: { root: folders.root, shared: folders.shared, own: folders.forBot(bot.slug) },
     });
   });
-  return BotIdentity.of({ instructionsForThread });
+  const memoryEditsForThread = Effect.fn("BotIdentity.memoryEditsForThread")(function* (
+    threadId: ThreadId,
+  ) {
+    const bot = yield* store.findByThread(threadId);
+    if (bot === null) return null;
+    const edited = (yield* store.listMemories(bot.id))
+      .filter(({ source, createdAt, updatedAt }) => source === "person" && updatedAt !== createdAt)
+      .toSorted((left, right) => left.updatedAt.localeCompare(right.updatedAt))
+      .slice(-MEMORY_EDITS);
+    if (edited.length === 0) return null;
+    return `The person corrected these entries in your memory list themselves. They replace anything said earlier in this conversation, by you or by them:\n${edited.map(({ text }) => bullet(text)).join("\n")}`;
+  });
+  return BotIdentity.of({ instructionsForThread, memoryEditsForThread });
 });
 
 export const layer = Layer.effect(BotIdentity, make);

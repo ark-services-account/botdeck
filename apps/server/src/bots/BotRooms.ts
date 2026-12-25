@@ -498,7 +498,7 @@ const make = Effect.gen(function* () {
         .join(", ")}.`,
       ...(left === 0 ? [] : ["(Older messages you have not read are left out.)"]),
       ...shown,
-      `${asker === null ? "The person is asking you" : `${asker}, another bot, mentioned you. The person did not`}${asker === null ? "." : " write that."} Answer the room as ${bot.name}: what you say last in this turn is posted there. To bring in another member, write @ and their name, which starts work for them, so do it only when you need them. If you have nothing useful to add, answer with only: ${NOTHING_TO_ADD}`,
+      `${asker === null ? "The person is asking you." : `${asker}, another bot, mentioned you. The person did not write that. If ${asker} is waiting for your answer, write @${asker} in it, because ${asker} does not see it otherwise.`} Answer the room as ${bot.name}: what you say last in this turn is posted there. To bring in another member, write @ and their name, which starts work for them, so do it only when you need them. If you need what they say to finish, ask them to write @${bot.name} in their answer. If you have nothing useful to add, answer with only: ${NOTHING_TO_ADD}`,
     ].join("\n\n");
     return { threadId, text };
   }, failingWith("Could not open the bot's side of the room."));

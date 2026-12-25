@@ -2619,10 +2619,16 @@ export const layer: Layer.Layer<
           (providerEventFiber) =>
             Effect.gen(function* () {
               yield* touchMcpCredential;
-              const appContext = yield* McpAppModelContext.forProvider(
+              const appNotes = yield* McpAppModelContext.forProvider(
                 mcpAppModelContext,
                 input.run.threadId,
               );
+              // bots: sent again only when it changes, like an app's note.
+              const memoryEdits = input.runtimePolicy.bot?.memoryEdits;
+              const appContext =
+                memoryEdits === undefined
+                  ? appNotes
+                  : [...appNotes, { key: "bot_memory_list", text: memoryEdits }];
               // Ingestion can settle the run during the context read. A failed
               // ownership read fails the start below.
               const shouldStart =

@@ -11,6 +11,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -288,12 +289,20 @@ it.effect("tells a bot's thread who it is, and follows its memories and brief", 
     assert.notInclude(after, "Only Leo knows this.");
     assert.equal((yield* memory.save({ botId: mia.id, text: "Invoices go to Ann." })).id, own.id);
 
+    // Only what the person corrected has to win over the conversation.
+    assert.isNull(yield* identity.memoryEditsForThread(mia.threadId));
+    yield* TestClock.adjust("1 minute");
+    yield* memory.save({ id: own.id, botId: mia.id, text: "Invoices go to Bea." });
+    const edits = (yield* identity.memoryEditsForThread(mia.threadId)) ?? "";
+    assert.include(edits, "Invoices go to Bea.");
+    assert.notInclude(edits, "Prefers short replies.");
+
     // One bot cannot reach into another's memory.
     assert.equal((yield* Effect.flip(memory.delete({ id: own.id }, leo.id))).code, "not_found");
     yield* memory.delete({ id: own.id }, mia.id);
     yield* bots.update({ id: mia.id, brief: "Watch the calendar." });
     const last = yield* told;
-    assert.notInclude(last, "Invoices go to Ann.");
+    assert.notInclude(last, "Invoices go to Bea.");
     assert.include(last, "Watch the calendar.");
   }).pipe(Effect.provide(layerBotsTest)),
 );

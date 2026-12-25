@@ -402,6 +402,7 @@ it.effect("carries a bot's current instructions, and none for an ordinary thread
         Layer.provide(
           Layer.succeed(BotIdentity.BotIdentity, {
             instructionsForThread: () => Effect.succeed(instructions),
+            memoryEditsForThread: () => Effect.succeed(null),
           }),
         ),
       ),

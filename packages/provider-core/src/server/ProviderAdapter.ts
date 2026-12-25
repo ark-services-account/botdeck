@@ -88,7 +88,9 @@ export const ProviderAdapterRuntimePolicy = Schema.Struct({
    * bots: set only for a bot's thread. Who the agent is there, in place of T3 Code's coding
    * guidance. It can change between turns, and the next turn must carry the new text.
    */
-  bot: Schema.optional(Schema.Struct({ instructions: Schema.String })),
+  bot: Schema.optional(
+    Schema.Struct({ instructions: Schema.String, memoryEdits: Schema.optional(Schema.String) }),
+  ),
   /**
    * bots: the server runs in a container that is itself the sandbox, so an agent's own command
    * sandbox cannot start.

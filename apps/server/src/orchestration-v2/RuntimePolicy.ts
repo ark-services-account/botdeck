@@ -224,9 +224,17 @@ export const layerFromProjectStore: Layer.Layer<
         );
         const environment = instanceSetsToken ? {} : yield* agentEnvironment.forCheckout(cwd);
         // bots: a bot must not answer without knowing who it is, so a failure here fails the turn.
-        const botInstructions = Option.isNone(botIdentity)
+        const bot = Option.isNone(botIdentity)
           ? null
-          : yield* botIdentity.value.instructionsForThread(input.thread.id).pipe(
+          : yield* Effect.all([
+              botIdentity.value.instructionsForThread(input.thread.id),
+              botIdentity.value.memoryEditsForThread(input.thread.id),
+            ]).pipe(
+              Effect.map(([instructions, memoryEdits]) =>
+                instructions === null
+                  ? null
+                  : { instructions, ...(memoryEdits === null ? {} : { memoryEdits }) },
+              ),
               Effect.mapError(
                 (cause) =>
                   new RuntimePolicyResolveError({
@@ -238,7 +246,7 @@ export const layerFromProjectStore: Layer.Layer<
             );
         return ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           ...policy,
-          ...(botInstructions === null ? {} : { bot: { instructions: botInstructions } }),
+          ...(bot === null ? {} : { bot }),
           ...(workspace === undefined || workspace.folders.length === 0 ? {} : { workspace }),
           ...(Object.keys(environment).length === 0 ? {} : { environment }),
         });

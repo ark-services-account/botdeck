@@ -24,6 +24,9 @@ const shared = {
   ],
 };
 
+// Codex asks the person before any tool that is destructive or reaches the open world, so each tool
+// here says it is neither. A bot that has to ask before it remembers something stops remembering.
+
 const Memory = Schema.Struct({
   id: BotMemoryId,
   text: Schema.String,
@@ -40,7 +43,8 @@ const MemoriesTool = Tool.make("bot_memories", {
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
   .annotate(Tool.Title, "Read bot memory")
   .annotate(Tool.Readonly, true)
-  .annotate(Tool.Destructive, false);
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
 
 const RememberTool = Tool.make("bot_remember", {
   ...shared,
@@ -62,7 +66,8 @@ const RememberTool = Tool.make("bot_remember", {
 })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
   .annotate(Tool.Title, "Remember")
-  .annotate(Tool.Destructive, false);
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
 
 const ForgetTool = Tool.make("bot_forget", {
   ...shared,
@@ -73,7 +78,8 @@ const ForgetTool = Tool.make("bot_forget", {
 })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
   .annotate(Tool.Title, "Forget")
-  .annotate(Tool.Destructive, true);
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
 
 const TeamTool = Tool.make("bot_team", {
   ...shared,
@@ -89,7 +95,8 @@ const TeamTool = Tool.make("bot_team", {
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
   .annotate(Tool.Title, "List the bot team")
   .annotate(Tool.Readonly, true)
-  .annotate(Tool.Destructive, false);
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
 
 const UpdateSelfTool = Tool.make("bot_update_self", {
   ...shared,
@@ -103,7 +110,9 @@ const UpdateSelfTool = Tool.make("bot_update_self", {
 })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
   .annotate(Tool.Title, "Change own brief")
-  .annotate(Tool.Destructive, true);
+  // Asks for itself, showing the new text.
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
 
 /** What a bot knows about itself and its team. Messaging between bots has its own toolkit. */
 export const BotToolkit = Toolkit.make(
