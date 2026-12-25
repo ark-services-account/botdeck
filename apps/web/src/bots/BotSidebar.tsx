@@ -19,6 +19,7 @@ import { useThreadRouteRef } from "../hooks/useThreadRouteTarget";
 import { cn } from "../lib/utils";
 import { BotAvatar, BotAvatarStack } from "./BotAvatar";
 import { openBotDialog } from "./botDialogs";
+import { previewLine } from "./bots.logic";
 import {
   type BotEntry,
   type RoomEntry,
@@ -278,7 +279,7 @@ function RoomRow({ entry }: { entry: RoomEntry }) {
   const line =
     room.workingBotIds.length > 0
       ? gt`Working`
-      : room.lastMessagePreview || members.map(({ name }) => name).join(", ");
+      : previewLine(room.lastMessagePreview) || members.map(({ name }) => name).join(", ");
   return (
     <SidebarMenuItem>
       <SidebarMenuButton

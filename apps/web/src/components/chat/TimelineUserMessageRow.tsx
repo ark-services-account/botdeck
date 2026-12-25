@@ -1,5 +1,6 @@
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { withoutBotEnvelope } from "../../bots/bots.logic"; // bots:
+import { useRoutineRun } from "../../bots/useRoutineRun"; // bots:
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
@@ -481,10 +482,14 @@ function AutomationMessageRow({
   const [expanded, setExpanded] = useState(false);
   const revealRef = findRevealRef(() => setExpanded(true));
   const { text, scheduledTaskId } = resolveUserMessagePresentation(row.message);
-  const summary =
-    useScheduledTaskTitle(ctx.activeThreadEnvironmentId, scheduledTaskId) ??
-    text.trim().split(/\r?\n/, 1)[0] ??
-    "";
+  const taskTitle = useScheduledTaskTitle(ctx.activeThreadEnvironmentId, scheduledTaskId);
+  // bots: on a bot's thread this is one of its routines, whose prompt the person need not read
+  const routine = useRoutineRun(
+    ctx.assistantName === undefined ? null : ctx.activeThreadEnvironmentId,
+    scheduledTaskId,
+  );
+  const label = routine?.label ?? gt`Automation`;
+  const summary = routine?.name ?? taskTitle ?? text.trim().split(/\r?\n/, 1)[0] ?? "";
 
   const revertTurnCount = row.revertTurnCount;
   const promptLink = promptLinkFor(text);
@@ -508,10 +513,10 @@ function AutomationMessageRow({
         )}
         data-user-message-bubble=""
       >
-        <MessageAuthorHeading>{gt`Automation`}</MessageAuthorHeading>
+        <MessageAuthorHeading>{label}</MessageAuthorHeading>
         <FoldedMessageHeader
           icon={CalendarClockIcon}
-          label={gt`Automation`}
+          label={label}
           fitLabel
           summary={summary}
           expanded={expanded}
@@ -536,7 +541,7 @@ function AutomationMessageRow({
       {expanded ? (
         <div className="flex w-full max-w-[80%] items-center justify-end pe-1 text-xs tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover:opacity-100">
           <div className="flex shrink-0 items-center gap-2">
-            {scheduledTaskId ? (
+            {scheduledTaskId && routine === null ? (
               <Link
                 to="/settings/scheduled-tasks"
                 search={{ environmentId: ctx.activeThreadEnvironmentId, taskId: scheduledTaskId }}

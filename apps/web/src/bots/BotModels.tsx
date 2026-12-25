@@ -128,6 +128,7 @@ export function BotModelFields({
   const nextModel =
     nextEntry?.models.find((model) => model.isDefault) ??
     nextEntry?.models.find((model) => !model.isLegacy);
+  const canAdd = fallbacks.length < BOT_FALLBACKS_MAX && nextEntry && nextModel;
   const move = (from: number, to: number) => {
     const next = [...fallbacks];
     next.splice(to, 0, ...next.splice(from, 1));
@@ -147,89 +148,91 @@ export function BotModelFields({
           onChange={(next) => onChange({ selection: next, fallbacks })}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">
-          <T>Backup models</T>
-        </span>
-        <p className="text-xs text-muted-foreground">
-          <T>
-            Used in this order when the model above hits its limit or is signed out. The bot goes
-            back to its own model afterwards.
-          </T>
-        </p>
-        {fallbacks.length > 0 ? (
-          <ol className="flex flex-col gap-1.5">
-            {fallbacks.map((fallback, index) => (
-              <li
-                // Rows have no identity of their own and hold no state.
-                // oxlint-disable-next-line react/no-array-index-key
-                key={index}
-                className="flex min-w-0 items-center gap-1"
-              >
-                <span className="w-4 shrink-0 text-xs text-muted-foreground tabular-nums">
-                  {index + 1}
-                </span>
-                <span className="flex min-w-0 flex-1">
-                  <ModelPicker
-                    environmentId={environmentId}
-                    models={models}
-                    selection={fallback}
+      {canAdd || fallbacks.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">
+            <T>Backup models</T>
+          </span>
+          <p className="text-xs text-muted-foreground">
+            <T>
+              Used in this order when the model above hits its limit or is signed out. The bot goes
+              back to its own model afterwards.
+            </T>
+          </p>
+          {fallbacks.length > 0 ? (
+            <ol className="flex flex-col gap-1.5">
+              {fallbacks.map((fallback, index) => (
+                <li
+                  // Rows have no identity of their own and hold no state.
+                  // oxlint-disable-next-line react/no-array-index-key
+                  key={index}
+                  className="flex min-w-0 items-center gap-1"
+                >
+                  <span className="w-4 shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {index + 1}
+                  </span>
+                  <span className="flex min-w-0 flex-1">
+                    <ModelPicker
+                      environmentId={environmentId}
+                      models={models}
+                      selection={fallback}
+                      disabled={disabled}
+                      onChange={(next) =>
+                        setFallbacks(fallbacks.map((item, at) => (at === index ? next : item)))
+                      }
+                    />
+                  </span>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={gt`Move backup ${{ number: index + 1 }} up`}
+                    disabled={disabled || index === 0}
+                    onClick={() => move(index, index - 1)}
+                  >
+                    <ArrowUpIcon />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={gt`Move backup ${{ number: index + 1 }} down`}
+                    disabled={disabled || index === fallbacks.length - 1}
+                    onClick={() => move(index, index + 1)}
+                  >
+                    <ArrowDownIcon />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={gt`Remove backup ${{ number: index + 1 }}`}
                     disabled={disabled}
-                    onChange={(next) =>
-                      setFallbacks(fallbacks.map((item, at) => (at === index ? next : item)))
-                    }
-                  />
-                </span>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={gt`Move backup ${{ number: index + 1 }} up`}
-                  disabled={disabled || index === 0}
-                  onClick={() => move(index, index - 1)}
-                >
-                  <ArrowUpIcon />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={gt`Move backup ${{ number: index + 1 }} down`}
-                  disabled={disabled || index === fallbacks.length - 1}
-                  onClick={() => move(index, index + 1)}
-                >
-                  <ArrowDownIcon />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={gt`Remove backup ${{ number: index + 1 }}`}
-                  disabled={disabled}
-                  onClick={() => setFallbacks(fallbacks.filter((_, at) => at !== index))}
-                >
-                  <XIcon />
-                </Button>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        {fallbacks.length < BOT_FALLBACKS_MAX && nextEntry && nextModel ? (
-          <div>
-            <Button
-              size="sm"
-              variant="ghost-muted"
-              disabled={disabled}
-              onClick={() =>
-                setFallbacks([
-                  ...fallbacks,
-                  createModelSelection(nextEntry.instanceId, nextModel.slug),
-                ])
-              }
-            >
-              <PlusIcon />
-              <T>Add a backup</T>
-            </Button>
-          </div>
-        ) : null}
-      </div>
+                    onClick={() => setFallbacks(fallbacks.filter((_, at) => at !== index))}
+                  >
+                    <XIcon />
+                  </Button>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {canAdd ? (
+            <div>
+              <Button
+                size="sm"
+                variant="ghost-muted"
+                disabled={disabled}
+                onClick={() =>
+                  setFallbacks([
+                    ...fallbacks,
+                    createModelSelection(nextEntry.instanceId, nextModel.slug),
+                  ])
+                }
+              >
+                <PlusIcon />
+                <T>Add a backup</T>
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

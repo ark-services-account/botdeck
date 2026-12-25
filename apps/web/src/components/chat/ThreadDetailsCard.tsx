@@ -21,6 +21,8 @@ import { observeResize } from "../../lib/observeResize";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 
+const OPEN_DIALOG_SELECTOR = '[data-slot$="dialog-popup"]:is([data-open],[data-ending-style])';
+
 export function ThreadDetailsCard({
   threadRef,
   anchor,
@@ -140,6 +142,11 @@ export function ThreadDetailsCard({
       handle={handle}
       open={mode === "popover" && popoverOpen}
       onOpenChange={(open, details) => {
+        // bots: answering a dialog the card opened, a confirmation or a form, is not leaving the card.
+        if (!open && ownerDocument.querySelector(OPEN_DIALOG_SELECTOR)) {
+          details.cancel();
+          return;
+        }
         // Escape during a block drag cancels the drag, which listens on the document.
         if (
           !open &&

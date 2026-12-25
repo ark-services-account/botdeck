@@ -6,6 +6,7 @@ import {
   mentionAtCaret,
   splitMentions,
   withoutBotEnvelope,
+  withoutBotProjects,
   withoutBotThreads,
 } from "./bots.logic";
 
@@ -41,6 +42,16 @@ it("hides what was hidden last time until an environment's bots arrive, then tru
     remembered,
   );
   expect(arrived.threadKeys.size).toBe(0);
+});
+
+it("hides the bots' computer on a device that has never seen it, before the bots arrive", () => {
+  const project = (id: string, workspaceRoot: string) => ({ environmentId, id, workspaceRoot });
+  const projects = [
+    project("computer", "/data/t3/userdata/computer"),
+    project("mine", "/home/sam/computer"),
+  ];
+  const scope = buildHiddenBotScope([{ environmentId, snapshot: null }], undefined, projects);
+  expect(withoutBotProjects(projects, scope).map(({ id }) => id)).toEqual(["mine"]);
 });
 
 it("offers a mention while a name with a space is being typed, and not inside an email address", () => {

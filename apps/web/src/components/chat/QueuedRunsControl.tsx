@@ -1,4 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useIsBotThread } from "../../bots/state"; // bots:
+import { useRoutineRun } from "../../bots/useRoutineRun"; // bots:
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
@@ -125,9 +127,9 @@ export function QueuedRunsControl({
   const steerShortcutKeyParts = props.steerShortcut
     ? formatShortcutKeyParts(props.steerShortcut)
     : null;
-  const projection = useQuietThreadProjection(
-    scopeThreadRef(props.environmentId, props.threadId),
-  )?.projection;
+  const threadRef = scopeThreadRef(props.environmentId, props.threadId);
+  const projection = useQuietThreadProjection(threadRef)?.projection;
+  const onBotThread = useIsBotThread(threadRef, null); // bots:
   const promote = useAtomCommand(threadEnvironment.promoteQueuedRun);
   const resume = useAtomCommand(threadEnvironment.resumeThreadQueue);
   const cancel = useAtomCommand(threadEnvironment.cancelQueuedRun);
@@ -352,6 +354,7 @@ export function QueuedRunsControl({
             >
               <QueuedMessage
                 environmentId={props.environmentId}
+                onBotThread={onBotThread}
                 message={item.message}
                 previewText={previewText}
                 thumbnails={item.thumbnails}
@@ -584,6 +587,7 @@ function QueuedMessageText({ text }: { readonly text: string }) {
 /** A queued turn wears its sent form's attribution; only the dashed edge and controls differ. */
 function QueuedMessage(props: {
   readonly environmentId: EnvironmentId;
+  readonly onBotThread: boolean; // bots:
   readonly message: QueuedRunMessage | undefined;
   readonly previewText: string;
   readonly thumbnails: ReadonlyArray<ChatImageAttachment>;
@@ -604,6 +608,8 @@ function QueuedMessage(props: {
     (senderThreadId === undefined ? null : scopeThreadRef(props.environmentId, senderThreadId));
   const [expanded, setExpanded] = useState(false);
   const taskTitle = useScheduledTaskTitle(props.environmentId, scheduledTaskId);
+  // bots: named as in the chat once it is sent
+  const routine = useRoutineRun(props.onBotThread ? props.environmentId : null, scheduledTaskId);
   const senderShellTitle = useQuietThreadShellSelector(
     attribution === "agent" ? senderRef : null,
     selectShellTitle,
@@ -620,9 +626,9 @@ function QueuedMessage(props: {
     attribution === "automation"
       ? {
           icon: CalendarClockIcon,
-          label: gt`Automation`,
+          label: routine?.label ?? gt`Automation`,
           fitLabel: true,
-          summary: taskTitle ?? summaryText.split(/\r?\n/, 1)[0] ?? "",
+          summary: routine?.name ?? taskTitle ?? summaryText.split(/\r?\n/, 1)[0] ?? "",
         }
       : attribution === "agent"
         ? {
@@ -723,7 +729,7 @@ function QueuedMessage(props: {
                 <T>Open thread</T>
               </InlineButton>
             ) : null}
-            {scheduledTaskId ? (
+            {scheduledTaskId && routine === null ? (
               <InlineButton
                 tone="muted"
                 render={

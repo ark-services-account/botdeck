@@ -203,11 +203,12 @@ function RoomView({ entry }: { entry: RoomEntry }) {
                       message={item.message}
                       continued={item.continued}
                       bots={bots}
+                      members={members}
                     />
                   ) : (
                     <PendingRow
                       pending={item.pending}
-                      bots={bots}
+                      members={members}
                       onRetry={() => void send(item.pending.text, item.pending.id)}
                     />
                   )}
@@ -308,10 +309,10 @@ function RoomMenu({ entry }: { entry: RoomEntry }) {
   );
 }
 
-function PersonBubble({ text, bots }: { text: string; bots: ReadonlyArray<Bot> }) {
+function PersonBubble({ text, members }: { text: string; members: ReadonlyArray<Bot> }) {
   return (
     <div className="max-w-[85%] rounded-2xl bg-message px-3.5 py-2 text-sm whitespace-pre-wrap text-message-foreground wrap-anywhere">
-      {splitMentions(text, [...bots, EVERYONE]).map((segment, index) =>
+      {splitMentions(text, [...members, EVERYONE]).map((segment, index) =>
         segment.type === "text" ? (
           segment.text
         ) : (
@@ -331,17 +332,17 @@ function PersonBubble({ text, bots }: { text: string; bots: ReadonlyArray<Bot> }
 
 function PendingRow({
   pending,
-  bots,
+  members,
   onRetry,
 }: {
   pending: PendingMessage;
-  bots: ReadonlyArray<Bot>;
+  members: ReadonlyArray<Bot>;
   onRetry: () => void;
 }) {
   return (
     <div className="flex flex-col items-end gap-1 pt-4">
       <div className={cn("flex w-full justify-end", pending.error === null && "opacity-60")}>
-        <PersonBubble text={pending.text} bots={bots} />
+        <PersonBubble text={pending.text} members={members} />
       </div>
       {pending.error === null ? null : (
         <div role="alert" className="flex items-center gap-2 text-xs text-destructive-foreground">
@@ -361,12 +362,15 @@ function RoomMessage({
   message,
   continued,
   bots,
+  members,
 }: {
   environmentId: RoomEntry["environmentId"];
   roomId: RoomEntry["room"]["id"];
   message: BotRoomMessage;
   continued: boolean;
+  /** Every bot on the computer: one that has left the room still owns what it said. */
   bots: ReadonlyArray<Bot>;
+  members: ReadonlyArray<Bot>;
 }) {
   const gt = useGT();
   const { author } = message;
@@ -380,7 +384,7 @@ function RoomMessage({
   if (author.type === "person") {
     return (
       <div className={cn("flex justify-end", continued ? "pt-1" : "pt-5")}>
-        <PersonBubble text={message.text} bots={bots} />
+        <PersonBubble text={message.text} members={members} />
       </div>
     );
   }

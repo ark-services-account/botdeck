@@ -20,6 +20,7 @@ import { readLocalStorageValue, writeLocalStorageValue } from "../hooks/useLocal
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentAtomList, environmentIdsKey } from "../state/environmentAtomList";
 import { environmentPresentations } from "../state/presentation";
+import { environmentProjects } from "../state/projects";
 import { serverEnvironment } from "../state/server";
 import { setBotThreadLookup } from "./botThreads";
 import {
@@ -205,6 +206,7 @@ export const hiddenBotScopeAtom = held("hidden-scope", (get): HiddenBotScope =>
   buildHiddenBotScope(
     get(environmentBotsAtom),
     readLocalStorageValue(REMEMBERED_SCOPE_KEY, NOTHING_REMEMBERED, RememberedScopeSchema),
+    get(environmentProjects.projectsAtom),
   ),
 );
 

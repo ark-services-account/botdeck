@@ -15,6 +15,10 @@ export interface RememberedBotScope {
 
 export const NOTHING_REMEMBERED: RememberedBotScope = { projectKeys: [], threadKeys: [] };
 
+// The server roots the shared computer in its state folder. The path is known as soon as projects
+// are, so a device that has never opened the app does not list the computer while bots load.
+const COMPUTER_ROOT = /[\\/](?:userdata|dev)[\\/]computer[\\/]?$/;
+
 const scopedId = (environmentId: string, id: string) => `${environmentId}:${id}`;
 
 export function isBotThread(
@@ -39,6 +43,11 @@ export function buildHiddenBotScope(
   }>,
   /** Stands in for environments whose bots have not arrived yet. */
   remembered: RememberedBotScope = NOTHING_REMEMBERED,
+  projects: ReadonlyArray<{
+    readonly environmentId: string;
+    readonly id: string;
+    readonly workspaceRoot: string;
+  }> = [],
 ): HiddenBotScope {
   const projectKeys = new Set<string>();
   const threadKeys = new Set<string>();
@@ -55,6 +64,8 @@ export function buildHiddenBotScope(
     for (const threadId of snapshot.roomThreadIds)
       threadKeys.add(scopedId(environmentId, threadId));
   }
+  for (const { environmentId, id, workspaceRoot } of projects)
+    if (COMPUTER_ROOT.test(workspaceRoot)) projectKeys.add(scopedId(environmentId, id));
   return { projectKeys, threadKeys };
 }
 
