@@ -20,7 +20,8 @@ COPY . .
 RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 ENV PATH=/src/node_modules/.bin:$PATH
 RUN pnpm install --frozen-lockfile --filter @t3tools/monorepo --filter 't3...' --filter '@t3tools/web...' --filter '@t3tools/scripts...'
-RUN vp run --filter t3 build
+# Source maps are stripped from the result and cost over 1 GB of memory to make.
+RUN T3CODE_WEB_SOURCEMAP=0 vp run --filter t3 build
 COPY --from=monitor /t3-resource-monitor /tmp/monitor/t3-resource-monitor
 RUN set -eu; \
   arch="$(node -p 'process.arch')"; \

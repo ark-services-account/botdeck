@@ -17,6 +17,7 @@ tag="botdeck:$revision"
 
 # The classic builder honours these limits, so a build cannot starve the host. BuildKit ignores them.
 memory="${BOTDECK_BUILD_MEMORY:-4g}"
+swap="${BOTDECK_BUILD_MEMORY_AND_SWAP:-7g}"
 cpus="${BOTDECK_BUILD_CPUS:-3}"
 args=()
 for name in CLAUDE_CODE_VERSION CODEX_VERSION EXTRA_PACKAGES BUILD_HEAP_MB; do
@@ -25,7 +26,7 @@ done
 
 say "Building $tag (up to $memory of memory and $cpus CPUs)"
 context | DOCKER_BUILDKIT=0 nice -n 10 docker build \
-  --memory "$memory" --memory-swap "$memory" --cpu-period 100000 --cpu-quota "$((cpus * 100000))" --cpu-shares 256 \
+  --memory "$memory" --memory-swap "$swap" --cpu-period 100000 --cpu-quota "$((cpus * 100000))" --cpu-shares 256 \
   --label org.opencontainers.image.revision="$revision" \
   "${args[@]}" -t "$tag" -f deploy/bots/Dockerfile - >&2
 # The build stages are several GB. Keep them only when you are working on the image.
