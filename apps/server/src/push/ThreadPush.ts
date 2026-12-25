@@ -47,7 +47,7 @@ interface PersonRow {
  * Whether the latest work in a thread goes back to something a person asked for. Runs the server
  * starts itself, such as one woken by finished background work, carry on the run before them.
  */
-export const personStartedLatestWork = Effect.fn("ThreadPush.personStartedLatestWork")(function* (
+const personStartedLatestWork = Effect.fn("ThreadPush.personStartedLatestWork")(function* (
   threadId: ThreadId,
 ) {
   const sql = yield* SqlClient.SqlClient;
