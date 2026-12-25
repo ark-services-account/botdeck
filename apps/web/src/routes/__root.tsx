@@ -43,6 +43,7 @@ import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoo
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
 import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
 import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
+import { SignedOutWatch } from "../ownerLogin/SignedOutWatch"; // bots:
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { Button } from "../components/ui/button";
 import { StandalonePage, StandalonePageHeader } from "../components/ui/standalone-page";
@@ -239,6 +240,7 @@ function RootRouteBranch() {
   return (
     <>
       <ChatGptWelcomeCoordinator />
+      {/* bots: */ primaryEnvironmentAuthenticated ? <SignedOutWatch /> : null}
       {/* Outside the Welcome/app branch: leaving Welcome remounts that subtree, which would drop
           an activation in flight, such as the one that opens a project from Welcome. */}
       {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
