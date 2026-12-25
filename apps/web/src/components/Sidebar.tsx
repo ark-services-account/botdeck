@@ -114,6 +114,8 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
+import { BotSidebar, useSidebarSection } from "../bots/BotSidebar";
+import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
   isSubfolderOfRepositoryGroup,
@@ -1233,6 +1235,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
+  const [threadSectionOpen, setThreadSectionOpen] = useSidebarSection("threads"); // bots:
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const threads =
     excludedEnvironmentIds.size === 0
@@ -3798,6 +3801,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          {/* bots: inbox, bots and rooms, with the project threads folded under their own header */}
+          <BotSidebar query={threadSearchQuery} excludedEnvironmentIds={excludedEnvironmentIds} />
+          {showThreadList ? (
+            <CollapsibleSectionHeader
+              expanded={threadSectionOpen}
+              onClick={() => setThreadSectionOpen(!threadSectionOpen)}
+            >
+              <T>Projects and threads</T>
+            </CollapsibleSectionHeader>
+          ) : null}
           {showRecentSearches ? (
             <>
               <ul
@@ -3959,7 +3972,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             )
           ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
-          {showEmptyState ? (
+          {showEmptyState && threadSectionOpen ? (
             <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
               {projects.length === 0 ? (
                 <>
@@ -3999,7 +4012,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               )}
             </div>
           ) : null}
-          {showThreadList ? (
+          {showThreadList && threadSectionOpen ? (
             <DndContext
               sensors={dndSensors}
               autoScroll={isContextDrag ? false : SIDEBAR_AUTO_SCROLL}

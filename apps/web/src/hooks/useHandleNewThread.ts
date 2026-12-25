@@ -19,6 +19,7 @@ import {
   type DraftThreadState,
   useComposerDraftStore,
 } from "../composerDraftStore";
+import { useIsBotThread } from "../bots/state";
 import { hasPendingKeys } from "../components/chat/pendingKeys";
 import { newDraftId, newThreadId } from "../lib/utils";
 import { orderItemsByPreferredIds } from "../components/Sidebar.logic";
@@ -500,6 +501,8 @@ export function useHandleNewThread() {
         : useComposerDraftStore.getState().getDraftSession(routeTarget.draftId)
       : null,
   );
+  // bots: a new thread never starts from a bot's chat, whose project is the bots' computer
+  const onBotThread = useIsBotThread(routeThreadRef, activeThread?.projectId ?? null);
   const projects = useProjects();
   const handleNewThread = useNewThreadHandler();
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
@@ -513,7 +516,7 @@ export function useHandleNewThread() {
 
   return {
     activeDraftThread,
-    activeThread,
+    activeThread: onBotThread ? null : activeThread,
     defaultProjectRef,
     defaultProjectFallbackReady,
     handleNewThread,

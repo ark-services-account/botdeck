@@ -1,6 +1,7 @@
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useParams } from "@tanstack/react-router";
 
+import { useBotThreadRef } from "../bots/state";
 import {
   resolveThreadRouteRef,
   resolveThreadRouteTarget,
@@ -10,13 +11,15 @@ import {
 function useThreadRouteIds() {
   const environmentId = useParams({ strict: false, select: (params) => params.environmentId });
   const threadId = useParams({ strict: false, select: (params) => params.threadId });
-  return { environmentId, threadId };
+  // bots: a bot's page is its home thread
+  const botThread = useBotThreadRef(useParams({ strict: false, select: (params) => params.botId }));
+  return botThread ?? { environmentId, threadId };
 }
 
 export function useThreadRouteTarget(): ThreadRouteTarget | null {
-  const { environmentId, threadId } = useThreadRouteIds();
+  const ids = useThreadRouteIds();
   const draftId = useParams({ strict: false, select: (params) => params.draftId });
-  return resolveThreadRouteTarget({ environmentId, threadId, draftId });
+  return resolveThreadRouteTarget({ ...ids, draftId });
 }
 
 export function useThreadRouteRef(): ScopedThreadRef | null {

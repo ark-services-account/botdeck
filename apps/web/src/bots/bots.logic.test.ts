@@ -1,0 +1,60 @@
+import type { BotId, EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { expect, it } from "vite-plus/test";
+
+import {
+  buildHiddenBotScope,
+  mentionAtCaret,
+  splitMentions,
+  withoutBotThreads,
+} from "./bots.logic";
+
+const environmentId = "laptop" as EnvironmentId;
+const thread = (id: string, projectId = "work") => ({ environmentId, id, projectId });
+
+it("hides home, room and computer threads, on their own environment only", () => {
+  const scope = buildHiddenBotScope([
+    {
+      environmentId,
+      snapshot: {
+        bots: [{ id: "morgan" as BotId, threadId: "home" as ThreadId } as never],
+        computerProjectId: "computer" as ProjectId,
+        roomThreadIds: ["room" as ThreadId],
+      },
+    },
+  ]);
+  const elsewhere = { ...thread("home"), environmentId: "server" };
+  expect(
+    withoutBotThreads(
+      [thread("home"), thread("room"), thread("scratch", "computer"), thread("mine"), elsewhere],
+      scope,
+    ),
+  ).toEqual([thread("mine"), elsewhere]);
+});
+
+it("hides what was hidden last time until an environment's bots arrive, then trusts the server", () => {
+  const remembered = { projectKeys: [], threadKeys: ["laptop:home", "gone:home"] };
+  const waiting = buildHiddenBotScope([{ environmentId, snapshot: null }], remembered);
+  expect([...waiting.threadKeys]).toEqual(["laptop:home"]);
+  const arrived = buildHiddenBotScope(
+    [{ environmentId, snapshot: { bots: [], computerProjectId: null, roomThreadIds: [] } }],
+    remembered,
+  );
+  expect(arrived.threadKeys.size).toBe(0);
+});
+
+it("offers a mention while a name with a space is being typed, and not inside an email address", () => {
+  const names = ["Morgan", "Data Dot"];
+  expect(mentionAtCaret("ask @data d", 11, names)).toEqual({ start: 4, query: "data d" });
+  expect(mentionAtCaret("sam@mor", 7, names)).toBeNull();
+  expect(mentionAtCaret("@Morgan please", 14, names)).toBeNull();
+});
+
+it("marks the longest name, so @Ann does not claim part of @Anna", () => {
+  const ann = { id: "ann" as BotId, name: "Ann" };
+  const anna = { id: "anna" as BotId, name: "Anna" };
+  expect(splitMentions("hi @anna!", [ann, anna])).toEqual([
+    { type: "text", text: "hi " },
+    { type: "mention", text: "@anna", bot: anna },
+    { type: "text", text: "!" },
+  ]);
+});

@@ -124,6 +124,7 @@ import {
   extendReplacementRangeForTrailingSpace,
   replaceTextRange,
 } from "../../composer-logic";
+import { useBotForThread } from "../../bots/state";
 import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
 import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
 import { threadHasStarted } from "../../lib/chatThreadActions";
@@ -814,6 +815,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     canMoveEditingQueuedMessageToStash,
     onMoveEditingQueuedMessageToStash,
   } = props;
+  const bot = useBotForThread(routeThreadRef)?.bot; // bots:
   const {
     activePendingProgress: incomingPendingProgress,
     activePendingResolvedAnswers,
@@ -4970,22 +4972,26 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   onClick={expandMobileComposerStable}
                   aria-label={gt`Expand composer`}
                 >
-                  {prompt.trim() ? (
-                    <CollapsedComposerPromptPreview
-                      prompt={prompt}
-                      skills={selectedProviderSkills}
-                      contextRecords={composerContextRecords}
-                      theme={resolvedTheme}
-                    />
-                  ) : showProviderUnavailable ? (
-                    gt`Enable a provider in Settings`
-                  ) : prompt.length === 0 && offeredPromptSuggestion !== null ? (
-                    <span dir="auto" className="block truncate text-start">
-                      {offeredPromptSuggestion}
-                    </span>
-                  ) : (
-                    gt`Ask anything...`
-                  )}
+                  {
+                    prompt.trim() ? (
+                      <CollapsedComposerPromptPreview
+                        prompt={prompt}
+                        skills={selectedProviderSkills}
+                        contextRecords={composerContextRecords}
+                        theme={resolvedTheme}
+                      />
+                    ) : showProviderUnavailable ? (
+                      gt`Enable a provider in Settings`
+                    ) : prompt.length === 0 && offeredPromptSuggestion !== null ? (
+                      <span dir="auto" className="block truncate text-start">
+                        {offeredPromptSuggestion}
+                      </span>
+                    ) : bot ? (
+                      gt`Message ${{ name: bot.name }}`
+                    ) : (
+                      gt`Ask anything...`
+                    ) // bots:
+                  }
                 </button>
                 {collapsedComposerImagePreviews}
                 <CollapsedComposerStopAction
@@ -5185,7 +5191,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
                               ? gt`Enable a provider in Settings to send a message`
-                              : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                              : (offeredPromptSuggestion ??
+                                (bot // bots:
+                                  ? gt`Message ${{ name: bot.name }}`
+                                  : m(DEFAULT_COMPOSER_PLACEHOLDER)))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (

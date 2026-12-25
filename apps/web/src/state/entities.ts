@@ -34,6 +34,8 @@ import type {
 } from "@t3tools/contracts";
 import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { Atom } from "effect/reactivity";
+import { withoutBotProjects, withoutBotThreads } from "../bots/bots.logic";
+import { hiddenBotScopeAtom } from "../bots/state";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentProjects } from "./projects";
 import { environmentPresentations } from "./presentation";
@@ -108,8 +110,29 @@ export function useEnvironmentThreadRefs(
   );
 }
 
+// bots: lists leave out the bots' computer and its threads, which have their own sidebar section.
+/** Rebuilt on every push, so equal lists must keep their identity. */
+const sameList = (left: unknown, right: unknown) =>
+  arrayElementsEqual(left as ReadonlyArray<unknown>, right as ReadonlyArray<unknown>);
+
+const listedProjectsAtom = Atom.make((get) =>
+  withoutBotProjects(get(environmentProjects.projectsAtom), get(hiddenBotScopeAtom)),
+).pipe(Atom.withEquality(sameList), Atom.withLabel("web-projects:without-bots"));
+
+const withoutBotThreadsAtom = (source: Atom.Atom<ReadonlyArray<EnvironmentThreadShell>>) =>
+  Atom.make((get) => withoutBotThreads(get(source), get(hiddenBotScopeAtom))).pipe(
+    Atom.withEquality(sameList),
+    Atom.withLabel("web-thread-shells:without-bots"),
+  );
+export const listedThreadShellsAtom = withoutBotThreadsAtom(
+  environmentThreadShells.visibleThreadShellsAtom,
+);
+const listedQuietThreadShellsAtom = withoutBotThreadsAtom(
+  environmentThreadShells.quietThreadShellsAtom,
+);
+
 export function useProjects(): ReadonlyArray<EnvironmentProject> {
-  return useAtomValue(environmentProjects.projectsAtom);
+  return useAtomValue(listedProjectsAtom);
 }
 
 /**
@@ -132,15 +155,11 @@ export function useHiddenThreadKeys(): ReadonlySet<string> {
 
 /** Thread shells minus those the tag filter hides, for lists that show threads to the user. */
 export function useVisibleThreadShells(enabled = true): ReadonlyArray<EnvironmentThreadShell> {
-  return useAtomValue(
-    enabled ? environmentThreadShells.visibleThreadShellsAtom : EMPTY_THREAD_SHELLS_ATOM,
-  );
+  return useAtomValue(enabled ? listedThreadShellsAtom : EMPTY_THREAD_SHELLS_ATOM);
 }
 
 // Only the scheduled task destination picker reads this, so it reseeds from live rows on each open.
-const destinationThreadShellsAtom = quietThreadShellList(
-  environmentThreadShells.visibleThreadShellsAtom,
-);
+const destinationThreadShellsAtom = quietThreadShellList(listedThreadShellsAtom);
 
 /** Visible thread shells held through streaming ticks and recorded opens while `enabled`. */
 export function useDestinationThreadShells(
@@ -151,10 +170,7 @@ export function useDestinationThreadShells(
 
 // Only the command palette reads this, and it mounts only while open, so it reseeds from live
 // rows on each open. It ranks Recent Threads by recorded opens, so it follows them.
-const paletteThreadShellsAtom = quietThreadShellList(
-  environmentThreadShells.visibleThreadShellsAtom,
-  { followOpens: true },
-);
+const paletteThreadShellsAtom = quietThreadShellList(listedThreadShellsAtom, { followOpens: true });
 
 /** Visible thread shells held through streaming ticks while mounted. */
 export function usePaletteThreadShells(): ReadonlyArray<EnvironmentThreadShell> {
@@ -227,11 +243,7 @@ export function useThreadIssueLinks(ref: ScopedThreadRef): ReadonlyArray<ThreadI
 
 /** Every thread shell, held through streaming ticks and recorded opens unless `live` is set. */
 export function useQuietThreadShells(live = false): ReadonlyArray<EnvironmentThreadShell> {
-  return useAtomValue(
-    live
-      ? environmentThreadShells.visibleThreadShellsAtom
-      : environmentThreadShells.quietThreadShellsAtom,
-  );
+  return useAtomValue(live ? listedThreadShellsAtom : listedQuietThreadShellsAtom);
 }
 
 export function useChildThreadInputs(ref: ScopedThreadRef | null) {
@@ -364,6 +376,11 @@ export function subscribeProject(
 
 export function readProjects(): ReadonlyArray<EnvironmentProject> {
   return appAtomRegistry.get(environmentProjects.projectsAtom);
+}
+
+/** `useProjects` outside React: without the bots' computer. */
+export function readListedProjects(): ReadonlyArray<EnvironmentProject> {
+  return appAtomRegistry.get(listedProjectsAtom);
 }
 
 export function subscribeProjects(
@@ -506,7 +523,7 @@ export function readThreadShells(): ReadonlyArray<EnvironmentThreadShell> {
 }
 
 export function readVisibleThreadShells(): ReadonlyArray<EnvironmentThreadShell> {
-  return appAtomRegistry.get(environmentThreadShells.visibleThreadShellsAtom);
+  return appAtomRegistry.get(listedThreadShellsAtom);
 }
 
 export function readDelegatedUnderParent(): ReadonlySet<string> {

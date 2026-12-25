@@ -1,0 +1,89 @@
+import { useNavigate } from "@tanstack/react-router";
+import { BotIcon, InboxIcon, PlusIcon, UsersIcon } from "lucide-react";
+import { useGT } from "gt-react";
+
+import { type CommandPaletteActionItem, ITEM_ICON_CLASS } from "../components/CommandPalette.logic";
+import { BotAvatar, BotAvatarStack } from "./BotAvatar";
+import { openBotDialog } from "./botDialogs";
+import { useBotEntries, useInboxCount, useRoomEntries } from "./state";
+
+/** Everything about bots the command palette offers. */
+export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
+  const gt = useGT();
+  const navigate = useNavigate();
+  const bots = useBotEntries();
+  const rooms = useRoomEntries();
+  const inbox = useInboxCount();
+  return [
+    ...bots.map(({ bot }): CommandPaletteActionItem => ({
+      kind: "action",
+      value: `bot:${bot.id}`,
+      searchTerms: [bot.name, bot.title, "bot", "message", "chat"],
+      title: gt`Message ${{ name: bot.name }}`,
+      description: bot.title,
+      icon: <BotAvatar avatar={bot.avatar} size="xs" />,
+      run: async () => {
+        await navigate({ to: "/bots/$botId", params: { botId: bot.id } });
+      },
+    })),
+    ...rooms.map(({ environmentId, room }): CommandPaletteActionItem => ({
+      kind: "action",
+      value: `room:${room.id}`,
+      searchTerms: [room.name, "room", "group", "chat"],
+      title: gt`Open room ${{ name: room.name }}`,
+      icon: (
+        <BotAvatarStack
+          size="xs"
+          bots={bots.flatMap((entry) =>
+            entry.environmentId === environmentId && entry.bot.id === room.leadBotId
+              ? [entry.bot]
+              : [],
+          )}
+        />
+      ),
+      run: async () => {
+        await navigate({ to: "/rooms/$roomId", params: { roomId: room.id } });
+      },
+    })),
+    {
+      kind: "action",
+      value: "action:bots-inbox",
+      searchTerms: ["inbox", "approvals", "questions", "waiting", "needs you"],
+      title: inbox > 0 ? gt`Open inbox (${{ count: inbox }})` : gt`Open inbox`,
+      icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/inbox" });
+      },
+    },
+    {
+      kind: "action",
+      value: "action:bots",
+      searchTerms: ["bots", "team", "teammates", "templates"],
+      title: gt`Open bots`,
+      icon: <BotIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/bots" });
+      },
+    },
+    {
+      kind: "action",
+      value: "action:new-bot",
+      searchTerms: ["new bot", "create", "add", "teammate"],
+      title: gt`New bot`,
+      icon: <PlusIcon className={ITEM_ICON_CLASS} />,
+      run: async () => openBotDialog({ kind: "create-bot" }),
+    },
+    ...(bots.length > 0
+      ? [
+          {
+            kind: "action",
+            value: "action:new-room",
+            searchTerms: ["new room", "create", "group chat"],
+            title: gt`New room`,
+            icon: <UsersIcon className={ITEM_ICON_CLASS} />,
+            run: async () => openBotDialog({ kind: "create-room" }),
+          } satisfies CommandPaletteActionItem,
+        ]
+      : []),
+  ];
+}

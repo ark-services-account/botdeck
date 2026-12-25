@@ -1,0 +1,37 @@
+import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
+
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import type { BotEntry, RoomEntry } from "./state";
+
+export type BotDialogRequest =
+  | { readonly kind: "create-bot"; readonly templateId?: string }
+  | { readonly kind: "edit-bot"; readonly entry: BotEntry }
+  | { readonly kind: "create-room"; readonly environmentId?: EnvironmentId }
+  | { readonly kind: "edit-room"; readonly entry: RoomEntry };
+
+// The sequence remounts the form on every opening, so it never shows an earlier draft.
+const dialogAtom = Atom.make<{
+  readonly open: boolean;
+  readonly sequence: number;
+  readonly request: BotDialogRequest | null;
+}>({ open: false, sequence: 0, request: null }).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("web-bots:dialog"),
+);
+
+export function openBotDialog(request: BotDialogRequest) {
+  appAtomRegistry.update(dialogAtom, ({ sequence }) => ({
+    open: true,
+    sequence: sequence + 1,
+    request,
+  }));
+}
+
+/** Keeps the request, so the dialog still has its content while it animates out. */
+export function closeBotDialog() {
+  appAtomRegistry.update(dialogAtom, (current) => ({ ...current, open: false }));
+}
+
+export const useBotDialog = () => useAtomValue(dialogAtom);

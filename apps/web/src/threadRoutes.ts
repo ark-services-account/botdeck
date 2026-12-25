@@ -3,6 +3,7 @@ import type { EnvironmentShellStatus } from "@t3tools/client-runtime/state/shell
 import type { EnvironmentThreadState } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
+import { botHomeThreadRef } from "./bots/botThreads";
 import type { DraftId } from "./composerDraftStore";
 
 export type ThreadRouteTarget =
@@ -91,8 +92,9 @@ export function buildDraftThreadRouteParams(draftId: DraftId): {
 }
 
 export function resolveThreadRouteRef(
-  params: Partial<Record<"environmentId" | "threadId", string | undefined>>,
+  params: Partial<Record<"environmentId" | "threadId" | "botId", string | undefined>>,
 ): ScopedThreadRef | null {
+  if (params.botId) return botHomeThreadRef(params.botId); // bots: a bot's page is its home thread
   if (!params.environmentId || !params.threadId) {
     return null;
   }
@@ -101,8 +103,14 @@ export function resolveThreadRouteRef(
 }
 
 export function resolveThreadRouteTarget(
-  params: Partial<Record<"environmentId" | "threadId" | "draftId", string | undefined>>,
+  params: Partial<Record<"environmentId" | "threadId" | "draftId" | "botId", string | undefined>>,
 ): ThreadRouteTarget | null {
+  // bots: a bot's page is its home thread
+  if (params.botId) {
+    const threadRef = botHomeThreadRef(params.botId);
+    return threadRef && { kind: "server", threadRef };
+  }
+
   if (params.environmentId && params.threadId) {
     return {
       kind: "server",

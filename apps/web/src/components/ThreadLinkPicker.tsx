@@ -23,10 +23,9 @@ import { CheckIcon, MessageSquareIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
-import { useProjects } from "~/state/entities";
+import { listedThreadShellsAtom, useProjects } from "~/state/entities";
 import { useConnectedEnvironmentIds, useEnvironment } from "~/state/environments";
 import { useThreadSearch } from "~/state/queries";
-import { environmentThreadShells } from "~/state/threads";
 import { textDirection } from "~/textDirection";
 
 import { Command, CommandInput, CommandItem, CommandList } from "./ui/command";
@@ -63,7 +62,7 @@ function sameThreadPullRequests(
 const threadLinkPickerThreadsAtomFamily = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => {
     const searchable = filterSearchableThreads(
-      get(environmentThreadShells.visibleThreadShellsAtom),
+      get(listedThreadShellsAtom), // bots: without bot threads
     ).filter((thread) => thread.archivedAt === null);
     const local = searchable
       .filter((thread) => thread.environmentId === environmentId)

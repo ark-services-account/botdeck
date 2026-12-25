@@ -3,6 +3,8 @@ import type { AnyRouter } from "@tanstack/react-router";
 import { msg, mSource, type M } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { isBotThread } from "../bots/bots.logic";
+import { hiddenBotScopeAtom } from "../bots/state";
 import { isPreviewAvailableFor } from "../browser/previewRuntime";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { useComposerDraftStore } from "../composerDraftStore";
@@ -31,7 +33,7 @@ import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScopeKeys,
 } from "../sidebarProjectGrouping";
-import { readProjects, readThreadShell } from "../state/entities";
+import { readListedProjects, readThreadShell } from "../state/entities";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { environmentPresentations } from "../state/presentation";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
@@ -85,7 +87,12 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
     const lastUsedProjectKey = readLastUsedProjectKey();
     const target = readRouteTarget();
     const drafts = useComposerDraftStore.getState();
-    const activeThread = target?.kind === "server" ? readThreadShell(target.threadRef) : null;
+    const routeThread = target?.kind === "server" ? readThreadShell(target.threadRef) : null;
+    // bots: a new thread never starts from a bot's chat, whose project is the bots' computer
+    const activeThread =
+      routeThread && !isBotThread(appAtomRegistry.get(hiddenBotScopeAtom), routeThread)
+        ? routeThread
+        : null;
     const activeDraftThread = target
       ? target.kind === "server"
         ? drafts.getDraftThread(target.threadRef)
@@ -95,7 +102,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
       activeDraftThread,
       activeThread: activeThread ?? undefined,
       defaultProjectRef: resolveDefaultProjectRef(
-        readProjects(),
+        readListedProjects(),
         useUiStateStore.getState().projectOrder,
         lastUsedProjectKey,
         appAtomRegistry.get(defaultProjectFallbackReadyAtom(lastUsedProjectKey)),
@@ -108,7 +115,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
   const readProjectGroups = (excludedEnvironmentIds: ReadonlySet<EnvironmentId>) =>
     buildSidebarProjectSnapshots(
       {
-        projects: readProjects(),
+        projects: readListedProjects(),
         excludedEnvironmentIds,
         groupScratchProjects: true,
         settings: selectProjectGroupingSettings(getClientSettings()),

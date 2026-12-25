@@ -42,7 +42,7 @@ describe("new thread commands", () => {
       boringSidebarEnabled: scenario.mode === "boring",
     });
     using _projects = vi
-      .spyOn(entities, "readProjects")
+      .spyOn(entities, "readListedProjects")
       .mockReturnValue([project("active"), project("idle")].slice(0, scenario.count));
     using _ready = vi
       .spyOn(projectsState, "defaultProjectFallbackReadyAtom")
@@ -81,7 +81,7 @@ describe("new thread commands", () => {
       .spyOn(settings, "getClientSettings")
       .mockReturnValue(DEFAULT_CLIENT_SETTINGS);
     using _projects = vi
-      .spyOn(entities, "readProjects")
+      .spyOn(entities, "readListedProjects")
       .mockReturnValue([project("active"), project("idle")]);
     using openPicker = vi.spyOn(commandPalette, "openCommandPalette").mockImplementation(() => {});
     const handleNewThread = vi.fn(async () => {});

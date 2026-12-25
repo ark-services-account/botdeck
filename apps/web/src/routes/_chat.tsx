@@ -1,5 +1,6 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
+import { BotDialogHost } from "../bots/BotDialogHost";
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
@@ -25,6 +26,7 @@ function ChatRouteLayout() {
         <Outlet />
       )}
       {modalOpen ? <Outlet /> : null}
+      <BotDialogHost />
       <GlobalVoiceInputIndicator hidden={modalOpen} />
     </>
   );
@@ -49,7 +51,7 @@ export const Route = createFileRoute("/_chat")({
 
 function retainThreadFindForRouteMatch(
   modalPage: boolean,
-  params: Partial<Record<"environmentId" | "threadId", string>>,
+  params: Partial<Record<"environmentId" | "threadId" | "botId", string>>,
 ) {
   const target = resolveThreadRouteTarget(params);
   retainThreadFindForRoute({

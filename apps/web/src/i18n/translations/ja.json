@@ -3339,6 +3339,7 @@
   "82aeb2358dc16045": [["groups"], " を待っています"],
   "1bd9dfcadea4c554": [["groups"], " を実行中"],
   "4b4347a583a51a97": "対応待ち",
+  "4268ded75268d824": "Something went wrong",
   "2b33fbdee40824e8": "対応待ち",
   "94d9357656f20c22": ["あなたの操作待ち · ", ["tasks"]],
   "d0a56145cb89b208": "サブエージェントを待っています",
@@ -5924,6 +5925,17 @@
   "a7bcc4ed3e4e3383": "その VS Code テーマには \"editor.background\" の色がないため、パレットを作成できません。",
   "d8c6ecae71665200": "このプロジェクトは独自のコマンドでワークツリーを準備しますが、現在の内容はまだ誰も承認していません。この接続では承認できません。ターミナルを使用できるクライアントから承認してください。",
   "10daa080e8af2b4c": "ワークツリーレイアウトコマンドを承認できませんでした。",
+  "b1d30b485dc7fa69": "Picture",
+  "12135ec28f727f69": "Colour",
+  "0181ae90b24fd9da": ["Colour ", ["number"]],
+  "3765e492f5e75cd2": [["model"], " as backup"],
+  "54cc409f4767ddae": ["Delete ", ["name"], "?"],
+  "6f3a87415f201f3d": "Its chat, memory and routines go too. This cannot be undone.",
+  "71a0325b1f894a27": ["Could not delete ", ["name"]],
+  "2e2d8880065f5a95": ["Options for ", ["name"]],
+  "43aa971b8f30d021": ["Could not change ", ["name"]],
+  "4b1a856e91f70f02": "Back to the room",
+  "c5e6226412162d60": "All bots",
   "97b85134b9d73306": "レスポンシブ",
   "03728d59d210ff9e": "ブラウザーのデバイスツールバー",
   "1d68e640c7feba0c": "ブラウザーのデバイスプリセット",
@@ -5970,6 +5982,38 @@
   "94097f426322e936": "承諾",
   "ac3fff08b014545c": "応答するには操作権を取得してください。",
   "be1da3273ffdb5bd": "再試行",
+  "37ff32626c158b11": "See the work",
+  "45d580b86f06f065": "That did not work. Try again.",
+  "7b636ae2fdbc3bce": "Chief of Staff",
+  "3704609df8d7f5ef": "Keeps track of what matters and passes work to the right bot.",
+  "83ec154fcc80b2aa": "Finds the answer, checks it, and shows where it came from.",
+  "36a31cf9d7ab5746": "Inbox helper",
+  "48f59506db1c6fcb": "Sorts your email, drafts replies, and never sends without you.",
+  "7b4aaa5bab3e6b97": "Writer and editor",
+  "248a19870ff0d386": "Turns rough notes into something worth reading.",
+  "f64ade27915bd62a": "Social media",
+  "be7662f5910e9920": "Plans the week, writes the posts, and waits for your say-so.",
+  "d20430f4f873a69e": "Data analyst",
+  "2602773f971e1c6e": "Answers questions from your spreadsheets and explains the numbers.",
+  "491523e0a5acb2f8": "Developer",
+  "efe3c467d25e8554": "Builds small tools and websites, and fixes what is broken.",
+  "de902cc016e0705d": "Personal admin",
+  "888b3109481b5724": "Bookings, forms, reminders, and the bills you keep forgetting.",
+  "555618de110e45d5": "Learning coach",
+  "ebc931ca3f36979f": "Teaches you something new, a little at a time.",
+  "5932fbb44557c363": "Ask me first",
+  "f127bc1e7622b266": "Asks before it runs anything or changes a file.",
+  "b346a92cb5e97253": "Can change files",
+  "da630fe7863dfd06": "Writes and edits files by itself. Asks before anything else.",
+  "f14a766590f8e8ec": "Can do routine things",
+  "5e81132388418f01": "Gets on with everyday steps and asks about the rest.",
+  "4cb48985de9ba7eb": "Never ask",
+  "394003c1bd909d1f": "Runs everything without asking. Mistakes are not stopped.",
+  "420495e182c8f41c": ["Message ", ["name"]],
+  "30f8f507f5f5e6e8": ["Open room ", ["name"]],
+  "d60c791e60c696d7": ["Open inbox (", ["count"], ")"],
+  "bb7c93b7fcc76e3e": "Open inbox",
+  "b965d3764623339a": "Open bots",
   "4a29bb29589a92c0": "ブラウザーへの接続が拒否されました。",
   "0f8bee1d8602ddf7": "再接続",
   "42ca532c7d78db39": "ブラウザーのビューポートのサイズを変更できません",
@@ -6459,7 +6503,11 @@
   "640914bc91985c4c": "リポジトリ",
   "50582c6b45965a9f": "移動",
   "9db16884c1c9d324": "戻る",
+  "5536b6ffc0e02e95": "Send answer",
   "480646ceb98c7163": "閉じる",
+  "553492743194334d": "Changes apply from the next message.",
+  "5241c2753164d98f": "Say who it is and what it does. You can change all of this later.",
+  "bf2d0b558ba2f5ff": "Permission",
   "28084be4401eb99b": "ローカル",
   "d5fd2016193915a0": [["label"], " (ローカル)"],
   "d475af445162f952": ["ポート ", ["port"], " を転送しました"],
@@ -6992,6 +7040,44 @@
   "029dbda77aea8039": "公開の結果を取得できません。",
   "768644e21dec2838": "完了",
   "77b5f98f1f9a4ca7": "次へ",
+  "8a65e3cb650452d7": "Bots in this room",
+  "239e02315a53e240": "Message",
+  "2098eebbe931058a": "Message the room. @ names a bot",
+  "3c1b66a2c683daa3": "Send",
+  "4d02492630dd112f": "Give the room a name.",
+  "14a6f17ad682756b": "Add at least one bot.",
+  "11119f783bf35035": "Edit room",
+  "523a09b02c2e4b61": "Product launch",
+  "201aefe624466f6b": "Bots in a room live on the same computer.",
+  "d14de86c6f7fa71a": ["Make ", ["name"], " the lead"],
+  "765cff869ed51b4e": "Create room",
+  "ef6e889e4b9cffc4": "A group chat with several bots. Write @name to pick who answers. The lead answers everything else.",
+  "da81805383cfdb2e": "Lead",
+  "d0c6c080016dc88e": "Make lead",
+  "66d798472680bf85": "Not sent.",
+  "923654573b397f8f": ["Messages in ", ["room"]],
+  "e31031886241e03f": [["name"], " is working"],
+  "0fdb240b69161ab0": [["names"], " are working"],
+  "a88dab75a8620d0e": "Could not stop the room",
+  "f24e1ff6ea7fd5ed": "This room's computer is offline",
+  "0e9d3dca31a721a0": "You can read this room but not write in it",
+  "48f392bdef3af8b1": "Its messages go too. The bots stay.",
+  "30b453d9d91f3d4b": "Could not delete the room",
+  "da09778b638a456f": "Room options",
+  "78da83a29696629a": "Deleted bot",
+  "8b834666b1b0ac7c": "Room",
+  "2d7132b9cd1e28cd": "This room is not here",
+  "4de99d09cb46f05e": "Messages did not load",
+  "afd1b11ba22456a2": "Nobody has said anything yet",
+  "b80b57c7d115f46f": [
+    "Write below. ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "answers unless you name someone with @."
+  ],
   "5148c9a30e4a5260": "公開しています...",
   "59bb4331e9a8536d": "公開",
   "f22254f79a6d8ae3": "リポジトリを公開...",
@@ -7002,6 +7088,12 @@
   "52a49c91029053f0": "フォルダー",
   "49ab62abc64e7594": "デフォルトブランチ",
   "105f99a4e5b6c362": "ファイル",
+  "b0e84e35de44a0c3": "Terminal",
+  "0c42d90d47c3cee6": "Anything greyed out is not available on this computer or to your sign-in.",
+  "d70b4159cda5342e": "Give the bot a name.",
+  "2cead1cb35eb29b1": "A name cannot contain @.",
+  "91c0eff2a892e135": "Pick a model first.",
+  "c2a9d28a2c7b9e44": ["Another bot is already called ", ["name"], "."],
   "72c74536ea4cbbb4": "完了",
   "b0d6a54da63aa886": "編集",
   "f780864e3218484a": "なし",
@@ -7115,6 +7207,8 @@
   "4cd9e3c9e76dcc21": "アクションをインポートできませんでした。",
   "3988622e7c9694b3": "インポート",
   "3245c3d5a462059a": [["name"], " を編集"],
+  "22bce906cfb793b2": "New bot",
+  "2aada8a80d5062fe": "Change picture",
   "4c40c9be772c27e6": "プロジェクトスクリプトを追加",
   "f551cf1d56d50a62": "アクションを追加",
   "eff1bc5c16169972": "プロジェクトスクリプト",
@@ -7459,6 +7553,10 @@
   "5b0640ce2505c260": "検索、フィルター、並べ替え順をこのデバイスに保存します。",
   "4231c1d78f9753b8": "ビュー名",
   "9eb2dbf6073def42": "保存",
+  "5538652bc72964ed": ["Move backup ", ["number"], " up"],
+  "90c6fafffbfc8f95": ["Move backup ", ["number"], " down"],
+  "1f17fc1724f3b97f": ["Remove backup ", ["number"]],
+  "21109ef014fcb5fb": "No AI subscription is signed in on this computer yet. Add one in Settings, Providers.",
   "bff2cac3aec08574": "ダウンロードしています…",
   "e0f68c2e11d6a0a1": "再起動しています…",
   "b9a9dfcbe4b1749e": [["serverLabel"], " は更新されていません"],
@@ -7596,6 +7694,7 @@
   "663f4b255cfd45d7": "対応済み",
   "3fa8f2db539948b2": "読み込み中",
   "b655b62eded46c1a": "以前のスレッドを読み込めませんでした。再試行",
+  "6f49a99db6de9da9": "Projects and threads",
   "08ff4b5e32bc46b8": "一致するプロジェクトはありません。",
   "6392f9e0f61ae70c": "プロジェクトはまだありません",
   "19df05d390e2c3ae": "すべてのプロジェクトを表示",
@@ -8164,6 +8263,13 @@
   "186de0880630db0b": "このアクションの実行時に自動でプレビューを開く",
   "f02cb349294e714e": "削除",
   "7c785ec68fc205f5": "保存しています…",
+  "c1f5e30cbef830fd": "Forget this?",
+  "1c380e94bf6ca7dc": "Could not forget that",
+  "ea49315a6c681cb1": "Edit memory",
+  "6a1eb253e28da167": "Forget memory",
+  "d4c6ace169e61dc9": "What to remember",
+  "4f435696c2770e6c": "I am off on Fridays.",
+  "d0a1d361772e2b05": "What it knows in every chat. It adds to this as you talk.",
   "374caa799474ba78": "変更を保存",
   "e075244ca816ebf6": "アクションを保存",
   "8775bd380b7c0af6": [["appName"], " に ", ["owner"], " へのアクセスを許可"],
@@ -8621,6 +8727,10 @@
   "3c508acf751e65ff": "記録された変更後の内容",
   "d3d4906c67de01ee": "エクスプローラー",
   "3a046338454e5d36": "ファイル",
+  "b8863f55e40a0731": "Sign-in failed. Check your password and code, then wait a moment and try again.",
+  "f1445ee92b9a7dbf": "The server did not answer. Check that it is running, then try again.",
+  "52e33943213027a8": ["Sign in to ", ["product"]],
+  "61098f2b90a32e37": "Use your owner password and a code from your authenticator app.",
   "76711c22a3f59fcb": "エラーレポートをコピーする際にクリップボード API を利用できませんでした。",
   "7a679c7892b828b7": "エラーレポートをクリップボードにコピーできませんでした。",
   "207c38a9d85f6d9a": "予期しないルーターエラーが発生しました。",
@@ -9777,6 +9887,9 @@
   "ab327fb1fdb92a79": "プランを展開",
   "0a9329ecdd07ae0d": "保存しています...",
   "ab72d114d0d156a9": "保存",
+  "8866d9e772241d4d": "Create bot",
+  "fe6b17606199034e": "No computer is connected",
+  "d36985b3e0515ce1": "Bots live on a computer. Connect one, then try again.",
   "17a26127d9e6c769": "グループを作成",
   "b1d47cb8da547ee1": "スレッドは現在のリストに残ります。",
   "ac670afc4c280e6f": "Markdown としてダウンロード",
@@ -11792,6 +11905,8 @@
   "fd17ae88c25015b1": ["音声を利用できません。", ["name"], " を再試行"],
   "e659068c7ee0070c": [["name"], " を読み込んでいます"],
   "5a75006af1c51b0b": [["name"], " を一時停止"],
+  "68cec01b30ee0122": ["Resume ", ["name"]],
+  "58a7113f7456ea98": "Could not change the routine",
   "f79937298ade6b25": "音声を利用できません。ファイルを開くか、再生を再試行してください。",
   "21ef54c9ca91c869": [["name"], " を再試行"],
   "f1b86aebe2e914c8": "このファイルのプレビューに時間がかかりすぎました。閉じてもう一度お試しください。",
@@ -12642,6 +12757,27 @@
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "1f0fe4c400e5f57d": ["オンにする: ", ["agent"]],
   "d2c60c72dce56502": "サインイン",
+  "81f4dd9973774d67": "Password",
+  "22a4df8cb2f01f84": "Authenticator code",
+  "1fd436848ac19996": "Lost your phone? Type a recovery code instead.",
+  "33cc2f950b978993": "This page is not using HTTPS. Others on the network could read your password.",
+  "166d539fe6d807e7": "Use a pairing link instead",
+  "bee5d98bfd7a9e6b": "Working on it. The first time can take up to a minute.",
+  "b52cc8b8e237b50a": "Your browser asked and got no answer. Turn this on again and choose Allow.",
+  "c859a6cbb343043b": "Your browser could not sign up for notifications. Check that it is online and not in a private window, then try again.",
+  "6461e8d8a6570eb2": "The server refused this device. Its log says why.",
+  "058bf6c5f978cb06": "This browser is signed out. Reload the page and sign in again.",
+  "cf099738df0c763b": "The test did not go out. The server could not reach your browser's push service.",
+  "7588decc97040646": "Your browser no longer accepts these notifications. Turn this off and on again.",
+  "131cf4ee9d114078": "Test sent. If nothing shows up, check that your device allows notifications from this browser.",
+  "b39670dfc17e7d0e": "The desktop app shows its own notifications, so it does not need this.",
+  "65d946342654bfb0": "Push needs a secure address. Open this app over HTTPS to turn it on.",
+  "3ad8e07daf67e716": "On an iPhone or iPad, add this app to the Home Screen first: tap Share, then Add to Home Screen. Open it from there and come back to this setting.",
+  "75497c5eed009510": "This browser does not support push notifications.",
+  "cd4bc99312c3ac84": "Notifications from this site are blocked. Allow them in your browser or system settings, then reload.",
+  "19d3aebc3c415858": "Alerts on this device when a bot or thread needs approval, asks a question or finishes work you started, even with the app closed. They show the thread's title and a short reason, nothing else.",
+  "91b490a1dee68245": "Push notifications on this device",
+  "f88d7e6966a84608": "Send test",
   "c3d8d2c3bec5635f": "セットアップ",
   "5efc72c86adec3f5": "この接続ではターミナルを操作できません。",
   "441292fac46ad155": "この接続ではエージェントを管理できません。",
@@ -12731,24 +12867,6 @@
   "e91952ce5869d80c": "たった今",
   "216ab7514aea1d61": "エージェントなしで開始",
   "3ea437f214bc0c1d": "戻る",
-  "b089e0792d542bed": [
-    "T3 Code はアプリの改善のために仮名化された製品の使用状況データを収集します。オプトアウトの方法は",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "プライバシーポリシー"
-    },
-    " をご覧ください。"
-  ],
-  "b33f35083757b42c": [
-    {
-      "t": "a",
-      "i": 1,
-      "c": "プライバシーポリシー"
-    },
-    " をご覧ください。"
-  ],
   "f77d000c0710f066": "オンにする",
   "867aad9fa51d58df": "すべてセットアップ",
   "d45aa3e45e1f98e3": [
@@ -12933,6 +13051,16 @@
   "8dde65fb15633837": "環境のネットワークに到達できる、環境側のブラウザーで開く",
   "a7cc5ea7388fc0bd": "プロキシとファイアウォールを確認する",
   "c8e5d8e9e51be6fb": "再読み込み",
+  "f26f7e51d714fc30": "Not run yet",
+  "81eae4703375b4df": "Waiting its turn",
+  "67d2a63f7e9cb961": "Running now",
+  "1bd407d1601c6f64": "Last run worked",
+  "9abfdf286e275f95": "Last run failed",
+  "dacb40d170b2af7d": "Every day",
+  "be5aae4be2a81129": "Monday to Friday",
+  "700f74b87b4df8b8": "Once a week",
+  "ea11cc4b2e5853c4": "Every hour",
+  "f39c20e9806f0145": "Just once",
   "765a5bd90b0d110e": "削除されたプロファイル",
   "3e2baa73d40b4fe6": "このアドレスを開けませんでした",
   "c51251c6922d0597": "http または https の URL を入力してください。",
@@ -13060,9 +13188,15 @@
   "3e42814d5a07cf27": "リンク",
   "2fa87a620c5db1e0": "プルリクエストをリンク",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " が ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " へのマージを希望しています"
   ],
   "0c29d9cc83d6b7a4": "メンテナーのアクセス設定を保存できませんでした",
@@ -14523,7 +14657,14 @@
   "90084d8fffa782d8": "あなたがリンク",
   "d7ed527e069220cf": "このスレッドから作成",
   "8f6d43742110dd63": "エージェントがリンク",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "にリンク"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "にリンク"
+  ],
   "3b86a20ad2f01d95": "スタックで検出",
   "edd5611a96a67013": "除外済み",
   "3d6039f3e56f6448": "ホストの状態を待っています",
@@ -14555,8 +14696,24 @@
   "4b45e056cfaefaf6": "スレッドから除外",
   "5f029a6440de2840": "リンクされた項目を利用できません",
   "f4c3f09d10b451b3": "スレッドの環境を利用できません。",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], " 件リンク済み"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], " 件オープン"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件リンク済み"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件オープン"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "監視中: チェックの完了、コメントの追加、ブランチの競合が発生するとエージェントが起動します",
   "15a560968264b0ed": "開く",
   "a4e0e1e0bad3dcd8": "リンクされたプルリクエストはありません",
@@ -15210,7 +15367,15 @@
   "e05df18a60c4310e": "共有ポリシー",
   "1a242d5421628927": "購読した間隔が経過した後に、バックグラウンド作業を実行してよいかを制御します。",
   "77fdf9a4e5c0285d": "リモートブランチの状態をバックグラウンドで更新します。",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "秒"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
   "bae66b38e31db722": "プロバイダーの利用可否、バージョン、認証状態を更新します。モデルカタログの更新はプロバイダーの更新確認に従います。",
   "4105164e21ea3baf": "ホストの電源モニター",
@@ -15539,6 +15704,17 @@
   ],
   "d7acad5dde4c1d1b": "API キーを確認しています…",
   "8257030da7a4ad4e": "モデル",
+  "8de2f9c021eb2d5e": "Backup models",
+  "82317436afd2342e": "Used in this order when the model above hits its limit or is signed out. The bot goes back to its own model afterwards.",
+  "11d50426808768a9": "Add a backup",
+  "4eb9f15722252eaf": "Bot",
+  "52a54fe008c241c1": "This bot is not here",
+  "63e71c57a2c46ff0": "It may have been deleted, or its computer is offline.",
+  "6d5d23d8d48ad3ab": "See all bots",
+  "ed947f55e2ef40ae": "Your computer is offline",
+  "782d868db36f8357": "Bots live on it, so nothing can load. This page fills in when it reconnects.",
+  "d25b2ce430bb17ee": "Bots did not load",
+  "0728f3ef56fc601d": "This computer may be running a version without bots. Update it, or reload to try again.",
   "e3202f9db28aaf1c": [
     {
       "i": 1,
@@ -16013,6 +16189,8 @@
   "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "現在のサーバープロセスの実行中の子プロセス全体の CPU 合計です。デスクトップシェルやその他の親プロセスは含まれません。",
   "9a7160012020a576": "メモリ",
+  "5e86ed2338772555": "Routines",
+  "fdd84b7633150ae6": "Rules",
   "63bef48529d7bdb4": "現在のサーバープロセスの実行中の子プロセス全体の常駐メモリ合計です。デスクトップシェルやその他の親プロセスは含まれません。",
   "7497c00d5a23b600": "サーバー PID",
   "a62a2e067932d7f9": "実行中のプロセスを読み込んでいます...",
@@ -16066,6 +16244,11 @@
   "1ee723c0197d6afc": "スパン名を読み込んでいます...",
   "ee028b4f46a2c336": "CPU",
   "09cc0b4b5cb9b64b": "メモリ",
+  "c614afd08ec9ca30": "No brief yet. Say what this bot is for and how you like things done.",
+  "79ed19719600853d": "Edit brief, model and permission",
+  "8ac864f0ae3ad3eb": "Lately",
+  "2168e351b1c16320": "All your bots share one computer. Watch the browser and take control when a site needs you to sign in. The sign-in stays for every bot.",
+  "7f293b2001d3c37d": "Browser",
   "eb630eef24d5c30a": "PID",
   "6d1395f41c06e0c9": "種類",
   "a2d779b25fa4a143": "強制終了",
@@ -16997,12 +17180,10 @@
   "69ec1271f1d3fabd": "録音を再生",
   "ff2669e4562b9ec4": "録音の再生位置",
   "0be6b2546df12f66": "停止",
+  "8767c3ef47f88f8a": "Edit name, bots and lead",
+  "e1b41a4805c5fa6f": "Delete room",
   "7dbd7e8943e8931f": "マイクを起動しています…",
   "efa31f38b611e912": "この録音を再生できませんでした。もう一度録音してください。",
-  "5e863511e8af63b1": "iPhone と iPad",
-  "9c44d877725e13a7": "スマートフォンやタブレットからサーバーに接続します。",
-  "a70037f5ab490816": [["store"], " のリンク"],
-  "cdcdc54a444a3636": "スマートフォンのカメラでスキャンしてください。",
   "3f2d35c74165d3fb": [
     "T3 Code で複数の ",
     {
@@ -17187,6 +17368,13 @@
   "93b7ec1b229a1891": "共有設定を変更するには、このグループ内のすべてのチェックアウトを変更する権限が必要です。",
   "89d42b4f72b4fa15": "この接続ではこのプロジェクトを変更できません。",
   "1381f649a54865d2": "名前",
+  "631018b899e9962e": "Other bots and rooms call it by @name.",
+  "e7e59d620464267b": "Job title",
+  "36affe4c14bb9f6c": "Researcher",
+  "e2db01cec7ce378d": "Brief",
+  "e048bfdec3d66c23": "What it is for, how you like things done, and what it must check with you.",
+  "bc6d7c6f8a892c2c": "Computer",
+  "724c256aa1ee3329": "Where the bot lives. It cannot move later.",
   "82b10d50406f35b8": "サイドバーとスレッド一覧に表示される、このプロジェクトグループの共通の名前です。",
   "5c0bce378e4ca231": "プロジェクト名をデフォルトにリセット",
   "6776ca527dd2a19f": "プロジェクトのアイコンをデフォルトにリセット",
@@ -17906,6 +18094,9 @@
   "cb7082b43eca91e3": "スケジュールタスクを読み込んでいます…",
   "5c31830a0107114a": ["「", ["title"], "」を削除しますか？"],
   "916cac37cfe13e64": "この操作は元に戻せません。",
+  "e08ec8261b3708b8": "Could not delete the routine",
+  "ef5432c7c42df973": ["Run ", ["name"], " now"],
+  "f50cf7f6454f42af": "Could not run the routine",
   "b0526919863fa87e": "スケジュールタスクを更新できませんでした",
   "93efe2d31392f93f": "一時停止中",
   "1c4e8f979f5fe1f0": "待機中",
@@ -18427,8 +18618,7 @@
   ],
   "f21837892a7c1322": "エージェントの確認、プロジェクトのインポート、スマートフォンのセットアップができます。",
   "4caaafb5bd6e5556": "法的情報",
-  "3f03f3e80b3c8c28": "T3 Code が収集する仮名化された製品の使用状況データを含め、データの取り扱いについて。",
-  "839480a750be0623": ["データの取り扱いについて。", ["telemetryOff"]],
+  "7fe5fbca81a2da41": "This app sends no usage data.",
   "54519fa37a8ba2b2": "T3 Code が使用する依存関係、アセット、オプションのツールに関する通知。",
   "e39a57514be028e9": "レビュー",
   "7c0512387c3a42ea": "安定版",
@@ -18456,7 +18646,7 @@
   "126a28a1ad4b2d57": "テキスト生成モデルを選ぶには環境に接続してください。",
   "5fe5a45199fa9c07": "利用できるテキスト生成プロバイダーはありません。",
   "99ceba64591c9257": "診断を表示",
-  "66647e8c8123a51f": "ポリシーを表示",
+  "ce9a7e163f441162": "View original project",
   "6d59e1e516e53d17": "ライセンスを表示",
   "717fd012104018c8": "アーカイブ済み",
   "d797fbfe831c7e34": "すべての環境を開く",
@@ -20003,6 +20193,12 @@
   "635dac88b4f0e978": [["name"], " のダウンロードをキャンセル"],
   "0387aace40c65bee": [["name"], " ファイルの使用を停止します。ファイルはディスクに残ります"],
   "d810ec7c6078968a": [["name"], " を削除"],
+  "e3c456c1dc6386aa": "Give it a name and say what to do.",
+  "62a58174cae12b83": "Pick a time in the future.",
+  "536d8b0ecbd572a0": "Pick a time of day.",
+  "f4b31d585bfc3faa": "Morning summary",
+  "8f85868824ae2178": "What to do",
+  "6ebf1a1542bc3ff5": "Check my calendar and tell me what needs preparing.",
   "929573e3cfc82ae9": "一度にダウンロードまたは変更できるモデルは1つだけです。現在の処理が完了してから、もう一度お試しください。",
   "07eef13e9bd59a25": "単語をカンマ区切りで追加",
   "79bd76f73cb78738": [["label"], " に単語またはフレーズを追加"],
@@ -20392,6 +20588,7 @@
   "6481013eafb34fdb": "プルリクエスト 非アクティブ 自動対応済み マージ クローズ サイドバー auto-settle",
   "f1c5283ef348ebb4": "スレッド タイムアウト アクティビティ サイドバー timeout",
   "06fc34ffaa476b64": "通知 サウンド アラート 完了 入力 承認 デスクトップ notification sound",
+  "deb7197b23615c91": "push notification phone alert approval question finished test",
   "e53926e46882fb86": "通知 トースト ポップアップ 完了 入力 承認 失敗 notification toast",
   "5ac8ffe5a0115823": "言語 ロケール 翻訳 english 英語 deutsch ドイツ語 español スペイン語 français フランス語 português ポルトガル語 brasil chinese 中文 中国語 japanese 日本語 korean 한국어 韓国語 russian русский スウェーデン語 swedish svenska ロシア語 sprache idioma langue 语言 言語 언어 язык language",
   "c07429ef849c64c3": "タイムスタンプ 時計 ロケール システム ブラウザー OS 12 時間制 24 時間制 timestamp clock",
@@ -20426,12 +20623,10 @@
   "44d8a71d6a8af6ff": "リリース チャンネル stable latest nightly プレリリース channel",
   "57e546f4a6e5972e": "t3 コマンド",
   "53950e7deed2d40e": "CLI ターミナル シェル パス インストール コマンドライン cli",
-  "91b2507cf21becbe": "モバイルアプリ",
-  "9fd00997254ee3c0": "スマートフォン タブレット iPhone iPad iOS Android App Store Google Play QR mobile",
   "85f5f7c3376675f8": "ようこそページ",
   "52cc0414cbdbfbcf": "オンボーディング セットアップ 初回起動 はじめに エージェント インポート プロジェクト onboarding",
-  "c3bdc69d53bbc007": "プライバシーポリシー",
-  "0c46d104588a93ed": "テレメトリー 分析 使用状況データ トラッキング 法的事項 オプトアウト telemetry",
+  "dd9ba54fe086fabd": "About this fork",
+  "b859155b37b1ca80": "privacy telemetry analytics usage data original project",
   "4a235d1b7925d25e": "OTel OTLP テレメトリー エクスポート エンドポイント ログ トレース メトリクス Grafana",
   "ed563ada609c0b4a": "ログ トレース プロセス リソース履歴 失敗 スパン CPU メモリ diagnostics",
   "6d39b0ef101b8992": "報告 不具合 問題 t3 チーム 送信 フィードバック エージェント ツール 自動 依頼したとき",
@@ -21318,6 +21513,71 @@
   "d31a081b889a9bd7": "使用量の内訳",
   "867635f7b1a0258b": "時間",
   "1a0bf0162853daed": "日",
+  "08f84137ff220fcd": "Date and time",
+  "9af30506fb3e6f7c": "Time",
+  "76d4afa8d3e98873": "Things it does on its own, on a timetable. The results land in this chat.",
+  "1ea569cd5485d938": "The bot is paused, so none of these run.",
+  "c6387c8e249919d7": "No routines yet.",
+  "989faae722ccb9f0": "Add a routine",
+  "6e1cf7870eb5af9c": "Paused",
+  "752646704ca9c9db": [
+    "Next",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "14b9478832c0d57f": "Nothing planned",
+  "274d0e8cc7f7462c": [
+    "In the computer's time zone, ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "58d66028a650a8a7": "Save routine",
+  "69485f084645dcdd": ["Delete rule ", ["pattern"]],
+  "ae6c1b8c9b096d98": "Could not delete the rule",
+  "280d4905febca0b3": "What the rule does",
+  "78bb44bfb9b2a293": "Command or tool",
+  "f0b3da9723e844b6": "Answers for things it keeps asking about. When two rules match, the one that asks you wins.",
+  "0076999129898827": "No rules yet.",
+  "916308d9570401c5": "Go ahead without asking",
+  "c39396866e89c943": "Always ask me",
+  "5fa5d66d811df157": "Every bot",
+  "01065c06c4a66f8a": "Go ahead",
+  "b6aca2cc91f3ca42": "A command or tool name. Use * for any text.",
+  "c2c8125b34a3293f": "For every bot",
+  "17894372adb439a9": "Add rule",
+  "0998f5cd003b6d23": "New room",
+  "954656af0961c454": ["Inbox, ", ["count"], " waiting for you"],
+  "d7fd5405856262ab": "Inbox",
+  "9f83d68c2b760a94": ["You: ", ["message"]],
+  "d38cf3a105171f78": [["name"], ", ", ["status"], ", new message"],
+  "8dfeb75b0dddc6a1": [["name"], ", ", ["status"]],
+  "b6363a52eb8619d8": "Bots",
+  "2cb846fc42778c2b": "Add your first bot",
+  "f15a46fd65bc6906": "Rooms",
+  "ea5ab9b64e08f32f": "Put bots in a room together",
+  "3159c4f6f80940f4": "Inbox",
+  "ab1f1e7f86ca1db2": "Say hello to get started.",
+  "842eed70a7c94260": "New room",
+  "15803be23a4fc975": "New bot",
+  "7fdb57c104891bcd": "Who do you need on the team?",
+  "63a329a0d158326e": "Pick a starting point and make it yours, or start from nothing. Each bot remembers what you tell it and keeps working while you are away.",
+  "661de7a880ccb720": "Start from nothing",
+  "593cbb89ac3fd522": "Add another",
+  "321de757f3cb7b62": "Your own answer",
+  "24054138f13bba1b": "Or write your own answer",
+  "7c5a3071fb7d9f14": "Nothing needs you",
+  "79c9d14a0249c55a": "When a bot needs a yes, a no or an answer, it waits here for you.",
+  "26a56f3696f36a6a": "A bot",
+  "21d37435a74a08a5": "wants to do something",
+  "6929b1e89cd14a77": "has a question",
+  "e2c159056f66c492": "Open the chat",
+  "acb6c641123b5298": "This one can only be answered in the chat, or it has just been answered.",
   "0aa37dcd9bafb7d8": "時間別の使用量の内訳",
   "59e2cb8caa77614c": [
     "文字起こしディレクトリを共有する環境間では 1 回だけカウントされます: ",
@@ -21756,6 +22016,9 @@
   "8bffb377e2a6a7de": "そのバージョンはもう登録されていません",
   "f92d9132f7b85d1a": "ステップを読み込んでいます…",
   "6ebc59f64c761a49": "まだ何もありません。",
+  "a00b09e1bd2b6799": "Shared with every bot",
+  "a5781ab6c2c65ceb": "Add something",
+  "d176464d134ed947": "Share with every bot",
   "e3ae04e712a854da": [
     {
       "i": 1,
@@ -21833,6 +22096,8 @@
     " 上のスレッド"
   ],
   "3d9761e81798fcd8": "再開",
+  "6848686ec40ee487": "Pause",
+  "aba29e77e52bca46": "Delete",
   "8cebd63fc4c967d5": "失敗したステップだけが再実行されます。それより前に完了したものは保持されます。",
   "bc1e0a2a0f1e9552": "要対応",
   "baafd874834e2074": "判断へ移動",
@@ -22555,10 +22820,22 @@
   "99787fcc8906b220": "絵文字",
   "9f218771174cc38d": "モノグラム",
   "d181b3bad4079daa": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックを作成しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックを作成しました"]
+      }
+    ]
   ],
   "e7c9da1231bedb7a": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックの作成を試みました"]
+      }
+    ]
   ],
   "99d5c1ebf7b55fa5": [
     [
@@ -22575,10 +22852,22 @@
     ]
   ],
   "7691b8f075264bbf": [
-    ["count", "plural", { "other": ["T3 ツールを ", ["count"], " 回検索しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールを ", ["count"], " 回検索しました"]
+      }
+    ]
   ],
   "8da6d26f2524bdc3": [
-    ["count", "plural", { "other": ["T3 ツールの検索を ", ["count"], " 回試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールの検索を ", ["count"], " 回試みました"]
+      }
+    ]
   ],
   "0bbbf11cb77ddc50": [
     [
@@ -22653,8 +22942,22 @@
   "a0a40e4f3b7652dd": [["label"], "の項目"],
   "6bfbb7478e35f0f6": "辞書",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" (", { "i": 3, "v": "v" }, " 経由)"] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " (",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " 経由)"
+      ]
+    }
   ],
   "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
   "c626556267b04869": "音声入力は送信されませんでした。元の下書きのキーを安全に保存するか削除してから、もう一度送信してください。",
@@ -22677,11 +22980,21 @@
     " オーナーの設定に従います。"
   ],
   "a21254b9f28477f8": [["repository"], " の ", ["label"], " アカウント"],
-  "ee6b90e6f14ca6b5": ["デフォルト（", { "t": "RedactedLogin", "i": 1 }, "）"],
+  "ee6b90e6f14ca6b5": [
+    "デフォルト（",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    "）"
+  ],
   "affaa9baf4210546": "デフォルト",
   "9074ac3bf0bf490a": [
     "このログインはサインインしていないため、",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " はデフォルトのアカウントを使用します。"
   ],
   "4e1b110c75783939": "上書きを解除",
