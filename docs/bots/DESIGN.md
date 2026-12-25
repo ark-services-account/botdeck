@@ -30,7 +30,8 @@ our branding.
 3. No runaway spend. A person's message starts a chain with a hop budget (12). Every bot-to-bot
    message, room mention and reply wake spends one. At zero the message is not sent, a notice is
    written and the activity log records it. A budget is stored in SQLite, survives restart, and is
-   passed on by chain id. Routines start their own chain. Paused bots receive nothing from bots.
+   passed on by chain id. Routines start their own chain, so a routine a bot makes for itself runs
+   at most every 15 minutes and a bot can hold at most 20. The person's own routines are not limited. Paused bots receive nothing from bots.
 4. Text from another bot, a web page or a room is wrapped and labelled as such, never as the person.
 5. Bot tables have their OWN migration track (`bot_migrations` table, `apps/server/src/bots/BotDatabase.ts`).
    Never add to `persistence/Migrations.ts`: its runner skips ids below the highest recorded, so
@@ -42,18 +43,18 @@ our branding.
 
 ## Server modules (`apps/server/src/bots/`)
 
-| File | Owner | What it holds |
-| --- | --- | --- |
-| `BotDatabase.ts` | core | migration track, all bot tables including rooms, chains, rules, activity |
-| `BotStore.ts` | core | rows for bots, memories, rules, activity; `changes: Stream<void>` that ticks on any bot write |
-| `BotService.ts` | core | create/update/delete/list, `snapshot`, `subscribe`, `findByThread(threadId)`, `findByName(name)` |
-| `BotIdentity.ts` | core | `instructionsForThread(threadId): Effect<string \| null>` |
-| `BotMemory.ts` | core | list/save/delete/subscribe |
-| `BotMessaging.ts` | teamwork | bot-to-bot messages, chains and hop budget |
-| `BotRooms.ts` | teamwork | rooms, mentions, posting, stop |
-| `BotFallback.ts` | resilience | model fallback when a subscription hits its limit or loses sign-in |
-| `BotInbox.ts` | resilience | inbox and approval rules |
-| `../mcp/toolkits/bots/` | teamwork (messaging, rooms), core (memory, self) | tools |
+| File                    | Owner                                            | What it holds                                                                                    |
+| ----------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `BotDatabase.ts`        | core                                             | migration track, all bot tables including rooms, chains, rules, activity                         |
+| `BotStore.ts`           | core                                             | rows for bots, memories, rules, activity; `changes: Stream<void>` that ticks on any bot write    |
+| `BotService.ts`         | core                                             | create/update/delete/list, `snapshot`, `subscribe`, `findByThread(threadId)`, `findByName(name)` |
+| `BotIdentity.ts`        | core                                             | `instructionsForThread(threadId): Effect<string \| null>`                                        |
+| `BotMemory.ts`          | core                                             | list/save/delete/subscribe                                                                       |
+| `BotMessaging.ts`       | teamwork                                         | bot-to-bot messages, chains and hop budget                                                       |
+| `BotRooms.ts`           | teamwork                                         | rooms, mentions, posting, stop                                                                   |
+| `BotFallback.ts`        | resilience                                       | model fallback when a subscription hits its limit or loses sign-in                               |
+| `BotInbox.ts`           | resilience                                       | inbox and approval rules                                                                         |
+| `../mcp/toolkits/bots/` | teamwork (messaging, rooms), core (memory, self) | tools                                                                                            |
 
 `BotService.snapshot` composes what other modules contribute through small `Context.Service`s with
 empty default layers in `BotContributions.ts` (`rooms`, `inbox`, `roomThreadIds`), so every module
@@ -63,6 +64,8 @@ Identity: `ProviderAdapterRuntimePolicy` gains an optional `bot: { instructions:
 `RuntimePolicy.ts` through `BotIdentity`. Claude appends it to its system prompt, Codex sends it as
 extra `additionalContext` entries (each under 4,000 bytes), ACP puts it in the instruction prefix. A
 changed brief or memory must reach the next turn on all three without losing the conversation.
+Claude Code replays a conversation's first system prompt on resume, so bot sessions set
+`systemPrompt.snapshot: false`. Without it, edits never arrive.
 For bot threads, leave out T3's pull request linking and coding orchestration text.
 Instructions hold: who the bot is, the brief, how the computer is laid out, teammates (name and
 title only), rooms, the memory list, and when to ask first (sending, publishing, buying, deleting,

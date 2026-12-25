@@ -127,7 +127,11 @@ import {
 } from "../orchestration-v2/RestartBackgroundNote.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import { placeholderThreadTitle } from "../orchestration-v2/placeholderThreadTitle.ts";
-import { assertNotABotsChat, assertNotWakingItself } from "./botThreadGuard.ts"; // bots:
+import {
+  assertBotRoutineWithinLimits,
+  assertNotABotsChat,
+  assertNotWakingItself,
+} from "./botThreadGuard.ts"; // bots:
 import { firstLineTitle } from "./firstLineTitle.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -2779,6 +2783,23 @@ const make = Effect.gen(function* () {
             : "bindToCurrentThread binds to this thread, which belongs to a different project.",
         );
       }
+      // bots: also binds the routine to the bot's chat, where its limits and its pause apply.
+      if (scope.bot === true && !bindToCurrentThread) {
+        return yield* failure(
+          "invalid_request",
+          "A bot's routine runs in its own chat. Leave out bindToCurrentThread and projectId.",
+        );
+      }
+      yield* assertBotRoutineWithinLimits(
+        scope,
+        input.schedule,
+        scheduledTasks.list().pipe(
+          Effect.map(({ tasks }) => tasks),
+          Effect.mapError((error) =>
+            failure("orchestration_error", `Could not load scheduled tasks: ${error.message}`),
+          ),
+        ),
+      );
       const modelSelection =
         parent?.thread.modelSelection ?? (yield* projectDefaultModelSelection(project));
       const derivedTitle = promptTitle(input.prompt);
@@ -2871,6 +2892,13 @@ const make = Effect.gen(function* () {
         const existing = yield* loadScheduledTask(input.scheduledTaskId, limits);
         yield* assertNotABotsChat(scope, existing.threadId); // bots:
         yield* assertLiveCallerForOtherProject(scope, parent, existing.projectId);
+        // bots:
+        if (scope.bot === true && input.bindToCurrentThread === false) {
+          return yield* failure("invalid_request", "A bot's routine runs in its own chat.");
+        }
+        if (input.schedule !== undefined) {
+          yield* assertBotRoutineWithinLimits(scope, input.schedule, null);
+        }
         if (
           input.bindToCurrentThread === true &&
           (parent === undefined || parent.thread.projectId !== existing.projectId)

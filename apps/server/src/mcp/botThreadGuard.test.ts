@@ -2,6 +2,7 @@ import { assert, it } from "@effect/vitest";
 import {
   CommandId,
   EnvironmentId,
+  EventId,
   MessageId,
   ProjectId,
   ProviderDriverKind,
@@ -14,6 +15,7 @@ import { McpSchema, McpServer } from "effect/ai";
 
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
+import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderRegistryMock from "../provider/testUtils/providerRegistryMock.ts";
@@ -198,5 +200,62 @@ it.effect("does not let a bot start its own next turn, and leaves other threads 
     });
     assert.isFalse(ordinary.failed, ordinary.text);
     assert.equal((yield* threads.getThreadRecords(other, ["messages"])).messages.length, 1);
+  }).pipe(Effect.provide(layerTools)),
+);
+
+it.effect("limits the routines a bot makes for itself, and nobody else's", () =>
+  Effect.gen(function* () {
+    const { call } = yield* setUp;
+    const at = "2026-01-01T00:00:00.000Z";
+    yield* (yield* ProjectStore.ProjectStoreV2).apply({
+      sequence: 1,
+      eventId: EventId.make("seed:project"),
+      aggregateKind: "project",
+      aggregateId: projectId,
+      occurredAt: at,
+      commandId: null,
+      causationEventId: null,
+      correlationId: null,
+      metadata: {},
+      type: "project.created",
+      payload: {
+        projectId,
+        title: "Computer",
+        workspaceRoot: "/bots",
+        defaultModelSelection: null,
+        scripts: [],
+        createdAt: at,
+        updatedAt: at,
+      },
+    });
+    const schedule = (caller: ThreadId, key: string, args: object) =>
+      call(agentIn(caller), "schedule_task", { prompt: "Check", clientRequestId: key, ...args });
+    const fast = { schedule: { type: "interval", everyMs: 60_000 } };
+    const slow = { schedule: { type: "interval", everyMs: 15 * 60_000 } };
+
+    assert.include((yield* schedule(mia, "fast", fast)).text, "at most every 15 minutes");
+    assert.include(
+      (yield* schedule(mia, "hook", { schedule: { type: "webhook" } })).text,
+      "cannot make webhook routines",
+    );
+    assert.include(
+      (yield* schedule(mia, "loose", { ...slow, bindToCurrentThread: false })).text,
+      "runs in its own chat",
+    );
+    const first = yield* schedule(mia, "slow-0", slow);
+    assert.isFalse(first.failed, first.text);
+    const id = /"scheduledTaskId\\*":\\*"([^"\\]+)/.exec(first.text)?.[1];
+    assert.isDefined(id);
+    assert.include(
+      (yield* call(agentIn(mia), "schedule_task", { scheduledTaskId: id, ...fast })).text,
+      "at most every 15 minutes",
+    );
+    for (let index = 1; index < 20; index++) {
+      const reply = yield* schedule(mia, `slow-${index}`, slow);
+      assert.isFalse(reply.failed, reply.text);
+    }
+    assert.include((yield* schedule(mia, "slow-20", slow)).text, "already have 20 routines");
+    const ordinary = yield* schedule(helper, "ordinary", fast);
+    assert.isFalse(ordinary.failed, ordinary.text);
   }).pipe(Effect.provide(layerTools)),
 );
