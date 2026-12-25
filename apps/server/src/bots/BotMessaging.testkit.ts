@@ -30,7 +30,9 @@ import { makeScheduledTaskServiceLayer } from "../../testkit/ScheduledTaskHarnes
 import * as ServerConfig from "../config.ts";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as BotContributions from "./BotContributions.ts";
+import * as BotFallback from "./BotFallback.ts";
 import * as BotIdentity from "./BotIdentity.ts";
 import * as BotMemory from "./BotMemory.ts";
 import * as BotMessaging from "./BotMessaging.ts";
@@ -48,7 +50,7 @@ export interface Turn {
   /** What the provider was sent, with T3's own notes. */
   readonly prompt: string;
 }
-type Answer = string | { readonly fails: string };
+type Answer = string | { readonly fails: string; readonly usageLimit?: true };
 /** Plays every bot: what a turn ends with. It works until the effect is done. */
 export type Play = (turn: Turn) => Effect.Effect<Answer>;
 
@@ -115,7 +117,7 @@ export const makePlayedProvider = Effect.gen(function* () {
               return end({
                 status: "failed",
                 failure: {
-                  class: "provider_error",
+                  class: answer.usageLimit === true ? "usage_limit" : "provider_error",
                   message: answer.fails,
                   code: null,
                   retryable: false,
@@ -255,6 +257,8 @@ export const makeMessagingLayer = (options: {
   readonly continuesAfterRestart?: boolean;
 }) =>
   BotMessaging.layer.pipe(
+    Layer.provide(BotFallback.layer),
+    Layer.provide(ProviderRegistry.layerEmpty),
     Layer.provideMerge(BotService.layer),
     Layer.provideMerge(Layer.mergeAll(BotIdentity.layer, BotMemory.layer, BotRooms.layer)),
     Layer.provideMerge(BotStore.layer),

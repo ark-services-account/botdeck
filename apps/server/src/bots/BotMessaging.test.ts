@@ -272,6 +272,37 @@ it.effect("tells the bot that waits when the other one fails or is stopped", () 
   ),
 );
 
+it.effect("brings back the answer of the model that took over from one at its limit", () =>
+  withTeam(({ team, provider, mia, leo }) =>
+    Effect.gen(function* () {
+      yield* team.bots.update({
+        id: leo.id,
+        fallbacks: [{ ...leo.modelSelection, model: "gpt-5.5-mini" }],
+      });
+      yield* provider.plays(({ threadId, prompt }) => {
+        if (threadId === leo.threadId) {
+          return Effect.succeed(
+            promptsOf(provider, leo).length === 1
+              ? { fails: "Limit reached.", usageLimit: true as const }
+              : "Found it.",
+          );
+        }
+        return prompt.includes("answered you")
+          ? Effect.succeed("Noted.")
+          : team.messaging
+              .message({ from: mia, threadId, to: "Leo", text: "Look.", expectReply: true })
+              .pipe(Effect.as("Asked."), Effect.orDie);
+      });
+      yield* team.ask(mia, "Ask Leo to look.");
+      const answer = (yield* afterTurns(team, provider, mia, 2))[1];
+      assert.include(answer, "Found it.");
+      assert.equal(promptsOf(provider, leo).length, 2);
+      const chains = yield* BotChains.BotChains;
+      assert.deepEqual(yield* chains.underway(leo.threadId), []);
+    }),
+  ),
+);
+
 it.effect("queues behind a busy bot, and takes the message back when that bot is paused", () =>
   withTeam(({ team, provider, mia, leo }) =>
     Effect.gen(function* () {

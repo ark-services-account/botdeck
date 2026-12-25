@@ -24,6 +24,7 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import { forkParked, withoutParentSpan } from "../serverActivation.ts";
 import * as BotChains from "./BotChains.ts";
+import * as BotFallback from "./BotFallback.ts";
 import * as BotRooms from "./BotRooms.ts";
 import * as BotService from "./BotService.ts";
 import * as BotStore from "./BotStore.ts";
@@ -81,6 +82,7 @@ const make = Effect.gen(function* () {
   const bots = yield* BotService.BotService;
   const chains = yield* BotChains.BotChains;
   const rooms = yield* BotRooms.BotRoomTurns;
+  const fallback = yield* BotFallback.BotFallback;
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const routines = yield* ScheduledTaskService.ScheduledTaskService;
   const events = yield* EventSink.EventSinkV2;
@@ -431,8 +433,14 @@ const make = Effect.gen(function* () {
       : { status: "failed", why: "Its turn was stopped.", said: text };
   });
 
+  // It has told the person itself when this fails, and then the turn counts as failed.
+  const takesOver = (run: OrchestrationV2Run) =>
+    fallback.takesOver(run).pipe(Effect.orElseSucceed(() => false));
+
   /** Settles a delivery if the turn handling it has ended. Safe to call at any time. */
-  const check = Effect.fn("BotMessaging.check")(function* (delivery: BotChains.Delivery) {
+  const check: (delivery: BotChains.Delivery) => Effect.Effect<void, BotsError> = Effect.fn(
+    "BotMessaging.check",
+  )(function* (delivery) {
     const found = yield* turns.runOf(delivery);
     if (found === null) {
       yield* finish(delivery, { status: "failed", why: "Its chat was deleted." });
@@ -450,6 +458,14 @@ const make = Effect.gen(function* () {
           Effect.forkIn(scope),
         );
       return;
+    }
+    if (run.status === "failed" && (yield* takesOver(run))) {
+      // Another model does the work now, and the delivery follows the message that turn is for.
+      const moved = (yield* chains.underway(delivery.threadId)).find(
+        ({ id }) => id === delivery.id,
+      );
+      if (moved === undefined) return;
+      if (moved.messageId !== delivery.messageId) return yield* Effect.suspend(() => check(moved));
     }
     if (run.startedAt === null) yield* chains.giveBack(delivery.id);
     yield* finish(delivery, yield* endingOf(delivery, run));
