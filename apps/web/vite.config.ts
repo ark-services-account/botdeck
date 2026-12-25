@@ -18,7 +18,7 @@ import { loadRepoEnv } from "../../scripts/lib/public-config";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { BRAND } from "@t3tools/shared/branding"; // bots:
-import { brandNamePlugin } from "./vite/brandName"; // bots:
+import { brandNamePlugins } from "./vite/brandName"; // bots:
 import { desktopFrontendPlugin } from "./vite/desktopFrontend";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
@@ -424,7 +424,7 @@ export default defineConfig(({ command, mode }) => {
     assetsInclude: ["**/*.wasm"],
     plugins: [
       bootstrapTitlePlugin(),
-      mode === "test" ? undefined : brandNamePlugin(), // bots:
+      mode === "test" ? undefined : brandNamePlugins(), // bots:
       devCompressionPlugin(),
       desktopFrontendPlugin(),
       chunkCycleGuardPlugin(),

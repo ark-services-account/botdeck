@@ -20,8 +20,27 @@ export const BRAND = {
   pushContact: "mailto:push@example.com",
 } as const;
 
-/** Upstream's name as it stands in inherited source text, which the web build swaps for ours. */
-export const UPSTREAM_NAME = "T3 Code";
+/** Upstream's name as it stands in inherited source text, which the builds swap for ours. */
+const UPSTREAM_NAME = "T3 Code";
+/** "T3" on its own where it means this product. Not T3 Chat, T3 Connect or the T3 team, which are theirs. */
+const UPSTREAM_SHORT_NAME =
+  /\bT3(?= (?:threads?|[Ss]erver|home|desktop|process|system|operations|tools?|feedback|requests)\b)/g;
+/** Services and people that stay T3's, so a sentence about them keeps the bare name. */
+const UPSTREAM_OWN = /\bT3 (?:Chat|Connect|Tools|team)\b/;
+
+/** Puts our name in inherited source text. For build steps, which leave the source as upstream wrote it. */
+export function rebrandText(text: string): string {
+  return text
+    .replaceAll(UPSTREAM_NAME, BRAND.name)
+    .replaceAll("T3%20Code", encodeURIComponent(BRAND.name))
+    .replaceAll(UPSTREAM_SHORT_NAME, BRAND.name);
+}
+
+/** The same for a translation, where the words after "T3" are not English, so `english` decides. */
+export function rebrandTranslation(text: string, english: string): string {
+  const rebranded = text.replaceAll(/\bT3[ -]Code\b/g, BRAND.name);
+  return UPSTREAM_OWN.test(english) ? rebranded : rebranded.replaceAll(/\bT3\b/g, BRAND.name);
+}
 
 /** Two cards of a deck, the front one looking back at you. Drawn in a 64 unit square. */
 export const BRAND_MARK = {

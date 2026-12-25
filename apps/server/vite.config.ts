@@ -6,6 +6,7 @@ import { defineConfig, mergeConfig } from "vite-plus";
 import baseConfig from "../../vite.config.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version.ts";
+import { rebrandText } from "../../packages/shared/src/branding.ts"; // bots:
 import rootPackageJson from "../../package.json" with { type: "json" };
 import packageJson from "./package.json" with { type: "json" };
 import { WeightedShardSequencer } from "./src/testUtils/weightedShardSequencer.ts";
@@ -18,6 +19,13 @@ import {
 } from "../../scripts/lib/cli-external-packages.ts";
 
 export { shouldBundleCliDependency };
+
+// bots: text the server writes for people names this product, as the web build's does. Prompts, client
+// names other services know us by, stored prefixes and the notes about upstream itself keep theirs.
+const REBRANDED =
+  /[\\/]apps[\\/]server[\\/]src[\\/](?:(?:cli|cloud|device|orchestration-v2|peer|persistence|preview|project|provider|textGeneration)[\\/].+|binCli|serviceLauncher)\.ts$/;
+const NOT_REBRANDED =
+  /[\\/](?:CodexDeveloperInstructions|claudePreparedCompaction|PeerLinks|PreviewBrowserHost|feedback|triage|service|bootService|ManagedProjectFolders)\.ts$/;
 
 const repoEnv = loadRepoEnv();
 const serverManifestPath = NodePath.join(import.meta.dirname, "package.json");
@@ -99,6 +107,16 @@ export default mergeConfig(
               code: JSON.stringify({ ...packageJson, version: buildVersion }),
               moduleType: "json",
             };
+          },
+        },
+        // bots:
+        {
+          name: "botdeck:brand-name",
+          transform(code, id) {
+            if (!REBRANDED.test(id) || NOT_REBRANDED.test(id)) return;
+            // The whole literal is a client name.
+            const rebranded = code.split('"T3 Code"').map(rebrandText).join('"T3 Code"');
+            return rebranded === code ? undefined : { code: rebranded, map: null };
           },
         },
       ],
