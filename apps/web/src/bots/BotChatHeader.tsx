@@ -30,15 +30,22 @@ export function BotChatHeader({
   entry,
   threadRef,
   threadTitle,
+  rightPanelOpen,
 }: {
   entry: BotEntry | null;
   threadRef: ScopedThreadRef;
   threadTitle: string;
+  rightPanelOpen: boolean;
 }) {
-  return entry ? (
-    <HomeHeader entry={entry} />
-  ) : (
-    <WorkHeader threadRef={threadRef} title={threadTitle} />
+  return (
+    // Clear of the panel buttons that lie over the end of the header, as in `ChatHeader`.
+    <div className={cn("flex min-w-0 flex-1", rightPanelOpen ? "pr-7" : "pr-18")}>
+      {entry ? (
+        <HomeHeader entry={entry} />
+      ) : (
+        <WorkHeader threadRef={threadRef} title={threadTitle} />
+      )}
+    </div>
   );
 }
 

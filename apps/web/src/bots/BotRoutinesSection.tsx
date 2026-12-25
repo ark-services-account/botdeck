@@ -46,6 +46,7 @@ const REPEAT_LABELS: Record<RoutineRepeat, string> = {
   weekdays: msg("Monday to Friday"),
   weekly: msg("Once a week"),
   hourly: msg("Every hour"),
+  quarterHourly: msg("Every 15 minutes"),
   once: msg("Just once"),
 };
 
@@ -374,7 +375,7 @@ function RoutineForm({
             setWhen((current) => ({ ...current, onceAt }));
           }}
         />
-      ) : when.repeat === "hourly" ? null : (
+      ) : when.repeat === "hourly" || when.repeat === "quarterHourly" ? null : (
         <>
           <Input
             type="time"

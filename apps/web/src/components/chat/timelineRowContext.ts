@@ -47,6 +47,8 @@ export interface TurnItemSource {
 }
 
 export interface TimelineRowSharedState {
+  /** bots: who writes the assistant messages, on a bot's thread. */
+  assistantName?: string | undefined;
   pendingApprovals: ReadonlyMap<RuntimeRequestId, PendingApproval>;
   respondingRequestIds: ReadonlyArray<RuntimeRequestId>;
   canOperateThread: boolean;

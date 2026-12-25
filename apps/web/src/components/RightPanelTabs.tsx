@@ -187,6 +187,8 @@ export interface RightPanelTabsProps {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** bots: offers only the browser, terminal and files, for the bots' computer. */
+  computerOnly?: boolean | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -366,6 +368,9 @@ function SurfaceMenuItem(props: {
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
 
+/** bots: what the bots' shared computer has. */
+const isOnComputer = ({ shortcut }: { readonly shortcut: string }) => "BTF".includes(shortcut);
+
 function RightPanelEmptyState(props: {
   open: boolean;
   onAddBrowser: () => void;
@@ -381,6 +386,8 @@ function RightPanelEmptyState(props: {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** bots: offers only the browser, terminal and files, for the bots' computer. */
+  computerOnly?: boolean | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -396,7 +403,7 @@ function RightPanelEmptyState(props: {
   const messages = useMessages();
   const [highlight, setHighlight] = useState(-1);
 
-  const actions = [
+  const everyAction = [
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -484,6 +491,7 @@ function RightPanelEmptyState(props: {
         ]
       : []),
   ] as const;
+  const actions = props.computerOnly ? everyAction.filter(isOnComputer) : everyAction; // bots:
 
   type SurfaceAction = (typeof actions)[number];
 
@@ -1362,7 +1370,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     });
   };
 
-  const addSurfaceActions = [
+  const everyAddSurfaceAction = [
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -1447,6 +1455,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         ]
       : []),
   ] as const;
+  // bots:
+  const addSurfaceActions = props.computerOnly
+    ? everyAddSurfaceAction.filter(isOnComputer)
+    : everyAddSurfaceAction;
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
   if ((props.open === false || !canAddSurface) && addSurfaceMenuOpen) setAddSurfaceMenuOpen(false);
@@ -2002,6 +2014,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             subagentsAvailable={props.subagentsAvailable === true}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
+            computerOnly={props.computerOnly}
           />
         ) : (
           props.children

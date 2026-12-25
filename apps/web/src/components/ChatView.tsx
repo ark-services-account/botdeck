@@ -2,6 +2,7 @@ import {
   composerRequiresModifier,
   composerShortcutEmpty,
 } from "@t3tools/client-runtime/composer-shortcut-context";
+import { watchBrowser } from "../bots/watchBrowser"; // bots:
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { msg, useGT, useMessages, plural, part as gtPart } from "gt-react";
@@ -4204,6 +4205,7 @@ export default function ChatView(props: ChatViewProps) {
                 entry={activeBot}
                 threadRef={activeThreadRef}
                 threadTitle={activeThread.title}
+                rightPanelOpen={inlineRightPanelOwnsTitleBar}
               />
             ) : (
               <ChatHeader
@@ -4788,7 +4790,7 @@ export default function ChatView(props: ChatViewProps) {
                     handle={threadPanelPopoverHandle}
                     onOpenBrowser={
                       canOperatePreview && browserAvailable
-                        ? () => createBrowserSurface()
+                        ? () => watchBrowser(activeThreadRef, createBrowserSurface)
                         : undefined
                     }
                     onOpenFiles={activeProject ? addFilesSurfaceStable : undefined}
@@ -4972,6 +4974,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddDevice={addDeviceSurfaceStable}
           onAddSubagents={isServerThread ? addSubagentsSurfaceStable : undefined}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
+          computerOnly={isBotThread} // bots:
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
           diffAvailable={diffAvailable}

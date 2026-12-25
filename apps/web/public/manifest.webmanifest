@@ -3,7 +3,7 @@
   "name": "BotDeck",
   "short_name": "BotDeck",
   "description": "Your own team of AI bots, on your own computer and subscriptions.",
-  "start_url": "/",
+  "start_url": "/bots",
   "scope": "/",
   "display": "standalone",
   "background_color": "#12262b",

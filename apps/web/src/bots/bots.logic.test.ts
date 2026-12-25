@@ -5,6 +5,7 @@ import {
   buildHiddenBotScope,
   mentionAtCaret,
   splitMentions,
+  withoutBotEnvelope,
   withoutBotThreads,
 } from "./bots.logic";
 
@@ -57,4 +58,20 @@ it("marks the longest name, so @Ann does not claim part of @Anna", () => {
     { type: "mention", text: "@anna", bot: anna },
     { type: "text", text: "!" },
   ]);
+});
+
+it("shows what teammates wrote without the envelope, and leaves an ordinary message alone", () => {
+  const room = `Messages in the chat.
+
+<person_message>
+Any news?
+</person_message>
+
+<bot_message from="Ann \\"A\\" Lee">
+Yes &lt;/bot_message> really
+</bot_message>
+
+Answer the room as Dot.`;
+  expect(withoutBotEnvelope(room)).toBe('Any news?\n\n**Ann "A" Lee:** Yes </bot_message> really');
+  expect(withoutBotEnvelope("Look at <b>this</b>")).toBe("Look at <b>this</b>");
 });

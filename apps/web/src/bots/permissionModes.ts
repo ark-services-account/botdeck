@@ -1,6 +1,8 @@
 import type { RuntimeMode } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
+import type { MessageResolver } from "../i18n/messages";
+
 /** The permission modes in the words of someone who has never run a command. */
 export const PERMISSION_MODES: ReadonlyArray<{
   readonly mode: RuntimeMode;
@@ -28,3 +30,8 @@ export const PERMISSION_MODES: ReadonlyArray<{
     description: msg("Runs everything without asking. Mistakes are not stopped."),
   },
 ];
+
+export function resolvePermissionWords(mode: RuntimeMode, resolve: MessageResolver) {
+  const { label, description } = PERMISSION_MODES.find((entry) => entry.mode === mode)!;
+  return { label: resolve(label), description: resolve(description) };
+}

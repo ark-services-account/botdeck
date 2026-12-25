@@ -1,3 +1,4 @@
+import { resolvePermissionWords } from "../../bots/permissionModes"; // bots:
 import { copySnapshot } from "./copySnapshot";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
@@ -1290,12 +1291,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     );
   // Modes above an administrator's ceiling, or that the provider cannot run in this folder,
   // stay listed, disabled with the reason.
-  const compatibleRuntimeModeOptions = resolveRuntimeModeOptions(
+  const threadRuntimeModeOptions = resolveRuntimeModeOptions(
     compatibleRuntimeModes,
     managedPolicy,
     m,
     runtimeModeLimits,
   );
+  // bots: the same words as the bot's own settings
+  const compatibleRuntimeModeOptions = bot
+    ? threadRuntimeModeOptions.map((option) => ({
+        ...option,
+        ...resolvePermissionWords(option.mode, m),
+      }))
+    : threadRuntimeModeOptions;
   // A thread or draft already above the ceiling would be refused; offer the broadest mode left.
   const runtimeModeCeilingDenial = runtimeModeDenial(managedPolicy, compatibleRuntimeMode, m);
   const runtimeModeCeilingFallback =

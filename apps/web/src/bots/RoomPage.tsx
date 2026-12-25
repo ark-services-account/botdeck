@@ -24,7 +24,7 @@ import { BotAvatar, BotAvatarStack } from "./BotAvatar";
 import { BotListSkeleton, BotNotice, BotPageFrame, BotsUnavailable } from "./BotPageFrame";
 import { useBotAction, useBotFailure, useCanManageBots } from "./botCommands";
 import { openBotDialog } from "./botDialogs";
-import { splitMentions } from "./bots.logic";
+import { EVERYONE, splitMentions } from "./bots.logic";
 import { RoomComposer } from "./RoomComposer";
 import { rememberRoomThread } from "./roomThreads";
 import {
@@ -311,7 +311,7 @@ function RoomMenu({ entry }: { entry: RoomEntry }) {
 function PersonBubble({ text, bots }: { text: string; bots: ReadonlyArray<Bot> }) {
   return (
     <div className="max-w-[85%] rounded-2xl bg-message px-3.5 py-2 text-sm whitespace-pre-wrap text-message-foreground wrap-anywhere">
-      {splitMentions(text, bots).map((segment, index) =>
+      {splitMentions(text, [...bots, EVERYONE]).map((segment, index) =>
         segment.type === "text" ? (
           segment.text
         ) : (

@@ -113,7 +113,7 @@ function BriefSection({ entry }: { entry: BotEntry }) {
             variant="outline"
             onClick={() => openBotDialog({ kind: "edit-bot", entry })}
           >
-            <T>Edit brief, model and permission</T>
+            <T>Edit bot</T>
           </Button>
         </div>
       ) : null}
@@ -125,7 +125,9 @@ function BriefSection({ entry }: { entry: BotEntry }) {
           <ul className="flex flex-col gap-2">
             {activity.map((item) => (
               <li key={item.id} className="text-xs text-muted-foreground wrap-anywhere">
-                {item.text} <RelativeTime timestamp={item.createdAt} />
+                {item.text}
+                {" · "}
+                <RelativeTime timestamp={item.createdAt} />
               </li>
             ))}
           </ul>

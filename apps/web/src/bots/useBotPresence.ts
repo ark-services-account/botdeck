@@ -1,11 +1,9 @@
-import * as DateTime from "effect/DateTime";
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
 import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { msg } from "gt-react";
 
 import { useQuietThreadShell } from "../state/entities";
-import { type BotStatus, previewLine, resolveBotStatus } from "./bots.logic";
+import { type BotStatus, resolveBotStatus } from "./bots.logic";
 import { type BotEntry, useBotEnvironments, useBotRequest } from "./state";
 
 export const BOT_STATUS_LABELS: Record<BotStatus, string> = {
@@ -22,13 +20,10 @@ export interface BotPresence {
   readonly unread: boolean;
   /** What it is waiting for, when it needs the person. */
   readonly request: string | null;
-  readonly preview: string;
-  readonly previewFromPerson: boolean;
-  readonly lastMessageAt: string | null;
+  /** When it last did something, or null when nobody has written to it yet. */
+  readonly lastActiveAt: string | null;
   readonly error: string | null;
 }
-
-const lastMessage = (shell: EnvironmentThreadShell | null) => shell?.source.latestVisibleMessage;
 
 /** Reads the quiet shell, which holds still while a reply streams in, so a row does not repaint per token. */
 export function useBotPresence({ environmentId, bot }: BotEntry): BotPresence {
@@ -37,7 +32,6 @@ export function useBotPresence({ environmentId, bot }: BotEntry): BotPresence {
   const connected =
     useBotEnvironments().find((environment) => environment.environmentId === environmentId)
       ?.connected ?? false;
-  const message = lastMessage(shell);
   return {
     status: resolveBotStatus({
       connected,
@@ -54,9 +48,7 @@ export function useBotPresence({ environmentId, bot }: BotEntry): BotPresence {
     }),
     unread: shell !== null && hasUnseenCompletion(shell),
     request,
-    preview: message ? previewLine(message.text) : "",
-    previewFromPerson: message?.role === "user",
-    lastMessageAt: message ? DateTime.formatIso(message.updatedAt) : null,
+    lastActiveAt: shell?.latestRun?.completedAt ?? shell?.latestRun?.requestedAt ?? null,
     error: shell?.runtime?.lastError ?? null,
   };
 }

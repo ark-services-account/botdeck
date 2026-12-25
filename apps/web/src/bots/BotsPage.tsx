@@ -8,6 +8,7 @@ import { WorkspacePageContainer } from "../components/WorkspacePageContainer";
 import { cn } from "../lib/utils";
 import { BotAvatar } from "./BotAvatar";
 import { BotPageFrame, BotsUnavailable } from "./BotPageFrame";
+import { previewLine } from "./bots.logic";
 import { openBotDialog } from "./botDialogs";
 import { BOT_TEMPLATES } from "./botTemplates";
 import { type BotEntry, useBotEntries, useBotEnvironments, useBotsLoadState } from "./state";
@@ -130,18 +131,18 @@ function BotRow({ entry }: { entry: BotEntry }) {
           >
             {presence.request ??
               (presence.status === "stuck" ? presence.error : null) ??
-              (presence.previewFromPerson
-                ? gt`You: ${{ message: presence.preview }}`
-                : presence.preview || gt`Say hello to get started.`)}
+              (presence.lastActiveAt === null
+                ? gt`Say hello to get started.`
+                : previewLine(bot.brief))}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-muted-foreground">
           <span className={cn(!quiet && "font-medium text-foreground")}>
             {m(BOT_STATUS_LABELS[presence.status])}
           </span>
-          {presence.lastMessageAt ? (
+          {presence.lastActiveAt ? (
             <span className="tabular-nums">
-              <RelativeTime timestamp={presence.lastMessageAt} />
+              <RelativeTime timestamp={presence.lastActiveAt} />
             </span>
           ) : null}
         </span>

@@ -219,13 +219,9 @@ function BotRow({ entry }: { entry: BotEntry }) {
   const status = m(BOT_STATUS_LABELS[presence.status]);
   const unread = presence.unread && !active;
   const line =
-    presence.status === "needs-you" || presence.status === "working" || presence.status === "stuck"
-      ? status
-      : presence.preview === ""
-        ? (bot.title ?? "") || status
-        : presence.previewFromPerson
-          ? gt`You: ${{ message: presence.preview }}`
-          : presence.preview;
+    presence.status === "available" || presence.status === "offline"
+      ? bot.title.trim() || status
+      : status;
   return (
     <SidebarMenuItem>
       <SidebarMenuButton

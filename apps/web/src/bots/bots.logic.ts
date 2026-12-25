@@ -74,6 +74,8 @@ export function withoutBotThreads<
   return threads.filter((thread) => !isBotThread(scope, thread));
 }
 
+type Mentionable = Pick<Bot, "id" | "name"> | typeof EVERYONE;
+
 export interface MentionQuery {
   /** Index of the `@`. */
   readonly start: number;
@@ -94,14 +96,17 @@ export function mentionAtCaret(
   return names.some((name) => name.toLowerCase().startsWith(query)) ? { start, query } : null;
 }
 
+/** `@everyone` asks each member of a room. */
+export const EVERYONE = { id: "everyone", name: "everyone" } as const;
+
 export type MessageSegment =
   | { readonly type: "text"; readonly text: string }
-  | { readonly type: "mention"; readonly text: string; readonly bot: Pick<Bot, "id" | "name"> };
+  | { readonly type: "mention"; readonly text: string; readonly bot: Mentionable };
 
 /** Splits `@name` mentions out of a message. The longest name wins, so "Ann Lee" beats "Ann". */
 export function splitMentions(
   text: string,
-  bots: ReadonlyArray<Pick<Bot, "id" | "name">>,
+  bots: ReadonlyArray<Mentionable>,
 ): ReadonlyArray<MessageSegment> {
   const longestFirst = [...bots].sort((a, b) => b.name.length - a.name.length);
   const lower = text.toLowerCase();
@@ -159,7 +164,7 @@ export function resolveBotStatus(input: {
   return input.paused ? "paused" : "available";
 }
 
-/** The first line of a message as plain text, for one-line previews. */
+/** The first line of a brief as plain text, for one-line previews. */
 export function previewLine(markdown: string): string {
   const line = markdown
     .split("\n")
@@ -172,4 +177,25 @@ export function previewLine(markdown: string): string {
     )
     .find((text) => text !== "" && !/^(?:`{3}|-{3}|\|)/.test(text));
   return (line ?? "").slice(0, 200);
+}
+
+/**
+ * What the person and teammates wrote, without the lines the server puts round it for the bot that
+ * reads it. `directText`, `prepare` and `quoteMessage` on the server write that envelope.
+ */
+export function withoutBotEnvelope(text: string): string {
+  const said = [
+    ...text.matchAll(
+      /^<(person|bot)_message(?: from=("(?:[^"\\]|\\.)*"))?>\n([\s\S]*?)\n<\/\1_message>$/gm,
+    ),
+  ];
+  if (said.length === 0) return text;
+  return said
+    .map(([, , from, words = ""]) => {
+      const plain = words.replaceAll(/&lt;(?=\/?\s*(?:bot|person)_message\b)/gi, "<");
+      return from === undefined || said.length === 1
+        ? plain
+        : `**${String(JSON.parse(from))}:** ${plain}`;
+    })
+    .join("\n\n");
 }

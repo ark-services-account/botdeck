@@ -1,15 +1,15 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { Bot, BotRoomId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
-import { ArrowUpIcon } from "lucide-react";
-import { useGT } from "gt-react";
+import { ArrowUpIcon, UsersIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
 import { useRef, useState } from "react";
 
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { BotAvatar } from "./BotAvatar";
-import { mentionAtCaret } from "./bots.logic";
+import { EVERYONE, mentionAtCaret } from "./bots.logic";
 
 const draftAtom = Atom.family((roomId: BotRoomId) =>
   Atom.make("").pipe(Atom.keepAlive, Atom.withLabel(`web-bots:room-draft:${roomId}`)),
@@ -38,19 +38,21 @@ export function RoomComposer({
   const mention = mentionAtCaret(
     text,
     caret,
-    members.map(({ name }) => name),
+    [...members, EVERYONE].map(({ name }) => name),
   );
   const matches =
     mention === null || mention.start === dismissedAt
       ? []
-      : members.filter(({ name }) => name.toLowerCase().startsWith(mention.query));
+      : [...members, ...(members.length > 1 ? [EVERYONE] : [])].filter(({ name }) =>
+          name.toLowerCase().startsWith(mention.query),
+        );
   // A finished name with nothing longer to offer needs no list.
   const suggestions =
     matches.length === 1 && matches[0]!.name.toLowerCase() === mention?.query ? [] : matches;
   const active = Math.min(highlight, suggestions.length - 1);
   const canSend = disabledReason === null && text.trim() !== "";
 
-  const complete = (bot: Bot) => {
+  const complete = (bot: Pick<Bot, "name">) => {
     if (mention === null) return;
     const inserted = `@${bot.name} `;
     const next = text.slice(0, mention.start) + inserted + text.slice(caret);
@@ -95,10 +97,16 @@ export function RoomComposer({
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => complete(bot)}
             >
-              <BotAvatar avatar={bot.avatar} size="sm" />
+              {"avatar" in bot ? (
+                <BotAvatar avatar={bot.avatar} size="sm" />
+              ) : (
+                <UsersIcon aria-hidden className="mx-1 size-5 text-muted-foreground" />
+              )}
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm">{bot.name}</span>
-                <span className="truncate text-xs text-muted-foreground">{bot.title}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {"title" in bot ? bot.title : <T>All the bots here answer</T>}
+                </span>
               </span>
             </li>
           ))}

@@ -130,7 +130,10 @@ function RuleForm({ entry }: { entry: BotEntry }) {
         onChange={(event) => setPattern(event.target.value)}
       />
       <SectionNote>
-        <T>A command or tool name. Use * for any text.</T>
+        <T>
+          A command or tool name. Use * for any text. When commands are joined together, each one
+          needs its own go-ahead.
+        </T>
       </SectionNote>
       <label className="flex cursor-pointer items-center gap-2 text-xs">
         <Checkbox checked={everyBot} disabled={saving} onCheckedChange={setEveryBot} />
