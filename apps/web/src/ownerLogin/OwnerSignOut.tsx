@@ -39,9 +39,16 @@ export function OwnerSignOut() {
     <SidebarGroup>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton disabled={busy} onClick={() => void signOut()}>
+          <SidebarMenuButton
+            aria-label={gt`Sign out`}
+            disabled={busy}
+            onClick={() => void signOut()}
+          >
             <LogOutIcon />
-            <T>Sign out</T>
+            {/* A phone shows the settings sections as a rail of icons. */}
+            <span className="truncate max-md:hidden">
+              <T>Sign out</T>
+            </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
