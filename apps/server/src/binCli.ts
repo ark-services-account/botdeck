@@ -205,7 +205,8 @@ function makeSubcommandEntries(
     // bots:
     {
       name: "owner-login",
-      description: "Turn the owner's password sign-in on or off, or reset it.",
+      description:
+        "Turn the owner's password sign-in on or off, reset it, or lock everyone out after a break-in.",
       load: () => import("./cli/ownerLogin.ts").then((m) => m.ownerLoginCommand),
     },
     {
