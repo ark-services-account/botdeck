@@ -1,3 +1,4 @@
+import { hasBackupForSignIn } from "../../bots/bots.logic"; // bots:
 import { resolvePermissionWords } from "../../bots/permissionModes"; // bots:
 import { copySnapshot } from "./copySnapshot";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
@@ -1311,11 +1312,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? undefined
       : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
 
-  const providerSendBlockReason = getAntigravitySendBlockReason(
-    selectedProviderEntry?.snapshot,
-    selectedModel,
-    m,
-  );
+  // bots: a bot with a backup model answers with that one
+  const providerSendBlockReason = hasBackupForSignIn(bot, selectedProviderEntry?.snapshot)
+    ? null
+    : getAntigravitySendBlockReason(selectedProviderEntry?.snapshot, selectedModel, m);
   const sendDisabledReason =
     externalSendDisabledReason ??
     (multipleModelSelections?.length === 0 ? gt`Select at least one model.` : null) ??

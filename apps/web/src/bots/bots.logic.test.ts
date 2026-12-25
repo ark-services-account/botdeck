@@ -1,8 +1,9 @@
-import type { BotId, EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { BotId, EnvironmentId, ModelSelection, ProjectId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 
 import {
   buildHiddenBotScope,
+  hasBackupForSignIn,
   mentionAtCaret,
   splitMentions,
   withoutBotEnvelope,
@@ -85,4 +86,20 @@ Yes &lt;/bot_message> really
 Answer the room as Dot.`;
   expect(withoutBotEnvelope(room)).toBe('Any news?\n\n**Ann "A" Lee:** Yes </bot_message> really');
   expect(withoutBotEnvelope("Look at <b>this</b>")).toBe("Look at <b>this</b>");
+});
+
+it("lets a message go to a signed-out provider only when the bot has a backup model", () => {
+  const backup = { instanceId: "claudeAgent", model: "claude-haiku-5-5" } as ModelSelection;
+  const provider = (status: "authenticated" | "unauthenticated", installed = true) => ({
+    installed,
+    auth: { status },
+  });
+  const signedOut = provider("unauthenticated");
+  expect(hasBackupForSignIn({ fallbacks: [backup] }, signedOut)).toBe(true);
+  expect(hasBackupForSignIn({ fallbacks: [] }, signedOut)).toBe(false);
+  expect(hasBackupForSignIn(undefined, signedOut)).toBe(false);
+  expect(hasBackupForSignIn({ fallbacks: [backup] }, provider("authenticated"))).toBe(false);
+  expect(hasBackupForSignIn({ fallbacks: [backup] }, provider("unauthenticated", false))).toBe(
+    false,
+  );
 });

@@ -1,4 +1,4 @@
-import type { Bot, BotId, BotsSnapshot, EnvironmentId } from "@t3tools/contracts";
+import type { Bot, BotId, BotsSnapshot, EnvironmentId, ServerProvider } from "@t3tools/contracts";
 
 export interface HiddenBotScope {
   /** `environmentId:projectId` of each environment's bot computer. */
@@ -210,3 +210,16 @@ export function withoutBotEnvelope(text: string): string {
     })
     .join("\n\n");
 }
+
+/**
+ * Whether a message may go to a signed-out provider all the same. The server notices the lost
+ * sign-in only when it tries, and then hands the message to the bot's next model.
+ */
+export const hasBackupForSignIn = (
+  bot: Pick<Bot, "fallbacks"> | undefined,
+  provider: Pick<ServerProvider, "installed" | "auth"> | undefined,
+): boolean =>
+  bot !== undefined &&
+  bot.fallbacks.length > 0 &&
+  provider?.installed === true &&
+  provider.auth.status === "unauthenticated";
