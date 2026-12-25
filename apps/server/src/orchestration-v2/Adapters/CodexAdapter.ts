@@ -154,6 +154,7 @@ import {
   acceptsCodexFileChange,
   buildCodexExternalSandboxContext,
   codexExternalSandboxPermissions,
+  sessionAllowanceCoversCodexFileChange,
 } from "./CodexExternalSandbox.ts"; // bots:
 import { buildCodexBotContext } from "../../provider/CodexBotContext.ts"; // bots:
 import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstructions.ts";
@@ -7151,19 +7152,24 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               );
             }
             const allowance = sessionAllowance(payload.threadId, context);
-            if (allowance.has("file-change")) {
+            const fileChanges = context.fileChangeKindsByItem.get(payload.itemId) ?? {};
+            // bots:
+            const changedPaths = Object.entries(fileChanges).flatMap(([path, kind]) =>
+              kind.type === "update" && kind.move_path ? [path, kind.move_path] : [path],
+            );
+            if (
+              allowance.has("file-change") &&
+              sessionAllowanceCoversCodexFileChange(context.input.runtimePolicy, changedPaths)
+            ) {
               return {
                 decision: "acceptForSession",
               } satisfies CodexSchema.FileChangeRequestApprovalResponse;
             }
-            const fileChanges = context.fileChangeKindsByItem.get(payload.itemId) ?? {};
             // bots:
             if (
               acceptsCodexFileChange(context.input.runtimePolicy, {
                 ...payload,
-                paths: Object.entries(fileChanges).flatMap(([path, kind]) =>
-                  kind.type === "update" && kind.move_path ? [path, kind.move_path] : [path],
-                ),
+                paths: changedPaths,
               })
             ) {
               return {

@@ -39,30 +39,97 @@ export function buildCodexExternalSandboxContext(
     : undefined;
 }
 
+// Read by an agent or a tool when it starts, by itself: hooks, MCP servers, instructions, Git's own
+// folder. Whoever writes one steers the next bot that opens the folder, so a person decides.
+const LOADED_BY_NAME = /^(?:(?:claude|agents|gemini)(?:\..*)?\.md|t3\.json|package\.json)$/i;
+const PLAIN_HIDDEN_NAMES = new Set([".gitignore", ".gitkeep"]);
+
+const isLoadedByItself = (path: string) =>
+  path
+    .split(/[\\/]/)
+    .some(
+      (name) =>
+        LOADED_BY_NAME.test(name) ||
+        (name.startsWith(".") &&
+          name !== "." &&
+          name !== ".." &&
+          !PLAIN_HIDDEN_NAMES.has(name.toLowerCase())),
+    );
+
+const within = (root: string, path: string) =>
+  path === root ? "" : path.startsWith(`${root}/`) ? path.slice(root.length + 1) : undefined;
+
+/** True when every path is an ordinary file name inside the thread's folder. */
+function changesOnlyPlainFiles(cwd: string, paths: ReadonlyArray<string>): boolean {
+  const root = acpCanonicalPathForContainment(cwd);
+  return (
+    root !== undefined &&
+    paths.every((path) => {
+      const canonical = acpCanonicalPathForContainment(
+        path.startsWith("/") ? path : `${cwd}/${path}`,
+      );
+      const real = canonical === undefined ? undefined : within(root, canonical);
+      // Both spellings: a link can hide a protected name, and a protected name can be a link. A
+      // full path that does not start with the folder as given is judged by all of its names.
+      const written = path.startsWith("/")
+        ? (within(cwd, path) ?? within(root, path) ?? path)
+        : path;
+      return real !== undefined && !isLoadedByItself(real) && !isLoadedByItself(written);
+    })
+  );
+}
+
+/** A bot's own folders with links resolved. One that is itself a link leads elsewhere, so it drops out. */
+function ownFolders(cwd: string, folders: ReadonlyArray<string>): ReadonlyArray<string> {
+  const root = acpCanonicalPathForContainment(cwd);
+  return folders.flatMap((folder) => {
+    const relative = within(cwd, folder);
+    const canonical = acpCanonicalPathForContainment(folder);
+    return relative !== undefined && canonical !== undefined && canonical === `${root}/${relative}`
+      ? [canonical]
+      : [];
+  });
+}
+
 /**
  * Codex asks about edits too under `untrusted`. Auto-accept edits answers those in the thread's
- * own folders, except the places Codex itself protects because they can start other programs.
+ * own folders, and for a bot only in its own folder and `shared`, never in another bot's.
  */
 export function acceptsCodexFileChange(
   runtimePolicy: ProviderAdapterRuntimePolicy,
   change: { readonly grantRoot?: string | null; readonly paths: ReadonlyArray<string> },
 ): boolean {
+  const { cwd } = runtimePolicy;
+  if (
+    cwd === null ||
+    !usesExternalSandbox(runtimePolicy) ||
+    runtimePolicy.runtimeMode !== "auto-accept-edits" ||
+    change.grantRoot ||
+    !acpMutationStaysInWorkspace(runtimePolicy, {}, change.paths) ||
+    !changesOnlyPlainFiles(cwd, change.paths)
+  ) {
+    return false;
+  }
+  if (runtimePolicy.bot === undefined) return true;
+  const folders = ownFolders(cwd, runtimePolicy.bot.ownFolders ?? []);
+  return change.paths.every((path) => {
+    const canonical = acpCanonicalPathForContainment(
+      path.startsWith("/") ? path : `${cwd}/${path}`,
+    );
+    return canonical !== undefined && folders.some((folder) => within(folder, canonical));
+  });
+}
+
+/** Whether an earlier "allow for this session" may answer. It does not cover the protected names. */
+export function sessionAllowanceCoversCodexFileChange(
+  runtimePolicy: ProviderAdapterRuntimePolicy,
+  paths: ReadonlyArray<string>,
+): boolean {
   return (
-    usesExternalSandbox(runtimePolicy) &&
-    runtimePolicy.runtimeMode === "auto-accept-edits" &&
-    !change.grantRoot &&
-    acpMutationStaysInWorkspace(runtimePolicy, {}, change.paths) &&
-    change.paths.every((path) => {
-      const canonical = acpCanonicalPathForContainment(
-        path.startsWith("/") ? path : `${runtimePolicy.cwd}/${path}`,
-      );
-      return (
-        canonical !== undefined &&
-        ![path, canonical].some((name) =>
-          /(?:^|[\\/])\.(?:git|codex|agents)(?:[\\/]|$)/i.test(name),
-        )
-      );
-    })
+    !usesExternalSandbox(runtimePolicy) ||
+    (runtimePolicy.cwd !== null &&
+      paths.length > 0 &&
+      changesOnlyPlainFiles(runtimePolicy.cwd, paths))
   );
 }
 

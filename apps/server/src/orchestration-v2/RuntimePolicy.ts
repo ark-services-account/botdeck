@@ -16,6 +16,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import * as BotIdentity from "../bots/BotIdentity.ts"; // bots:
+import * as BotStore from "../bots/BotStore.ts"; // bots:
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
@@ -151,6 +152,7 @@ export const layerFromProjectStore: Layer.Layer<
     const serverSettings = yield* ServerSettings.ServerSettingsService;
     // bots: absent where nothing serves bots, such as tests of ordinary threads.
     const botIdentity = yield* Effect.serviceOption(BotIdentity.BotIdentity);
+    const botStore = yield* Effect.serviceOption(BotStore.BotStore); // bots:
     // bots: set in deploy/bots/compose.yaml.
     const externalSandbox = yield* Config.Boolean("BOTDECK_EXTERNAL_SANDBOX").pipe(
       Config.withDefault(false),
@@ -229,11 +231,21 @@ export const layerFromProjectStore: Layer.Layer<
           : yield* Effect.all([
               botIdentity.value.instructionsForThread(input.thread.id),
               botIdentity.value.memoryEditsForThread(input.thread.id),
+              Option.isNone(botStore)
+                ? Effect.succeed(null)
+                : botStore.value.findByThread(input.thread.id),
             ]).pipe(
-              Effect.map(([instructions, memoryEdits]) =>
+              Effect.map(([instructions, memoryEdits, record]) =>
                 instructions === null
                   ? null
-                  : { instructions, ...(memoryEdits === null ? {} : { memoryEdits }) },
+                  : {
+                      instructions,
+                      ...(memoryEdits === null ? {} : { memoryEdits }),
+                      // The computer is the folder a bot works in; see BotIdentity.computerFolders.
+                      ...(record === null
+                        ? {}
+                        : { ownFolders: [`${cwd}/shared`, `${cwd}/bots/${record.slug}`] }),
+                    },
               ),
               Effect.mapError(
                 (cause) =>

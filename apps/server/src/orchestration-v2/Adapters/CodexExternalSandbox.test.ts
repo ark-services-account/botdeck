@@ -7,7 +7,10 @@ import * as FileSystem from "effect/FileSystem";
 import type * as CodexSchema from "effect-codex-app-server/schema";
 
 import { buildCodexTurnStartParams } from "./CodexAdapter.ts";
-import { acceptsCodexFileChange } from "./CodexExternalSandbox.ts";
+import {
+  acceptsCodexFileChange,
+  sessionAllowanceCoversCodexFileChange,
+} from "./CodexExternalSandbox.ts";
 
 const policy = (runtimeMode: RuntimeMode, cwd = "/work"): ProviderAdapterRuntimePolicy => ({
   runtimeMode,
@@ -90,6 +93,76 @@ it.effect("accepts edits for the person only in the thread's own folder", () =>
         { ...policy("auto-accept-edits", work), externalSandbox: false },
         { paths: ["a.ts"] },
       ),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect("lets a bot edit only plain files in its own folder and in shared", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    // As in the container: the computer itself is below a hidden folder.
+    const root = yield* fileSystem.makeTempDirectoryScoped();
+    const work = `${root}/.t3/userdata/computer`;
+    for (const folder of ["bots/ada", "bots/bob", "shared/.claude", "real"]) {
+      yield* fileSystem.makeDirectory(`${work}/${folder}`, { recursive: true });
+    }
+    yield* fileSystem.symlink(`${work}/bots/bob`, `${work}/bots/ada/friend`);
+    yield* fileSystem.symlink(`${work}/shared/.claude`, `${work}/shared/plain`);
+    yield* fileSystem.symlink(`${work}/bots/bob`, `${work}/bots/eve`);
+    const forBot = (slug: string): ProviderAdapterRuntimePolicy => ({
+      ...policy("auto-accept-edits", work),
+      bot: { instructions: "", ownFolders: [`${work}/shared`, `${work}/bots/${slug}`] },
+    });
+    const accepts = (...paths: ReadonlyArray<string>) =>
+      acceptsCodexFileChange(forBot("ada"), { paths });
+
+    assert.isTrue(accepts("bots/ada/a.md", `${work}/bots/ada/new/b.ts`, "shared/plan.md"));
+    const refused = [
+      "a.md",
+      "bots/bob/a.md",
+      "bots/adam/a.md",
+      "bots/ada/../bob/a.md",
+      "bots/ada/friend/a.md",
+      "CLAUDE.md",
+      "shared/CLAUDE.md",
+      "shared/claude.MD",
+      "shared/x/CLAUDE.local.md",
+      "bots/ada/AGENTS.md",
+      "bots/ada/agents.override.md",
+      "bots/ada/GEMINI.md",
+      "bots/ada/.mcp.json",
+      "bots/ada/.MCP.json",
+      "bots/ada/x/.claude/settings.json",
+      "bots/ada/.Claude/settings.json",
+      "bots/ada/x/../.claude/settings.json",
+      "bots/ada/.git/hooks/pre-commit",
+      "bots/ada/.envrc",
+      "bots/ada/package.json",
+      "shared/plain/settings.json",
+      `${work}/shared/.claude/settings.json`,
+      `${work}/shared/./.codex/config.toml`,
+    ];
+    for (const path of refused) {
+      assert.isFalse(accepts(path), path);
+      assert.isFalse(accepts("bots/ada/a.md", path), path);
+    }
+    // A folder that is a link to another bot's, and a policy that names no folder.
+    assert.isFalse(acceptsCodexFileChange(forBot("eve"), { paths: ["bots/eve/a.md"] }));
+    assert.isFalse(
+      acceptsCodexFileChange(
+        { ...policy("auto-accept-edits", work), bot: { instructions: "" } },
+        { paths: ["bots/ada/a.md"] },
+      ),
+    );
+
+    const covers = (path: string) => sessionAllowanceCoversCodexFileChange(forBot("ada"), [path]);
+    assert.isTrue(covers("bots/bob/a.md"));
+    assert.isFalse(covers("shared/plain/settings.json"));
+    assert.isFalse(covers("CLAUDE.md"));
+    assert.isTrue(
+      sessionAllowanceCoversCodexFileChange({ ...forBot("ada"), externalSandbox: false }, [
+        "CLAUDE.md",
+      ]),
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

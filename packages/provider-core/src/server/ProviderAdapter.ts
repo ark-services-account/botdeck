@@ -89,7 +89,12 @@ export const ProviderAdapterRuntimePolicy = Schema.Struct({
    * guidance. It can change between turns, and the next turn must carry the new text.
    */
   bot: Schema.optional(
-    Schema.Struct({ instructions: Schema.String, memoryEdits: Schema.optional(Schema.String) }),
+    Schema.Struct({
+      instructions: Schema.String,
+      memoryEdits: Schema.optional(Schema.String),
+      /** The folders it may change without asking where edits are accepted: its own and `shared`. */
+      ownFolders: Schema.optional(Schema.Array(Schema.String)),
+    }),
   ),
   /**
    * bots: the server runs in a container that is itself the sandbox, so an agent's own command
