@@ -22,8 +22,15 @@ export { shouldBundleCliDependency };
 
 // bots: text the server writes for people names this product, as the web build's does. Prompts, client
 // names other services know us by, stored prefixes and the notes about upstream itself keep theirs.
-const REBRANDED =
-  /[\\/]apps[\\/]server[\\/]src[\\/](?:(?:cli|cloud|device|orchestration-v2|peer|persistence|preview|project|provider|textGeneration)[\\/].+|binCli|serviceLauncher)\.ts$/;
+const REBRANDED = new RegExp(
+  [
+    String.raw`[\\/]apps[\\/]server[\\/]src[\\/](?:(?:cli|cloud|device|orchestration-v2|peer|persistence|preview|project|provider|textGeneration)[\\/].+|binCli|serviceLauncher)`,
+    String.raw`[\\/]packages[\\/](?:provider|source-control)-[\w-]+[\\/]src[\\/](?:.+[\\/])?(?:adapter|compatibility|driver|failure|maintenanceResolver|mcpInjection|mcpOverAcpBridge|settings|status|usageLimits|ForgejoCli|GitHubCredentials|\w+PullRequestProvider)`,
+    String.raw`[\\/]packages[\\/]client-runtime[\\/]src[\\/](?:connection|relay)[\\/]\w+`,
+  ]
+    .map((path) => `${path}\\.ts$`)
+    .join("|"),
+);
 const NOT_REBRANDED =
   /[\\/](?:CodexDeveloperInstructions|claudePreparedCompaction|PeerLinks|PreviewBrowserHost|feedback|triage|service|bootService|ManagedProjectFolders)\.ts$/;
 
@@ -114,8 +121,11 @@ export default mergeConfig(
           name: "botdeck:brand-name",
           transform(code, id) {
             if (!REBRANDED.test(id) || NOT_REBRANDED.test(id)) return;
-            // The whole literal is a client name.
-            const rebranded = code.split('"T3 Code"').map(rebrandText).join('"T3 Code"');
+            // A whole literal, or one an id follows, is a client or session name.
+            const rebranded = code
+              .split(/("T3 Code"|`T3 Code \$\{)/)
+              .map((part, index) => (index % 2 === 0 ? rebrandText(part) : part))
+              .join("");
             return rebranded === code ? undefined : { code: rebranded, map: null };
           },
         },
