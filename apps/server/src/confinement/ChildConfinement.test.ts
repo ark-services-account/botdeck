@@ -101,6 +101,27 @@ describe("ChildConfinement", () => {
     assert.isFalse([...read, ...write].some((path) => /codex|providers/.test(path)));
   });
 
+  it("gives Antigravity its Google sign-in only when bots cannot swap the program", () => {
+    const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "botdeck-confine-"));
+    try {
+      const profile = `${home}/.t3/userdata/providers/antigravity/key`;
+      const granted = (program: string) => {
+        NodeFS.mkdirSync(NodePath.dirname(program), { recursive: true });
+        NodeFS.writeFileSync(program, "", { mode: 0o755 });
+        const confined = confineCommand(
+          { ...settings, t3Home: `${home}/.t3`, agentHome: `${home}/home` },
+          { file: program, args: ["acp"], cwd: "/", env: { GEMINI_HOME: profile } },
+        );
+        if ("error" in confined) throw new Error(String(confined.error));
+        return confined.args.includes(profile);
+      };
+      assert.isTrue(granted(`${home}/.t3/tools/antigravity-acp/linux-x64/versions/1/antigravity`));
+      assert.isFalse(granted(`${home}/home/.local/bin/agy`));
+    } finally {
+      NodeFS.rmSync(home, { recursive: true });
+    }
+  });
+
   it("lets the browser's start script run", () => {
     const launcher = "/vol/.t3/userdata/server-browser/launchers/1";
     assert.include(confine("/usr/bin/env", ["-C", "/tmp", "--", launcher]).read, launcher);

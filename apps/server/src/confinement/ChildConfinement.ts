@@ -408,6 +408,15 @@ const serverFileGuard = (settings: ConfinementSettings): ServerFileGuard => {
   };
 };
 
+/**
+ * Whether a bot could swap the program at `path` for its own. Such a program never gets a
+ * provider's sign-in, so the server must not pick it as that provider's.
+ */
+export const isBotsProgram = (path: string): boolean => {
+  const active = installed();
+  return active !== undefined && serverFileGuard(active.settings).isBots(realPath(path) ?? path);
+};
+
 interface SpawnOptions {
   file: string;
   args?: ReadonlyArray<string>;

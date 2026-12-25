@@ -40,6 +40,7 @@ import * as EffectAcpErrors from "effect-acp/errors";
 import { lock } from "proper-lockfile";
 
 import * as ServerConfig from "../config.ts";
+import { isBotsProgram } from "../confinement/ChildConfinement.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import {
   ANTIGRAVITY_CLI_MANIFEST_BASE,
@@ -953,6 +954,8 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
     let incompatible: AntigravityExecutable | null = null;
     let unversioned: AntigravityExecutable | null = null;
     for (const candidate of yield* commandCandidates("agy", processEnvironment)) {
+      // bots: it would run without the Google sign-in; the managed runtime is out of their reach.
+      if (isBotsProgram(candidate)) continue;
       if (!(yield* executableFile(candidate))) continue;
       const resolved = yield* fs.realPath(candidate).pipe(Effect.option);
       if (Option.isNone(resolved)) continue;

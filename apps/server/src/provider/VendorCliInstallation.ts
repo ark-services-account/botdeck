@@ -1,3 +1,4 @@
+import { confinementStatus } from "../confinement/ChildConfinement.ts";
 import { ProviderDriverKind, type ProviderInstallState } from "@t3tools/contracts";
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -383,6 +384,11 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
         const run = Effect.gen(function* () {
           const existing = yield* verify.pipe(Effect.option);
           if (Option.isSome(existing)) return yield* succeed(existing.value);
+          // bots: a vendor's script installs into the home bots write to, where they could swap the
+          // program. The fallback keeps its copy out of their reach.
+          if (input.fallback && confinementStatus() !== undefined) {
+            return yield* runFallback(input.fallback);
+          }
           yield* update({ phase: "downloading", message: `Running the ${name} installer.` });
           const script = yield* runScript(driver, input.env).pipe(Effect.result);
           const scriptFailure =
