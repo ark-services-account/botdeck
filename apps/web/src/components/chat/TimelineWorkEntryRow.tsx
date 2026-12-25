@@ -469,7 +469,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     measure();
     return observeResize(label, measure);
   }, [labelOnly, expanded, opensFileName, labelCutOff, previewText]);
-  const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
+  const wrapLabel =
+    (expanded && (labelOnly || (opensFileName && labelCutOff))) ||
+    // bots: a notice, such as why another model took over, is told in full
+    (ctx.assistantName !== undefined && labelOnly && item.type === "notification");
   const selectableLabel = wrapLabel || opensFileName;
   const commandNotice =
     !wrapLabel && item?.type === "notification" && item.summary === previewText

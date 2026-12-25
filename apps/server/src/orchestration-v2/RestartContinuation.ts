@@ -9,6 +9,7 @@ import {
   type RunId,
   type ThreadId,
 } from "@t3tools/contracts";
+import { BRAND } from "@t3tools/shared/branding"; // bots:
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type {
@@ -38,6 +39,10 @@ import {
 
 const CONTINUE_PROMPT =
   "Continue where you left off. Your last turn was cut short, so a command or other action it started may have finished or may still be running. Before you repeat one that changes state, confirm it did not take effect and is not still running; if you cannot tell, say so instead of repeating it.";
+
+// bots: a room or another bot gets only what the continued turn says
+const ANSWER_AGAIN =
+  " Nothing you had written reached whoever is waiting for your answer, so end this turn with the whole answer, and do not mention the interruption.";
 
 const MAX_CONTINUATION_CHAIN = 3;
 const CONTINUATION_LOOP_WINDOW_MS = 5 * 60 * 1_000;
@@ -338,12 +343,16 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
       note.work.length === 0
         ? undefined
         : restartCancelledBackgroundWorkNote(note.work, input.cause);
+    // bots:
+    const continuePrompt = source.userMessageId.startsWith("bot-message:")
+      ? CONTINUE_PROMPT + ANSWER_AGAIN
+      : CONTINUE_PROMPT;
     const text =
       noteText === undefined
-        ? CONTINUE_PROMPT
+        ? continuePrompt
         : note.settled
           ? noteText
-          : `${noteText}\n\n${CONTINUE_PROMPT}`;
+          : `${noteText}\n\n${continuePrompt}`;
     yield* threads
       .dispatch({
         type: "message.dispatch",
@@ -358,8 +367,8 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
             input.cause === "provider_exit"
               ? "The agent runtime exited and stopped background work"
               : note.settled
-                ? "T3 Code restarted and stopped background work"
-                : "T3 Code restarted and resumed this turn",
+                ? `${BRAND.name} restarted and stopped background work` // bots:
+                : `${BRAND.name} restarted and resumed this turn`, // bots:
           detail: text,
         },
         attachments: [],
