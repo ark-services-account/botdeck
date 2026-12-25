@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock(import("~/state/server"), async () => {
   const { Atom } = await import("effect/reactivity");
   return {
+    // bots: the thread lists it reaches leave out the bots' own, which come from here.
+    serverEnvironment: {},
     primaryServerKeybindingsAtom: Atom.make([
       {
         command: "thread.pin",
