@@ -39,3 +39,16 @@ export async function submitOwnerLogin(input: {
     return "unreachable";
   }
 }
+
+/** Ends this browser's session on the server and clears its cookie. */
+export async function signOutOwner(): Promise<boolean> {
+  try {
+    const response = await fetch(`${LOGIN_PATH}/sign-out`, {
+      method: "POST",
+      credentials: "same-origin",
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

@@ -78,7 +78,11 @@ it.live("answers like an unknown route while it is off", () =>
     const body = { password: PASSWORD, code: "123456" };
     const unknown = yield* send(post("/api/auth/no-such-route", body));
     expect(unknown.status).toBe(404);
-    for (const path of [OwnerLoginHttp.OWNER_LOGIN_PATH, OwnerLoginHttp.OWNER_LOGIN_STATUS_PATH]) {
+    for (const path of [
+      OwnerLoginHttp.OWNER_LOGIN_PATH,
+      OwnerLoginHttp.OWNER_LOGIN_STATUS_PATH,
+      OwnerLoginHttp.OWNER_SIGN_OUT_PATH,
+    ]) {
       expect(yield* send(post(path, body))).toEqual(unknown);
       expect(yield* send(post(path, body, { origin: "https://evil.example" }))).toEqual(unknown);
     }
@@ -139,5 +143,14 @@ it.live("starts an ordinary browser session with the scopes pairing gives", () =
     // The one-time link behind the session is spent, so nothing is left to reuse.
     expect((yield* auth.listPairingLinks()).map((link) => link.id)).toEqual([pairing.id]);
     expect(yield* sessions.listActive()).toHaveLength(1);
+
+    const signOut = (origin: string) =>
+      send(
+        post(OwnerLoginHttp.OWNER_SIGN_OUT_PATH, "", { cookie: cookie.split(";", 1)[0]!, origin }),
+      );
+    expect((yield* signOut("https://evil.example")).status).toBe(401);
+    expect(yield* sessions.listActive()).toHaveLength(1);
+    expect((yield* signOut(ORIGIN)).status).toBe(204);
+    expect(yield* sessions.listActive()).toHaveLength(0);
   }).pipe(Effect.scoped, Effect.provide(layerAuth)),
 );

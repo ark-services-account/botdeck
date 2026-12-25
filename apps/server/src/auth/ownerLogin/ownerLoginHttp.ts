@@ -1,6 +1,7 @@
 import { AuthStandardClientScopes } from "@t3tools/contracts";
 import { BRAND } from "@t3tools/shared/branding";
 import * as ByteSize from "effect/ByteSize";
+import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -20,6 +21,7 @@ import * as OwnerLogin from "./OwnerLogin.ts";
 
 export const OWNER_LOGIN_PATH = "/api/auth/owner-login";
 export const OWNER_LOGIN_STATUS_PATH = "/api/auth/owner-login/status";
+export const OWNER_SIGN_OUT_PATH = "/api/auth/owner-login/sign-out";
 
 const MAX_BODY_BYTES = 8 * 1024;
 const NO_STORE = { "cache-control": "no-store" };
@@ -138,10 +140,33 @@ const handleLogin = Effect.fn("ownerLogin.login")(
   ),
 );
 
+/** Ends the session of the browser that asks, however it was paired. */
+const handleSignOut = Effect.fn("ownerLogin.signOut")(
+  function* (ownerLogin: OwnerLoginService) {
+    if (!(yield* ownerLogin.enabled)) return yield* unknownRoute;
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    if (!isSameOriginRequest(request)) return yield* refused;
+    const auth = yield* EnvironmentAuth.EnvironmentAuth;
+    const sessions = yield* SessionStore.SessionStore;
+    const { sessionId } = yield* auth.authenticateHttpRequest(request);
+    yield* sessions.revoke(sessionId);
+    yield* appendSessionCookie(request, sessions.cookieName, "", DateTime.makeUnsafe(0));
+    return HttpServerResponse.empty({ status: 204, headers: NO_STORE });
+  },
+  Effect.catchIf(
+    (error) => !HttpServerError.isHttpServerError(error),
+    (cause) =>
+      Effect.logWarning("Owner sign-out failed", { cause }).pipe(
+        Effect.as(HttpServerResponse.empty({ status: 401, headers: NO_STORE })),
+      ),
+  ),
+);
+
 export const layer = HttpRouter.use(
   Effect.fn("ownerLogin.addRoutes")(function* (router) {
     const ownerLogin = yield* OwnerLogin.OwnerLogin;
     yield* router.add("POST", OWNER_LOGIN_STATUS_PATH, handleStatus(ownerLogin));
     yield* router.add("POST", OWNER_LOGIN_PATH, handleLogin(ownerLogin));
+    yield* router.add("POST", OWNER_SIGN_OUT_PATH, handleSignOut(ownerLogin));
   }),
 ).pipe(Layer.provide(OwnerLogin.layer));

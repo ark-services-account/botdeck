@@ -34,14 +34,20 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { serverEnvironment } from "../state/server";
 import { useAtomCommand } from "../state/use-atom-command";
 import { waitForAtomValue } from "../state/waitForAtomValue";
-import { BotAvatar, BotAvatarPicker } from "./BotAvatar";
+import { BotAvatar, BotAvatarPicker, nextAvatar } from "./BotAvatar";
 import { BotField, describedBy } from "./BotField";
 import { BotModelFields, useBotModels } from "./BotModels";
 import { useBotFailure } from "./botCommands";
 import { closeBotDialog } from "./botDialogs";
 import { BOT_TEMPLATES } from "./botTemplates";
 import { PERMISSION_MODES } from "./permissionModes";
-import { type BotEntry, type BotEnvironment, botEntriesAtom, useBotEnvironments } from "./state";
+import {
+  type BotEntry,
+  type BotEnvironment,
+  botEntriesAtom,
+  useBotEntries,
+  useBotEnvironments,
+} from "./state";
 
 interface Draft {
   readonly name: string;
@@ -113,6 +119,7 @@ function BotForm({
   const m = useMessages();
   const navigate = useNavigate();
   const { defaultSelection } = useBotModels(environmentId);
+  const bots = useBotEntries();
   const [draft, setDraft] = useState<Draft>(() => {
     if (entry) {
       const { name, title, brief, avatar, modelSelection, fallbacks, runtimeMode } = entry.bot;
@@ -123,7 +130,7 @@ function BotForm({
       name: template?.name ?? "",
       title: template ? (m(template.title) ?? "") : "",
       brief: template?.brief ?? "",
-      avatar: template?.avatar ?? { emoji: "🦊", color: 0 },
+      avatar: template?.avatar ?? nextAvatar(bots.map(({ bot }) => bot)),
       selection: undefined,
       fallbacks: [],
       runtimeMode: template?.runtimeMode ?? "approval-required",

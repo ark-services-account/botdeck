@@ -76,7 +76,7 @@ await write(
       name: BRAND.name,
       short_name: BRAND.shortName,
       description: BRAND.description,
-      start_url: "/",
+      start_url: "/bots",
       scope: "/",
       display: "standalone",
       background_color: BRAND.colors.ink,

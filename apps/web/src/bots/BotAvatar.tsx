@@ -125,6 +125,15 @@ const EMOJI = [
   "💼",
 ] as const;
 
+/** A picture none of the bots has yet, so a list of new ones can be told apart. */
+export function nextAvatar(bots: ReadonlyArray<Pick<Bot, "avatar">>): BotAvatarValue {
+  const taken = new Set(bots.map(({ avatar }) => avatar.emoji));
+  return {
+    emoji: EMOJI.find((emoji) => !taken.has(emoji)) ?? EMOJI[bots.length % EMOJI.length]!,
+    color: bots.length % PALETTE.length,
+  };
+}
+
 export function BotAvatarPicker({
   value,
   onChange,
