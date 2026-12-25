@@ -176,6 +176,10 @@ function readRemoteAddressFromSource(source: unknown): string | undefined {
 const isLoopbackIpAddress = (address: string): boolean =>
   (NodeNet.isIPv4(address) && address.startsWith("127.")) || address === "::1";
 
+/** The other end of the connection, whatever the headers say. */
+export const readPeerAddress = (request: HttpServerRequest.HttpServerRequest) =>
+  readRemoteAddressFromSource(request.source);
+
 // A loopback peer is a local reverse proxy (Tailscale Serve); trust only the entry it appended.
 function resolveClientIpAddress(request: HttpServerRequest.HttpServerRequest): string | undefined {
   const peer = readRemoteAddressFromSource(request.source);

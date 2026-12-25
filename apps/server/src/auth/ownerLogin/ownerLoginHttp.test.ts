@@ -4,6 +4,7 @@ import { expect, it } from "@effect/vitest";
 import { AuthStandardClientScopes } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
+import type * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as HttpRouter from "effect/http/HttpRouter";
 
@@ -50,6 +51,7 @@ const start = Effect.gen(function* () {
     | EnvironmentAuth.EnvironmentAuth
     | SessionStore.SessionStore
     | ServerSecretStore.ServerSecretStore
+    | FileSystem.FileSystem
   >();
   const { handler } = yield* Effect.acquireRelease(
     Effect.sync(() =>
@@ -143,6 +145,13 @@ it.live("starts an ordinary browser session with the scopes pairing gives", () =
     // The one-time link behind the session is spent, so nothing is left to reuse.
     expect((yield* auth.listPairingLinks()).map((link) => link.id)).toEqual([pairing.id]);
     expect(yield* sessions.listActive()).toHaveLength(1);
+
+    // The browser is known from now on, by a cookie that opens nothing.
+    const device =
+      cookies.find((value) => value.startsWith(`${sessions.cookieName}_device=`)) ?? "";
+    expect(device).toMatch(/HttpOnly/i);
+    const deviceToken = decodeURIComponent(device.split(";", 1)[0]!.split("=")[1]!);
+    expect((yield* Effect.exit(sessions.verify(deviceToken)))._tag).toBe("Failure");
 
     const signOut = (origin: string) =>
       send(

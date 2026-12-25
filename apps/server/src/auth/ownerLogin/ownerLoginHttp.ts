@@ -1,13 +1,14 @@
 import { AuthStandardClientScopes } from "@t3tools/contracts";
 import { BRAND } from "@t3tools/shared/branding";
 import * as ByteSize from "effect/ByteSize";
+import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 import * as HttpServerError from "effect/http/HttpServerError";
 
@@ -18,12 +19,20 @@ import * as SessionStore from "../SessionStore.ts";
 import { deriveAuthClientMetadata } from "../utils.ts";
 import { throttleSource } from "./loginThrottle.ts";
 import * as OwnerLogin from "./OwnerLogin.ts";
+import {
+  loginAddress,
+  TRUSTED_GATEWAY_ENV,
+  trustedGateway,
+  type TrustedGateway,
+} from "./trustedGateway.ts";
 
 export const OWNER_LOGIN_PATH = "/api/auth/owner-login";
 export const OWNER_LOGIN_STATUS_PATH = "/api/auth/owner-login/status";
 export const OWNER_SIGN_OUT_PATH = "/api/auth/owner-login/sign-out";
 
 const MAX_BODY_BYTES = 8 * 1024;
+/** As long as browsers keep any cookie. */
+const DEVICE_COOKIE_DAYS = 400;
 const NO_STORE = { "cache-control": "no-store" };
 
 const LoginRequest = Schema.Struct({ password: Schema.String, code: Schema.String });
@@ -75,36 +84,53 @@ const handleStatus = Effect.fn("ownerLogin.status")(function* (ownerLogin: Owner
     : yield* unknownRoute;
 });
 
+const REFUSALS_LOGGED_EVERY_MS = 30_000;
+
+/** A flood of guesses must not fill the disk with a line for each. */
+const makeRefusalLog = Effect.sync(() => {
+  let since = Number.NEGATIVE_INFINITY;
+  let unlogged = 0;
+  return Effect.fn("ownerLogin.logRefusal")(function* (source: string) {
+    const now = yield* Clock.currentTimeMillis;
+    unlogged += 1;
+    if (now - since < REFUSALS_LOGGED_EVERY_MS) return;
+    const refusedSinceLastLine = unlogged;
+    since = now;
+    unlogged = 0;
+    yield* Effect.logWarning("Owner login refused", { source, refusedSinceLastLine });
+  });
+});
+
 const handleLogin = Effect.fn("ownerLogin.login")(
-  function* (ownerLogin: OwnerLoginService) {
+  function* (
+    ownerLogin: OwnerLoginService,
+    trusted: TrustedGateway | null,
+    warnShared: Effect.Effect<void>,
+    logRefusal: (source: string) => Effect.Effect<void>,
+  ) {
     if (!(yield* ownerLogin.enabled)) return yield* unknownRoute;
     const request = yield* HttpServerRequest.HttpServerRequest;
     if (!isSameOriginRequest(request)) return yield* refused;
     const body = yield* readBody;
     if (Option.isNone(body)) return yield* refused;
 
-    // `ipAddress` is the peer, or the last `X-Forwarded-For` entry when the peer is loopback.
-    const client = deriveAuthClientMetadata({ request });
-    // Behind a proxy that is not on this machine, such as Docker's gateway, everyone has one
-    // address. A per-address wait there would let any visitor make the owner wait.
-    const peer = deriveAuthClientMetadata({
-      request: request.modify({ headers: Headers.remove(request.headers, "x-forwarded-for") }),
-    }).ipAddress;
-    const sharedAddress =
-      request.headers["x-forwarded-for"] !== undefined && client.ipAddress === peer;
-    const accepted = yield* ownerLogin.authenticate({
+    const { address, shared } = loginAddress(request, trusted);
+    if (shared) yield* warnShared;
+    const sessions = yield* SessionStore.SessionStore;
+    const deviceCookie = `${sessions.cookieName}_device`;
+    const deviceToken = yield* ownerLogin.authenticate({
       ...body.value,
-      source: sharedAddress ? null : throttleSource(client.ipAddress),
+      source: shared ? null : throttleSource(address),
+      deviceToken: request.cookies[deviceCookie] ?? null,
     });
-    if (!accepted) {
-      yield* Effect.logWarning("Owner login refused", { source: client.ipAddress ?? "unknown" });
+    if (deviceToken === null) {
+      yield* logRefusal(address ?? "unknown");
       return yield* refused;
     }
 
     // A pairing link spent at once: the session, its scopes, its listing and the administrator's
     // policy on remote clients are the ones every paired browser gets.
     const auth = yield* EnvironmentAuth.EnvironmentAuth;
-    const sessions = yield* SessionStore.SessionStore;
     const link = yield* auth.createPairingLink({
       scopes: AuthStandardClientScopes,
       subject: "one-time-token",
@@ -118,7 +144,10 @@ const handleLogin = Effect.fn("ownerLogin.login")(
     );
     const session = yield* auth.createBrowserSession(
       link.credential,
-      client,
+      {
+        ...deriveAuthClientMetadata({ request }),
+        ...(address === undefined ? {} : { ipAddress: address }),
+      },
       previous && EnvironmentAuth.isBrowserCookieCredential(previous.source)
         ? previous.token
         : undefined,
@@ -128,6 +157,13 @@ const handleLogin = Effect.fn("ownerLogin.login")(
       session.cookieName ?? sessions.cookieName,
       session.sessionToken,
       session.response.expiresAt,
+    );
+    // It opens nothing. It keeps this browser's sign-ins apart from everybody else's guesses.
+    yield* appendSessionCookie(
+      request,
+      deviceCookie,
+      deviceToken,
+      DateTime.add(yield* DateTime.now, { days: DEVICE_COOKIE_DAYS }),
     );
     return HttpServerResponse.empty({ status: 204, headers: NO_STORE });
   },
@@ -165,8 +201,18 @@ const handleSignOut = Effect.fn("ownerLogin.signOut")(
 export const layer = HttpRouter.use(
   Effect.fn("ownerLogin.addRoutes")(function* (router) {
     const ownerLogin = yield* OwnerLogin.OwnerLogin;
+    const trusted = yield* trustedGateway;
+    const warnShared = yield* Effect.cached(
+      Effect.logWarning(
+        `Every visitor to the owner login seems to come from one address, so a stranger's guesses can keep out a browser that has not signed in before. Set ${TRUSTED_GATEWAY_ENV} to the proxy's address.`,
+      ),
+    );
     yield* router.add("POST", OWNER_LOGIN_STATUS_PATH, handleStatus(ownerLogin));
-    yield* router.add("POST", OWNER_LOGIN_PATH, handleLogin(ownerLogin));
+    yield* router.add(
+      "POST",
+      OWNER_LOGIN_PATH,
+      handleLogin(ownerLogin, trusted, warnShared, yield* makeRefusalLog),
+    );
     yield* router.add("POST", OWNER_SIGN_OUT_PATH, handleSignOut(ownerLogin));
   }),
 ).pipe(Layer.provide(OwnerLogin.layer));

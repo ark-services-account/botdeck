@@ -11,12 +11,12 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as ServerSecretStore from "../ServerSecretStore.ts";
 import {
-  clearFailures,
+  chargeAttempt,
+  deviceOf,
   EMPTY_THROTTLE,
   LoginThrottle,
   recordCodeFailure,
-  recordFailure,
-  throttleAllows,
+  recordSuccess,
   throttleAllowsCode,
 } from "./loginThrottle.ts";
 import { matchTotpStep } from "./totp.ts";
@@ -29,7 +29,8 @@ const STATE_SECRET = "owner-login-state";
 export const OWNER_PASSWORD_MIN_LENGTH = 12;
 const OWNER_PASSWORD_MAX_LENGTH = 1_024;
 const RECOVERY_CODE_COUNT = 10;
-const MAX_WAITING_ATTEMPTS = 8;
+/** For one address, so a flood from it leaves room for the others. */
+const MAX_ATTEMPTS_AT_ONCE = 4;
 
 const ScryptCost = Schema.Struct({ N: Schema.Number, r: Schema.Number, p: Schema.Number });
 type ScryptCost = typeof ScryptCost.Type;
@@ -54,9 +55,10 @@ const LoginState = Schema.Struct({
   enrolmentId: Schema.String,
   lastUsedStep: Schema.NullOr(Schema.Number),
   usedRecoveryCodes: Schema.Array(Schema.Number),
-  throttle: LoginThrottle,
+  /** Absent in a state from before known devices, which counted failures in another way. */
+  limits: Schema.optionalKey(LoginThrottle),
 });
-type LoginState = typeof LoginState.Type;
+type LoginState = typeof LoginState.Type & { readonly limits: LoginThrottle };
 
 const EnrolmentJson = Schema.fromJsonString(Enrolment);
 const LoginStateJson = Schema.fromJsonString(LoginState);
@@ -86,19 +88,26 @@ export interface OwnerLoginStatus {
   readonly recoveryCodesLeft: number;
   /** Recent wrong codes that came with the right password. */
   readonly wrongCodesWithPassword: number;
+  /** Browsers with a limit of their own, which no stranger can use up. */
+  readonly knownDevices: number;
 }
 
 export class OwnerLogin extends Context.Service<
   OwnerLogin,
   {
     readonly enabled: Effect.Effect<boolean>;
-    /** Whether the credentials are right. It never says which part was wrong, or that it is throttling. */
+    /**
+     * The token this browser should keep to be known next time, or null when the credentials are
+     * wrong. It never says which part was wrong, or that it is throttling.
+     */
     readonly authenticate: (input: {
       readonly password: string;
       readonly code: string;
-      /** Null when every visitor arrives through one proxy, so only the global limit can apply. */
+      /** Null when many visitors share one address. */
       readonly source: string | null;
-    }) => Effect.Effect<boolean>;
+      /** What an earlier sign-in returned to this browser. */
+      readonly deviceToken: string | null;
+    }) => Effect.Effect<string | null>;
   }
 >()("t3/auth/ownerLogin/OwnerLogin") {}
 
@@ -132,6 +141,9 @@ function matchRecoveryCode(enrolment: Enrolment, state: LoginState, code: string
   return matched;
 }
 
+const hashDeviceToken = (token: string) =>
+  NodeCrypto.createHash("sha256").update(token).digest("base64url");
+
 const readJson = Effect.fn("ownerLogin.readJson")(function* <A>(
   name: string,
   schema: Schema.Codec<A, string>,
@@ -155,15 +167,21 @@ const writeJson = Effect.fn("ownerLogin.writeJson")(function* <A>(
 const readEnrolment = readJson(ENROLMENT_SECRET, EnrolmentJson);
 
 const readState = Effect.fn("ownerLogin.readState")(function* (enrolment: Enrolment) {
-  const state = yield* readJson(STATE_SECRET, LoginStateJson);
-  return state?.enrolmentId === enrolment.id
-    ? state
-    : ({
-        enrolmentId: enrolment.id,
-        lastUsedStep: null,
-        usedRecoveryCodes: [],
-        throttle: EMPTY_THROTTLE,
-      } satisfies LoginState);
+  const fresh = { enrolmentId: enrolment.id, lastUsedStep: null, usedRecoveryCodes: [] };
+  const state = yield* readJson(STATE_SECRET, LoginStateJson).pipe(
+    // A damaged state must not keep the owner out. Which recovery codes were used is lost with it,
+    // so all of them count as used.
+    Effect.catchTags({
+      SchemaError: (cause) =>
+        Effect.logWarning("Could not read the owner login state", { cause }).pipe(
+          Effect.as({ ...fresh, usedRecoveryCodes: enrolment.recoveryHashes.map((_, at) => at) }),
+        ),
+    }),
+  );
+  return {
+    limits: EMPTY_THROTTLE,
+    ...(state?.enrolmentId === enrolment.id ? state : fresh),
+  } satisfies LoginState;
 });
 
 /** Everything the owner has to keep. Only hashes of the recovery codes can be read back later. */
@@ -230,7 +248,8 @@ export const status = Effect.gen(function* () {
   return {
     createdAt: enrolment.createdAt,
     recoveryCodesLeft: enrolment.recoveryHashes.length - state.usedRecoveryCodes.length,
-    wrongCodesWithPassword: state.throttle.code?.count ?? 0,
+    wrongCodesWithPassword: state.limits.code?.count ?? 0,
+    knownDevices: Object.keys(state.limits.devices).length,
   } satisfies OwnerLoginStatus;
 }).pipe(Effect.withSpan("ownerLogin.status"));
 
@@ -238,63 +257,113 @@ export const status = Effect.gen(function* () {
 export const make = Effect.gen(function* () {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const provideSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, secrets);
-  // One hash at a time: it bounds memory, and no guess can start before the last one is counted.
-  const turn = yield* Semaphore.make(1);
-  let waiting = 0;
+  // Each guess is counted under this before its hash starts, so none is free.
+  const counting = yield* Semaphore.make(1);
+  // One hash at a time for each, which bounds memory. Known devices never queue behind strangers.
+  const strangers = yield* Semaphore.make(1);
+  const known = yield* Semaphore.make(1);
+  const underway = new Map<string, number>();
+  /** The devices of the last state read, so an invented cookie gets no turns of its own. */
+  let knownDevices: ReadonlySet<string> = new Set();
+
+  const writeState = (state: LoginState) => writeJson(STATE_SECRET, LoginStateJson, state);
+
+  const charge = Effect.fn("OwnerLogin.charge")(function* (
+    source: string | null,
+    device: string | null,
+  ) {
+    const enrolment = yield* readEnrolment;
+    if (enrolment === null) return null;
+    const now = yield* Clock.currentTimeMillis;
+    const state = yield* readState(enrolment);
+    knownDevices = new Set(Object.keys(state.limits.devices));
+    const visitor = { source, device };
+    const limits = chargeAttempt(state.limits, visitor, now);
+    if (limits === null) return null;
+    yield* writeState({ ...state, limits });
+    return { enrolment, device: deviceOf(state.limits, visitor, now), at: now };
+  }, counting.withPermit);
+
+  /** Reads the state again, as another attempt may have finished while this one's hash ran. */
+  const settle = Effect.fn("OwnerLogin.settle")(function* (input: {
+    readonly charged: Effect.Success<ReturnType<typeof charge>> & object;
+    readonly passwordOk: boolean;
+    readonly code: string;
+    readonly source: string | null;
+    readonly newDevice: string;
+  }) {
+    const { enrolment, device, at } = input.charged;
+    // The CLI may have reset or turned off the login while the hash ran.
+    if ((yield* readEnrolment)?.id !== enrolment.id) return false;
+    const state = yield* readState(enrolment);
+    // The same work for a wrong password, so the time it takes does not tell which part was wrong.
+    if (!input.passwordOk || !throttleAllowsCode(state.limits, device, at)) {
+      yield* writeState(state);
+      return false;
+    }
+    const code = normalizeCode(input.code);
+    const step = matchTotpStep({
+      secret: Buffer.from(enrolment.totpSecret, "base64url"),
+      code,
+      nowMs: at,
+      lastUsedStep: state.lastUsedStep,
+    });
+    const recovery = step === null ? matchRecoveryCode(enrolment, state, code) : null;
+    if (step === null && recovery === null) {
+      yield* writeState({ ...state, limits: recordCodeFailure(state.limits, device, at) });
+      return false;
+    }
+    yield* writeState({
+      ...state,
+      lastUsedStep: step ?? state.lastUsedStep,
+      usedRecoveryCodes:
+        recovery === null ? state.usedRecoveryCodes : [...state.usedRecoveryCodes, recovery],
+      limits: recordSuccess(state.limits, { source: input.source, device: input.newDevice }, at),
+    });
+    knownDevices = new Set([...knownDevices, input.newDevice]);
+    return true;
+  }, counting.withPermit);
 
   const attempt = Effect.fn("OwnerLogin.attempt")(function* (input: {
     readonly password: string;
     readonly code: string;
     readonly source: string | null;
+    readonly deviceToken: string | null;
   }) {
-    const enrolment = yield* readEnrolment;
-    if (enrolment === null) return false;
-    const now = yield* Clock.currentTimeMillis;
-    const before = yield* readState(enrolment);
-    if (!throttleAllows(before.throttle, input.source, now)) return false;
-    // Counted before the check, so a restart or a dropped connection gives no free guess.
-    const charged = { ...before, throttle: recordFailure(before.throttle, input.source, now) };
-    yield* writeJson(STATE_SECRET, LoginStateJson, charged);
-
+    const presented = input.deviceToken === null ? null : hashDeviceToken(input.deviceToken);
+    const charged = yield* charge(input.source, presented);
+    if (charged === null) return null;
     const given = yield* scrypt(
       input.password,
-      Buffer.from(enrolment.passwordSalt, "base64url"),
-      enrolment.cost,
-    );
-    const passwordOk = NodeCrypto.timingSafeEqual(
-      given,
-      Buffer.from(enrolment.passwordHash, "base64url"),
-    );
-    const code = normalizeCode(input.code);
-    const step = matchTotpStep({
-      secret: Buffer.from(enrolment.totpSecret, "base64url"),
-      code,
-      nowMs: now,
-      lastUsedStep: before.lastUsedStep,
+      Buffer.from(charged.enrolment.passwordSalt, "base64url"),
+      charged.enrolment.cost,
+    ).pipe((charged.device === null ? strangers : known).withPermits(1));
+    const token =
+      charged.device !== null && input.deviceToken !== null
+        ? input.deviceToken
+        : NodeCrypto.randomBytes(32).toString("base64url");
+    const signedIn = yield* settle({
+      charged,
+      passwordOk: NodeCrypto.timingSafeEqual(
+        given,
+        Buffer.from(charged.enrolment.passwordHash, "base64url"),
+      ),
+      code: input.code,
+      source: input.source,
+      newDevice: hashDeviceToken(token),
     });
-    const recovery = matchRecoveryCode(enrolment, before, code);
-    if (!passwordOk) return false;
-    if (!throttleAllowsCode(before.throttle, now)) return false;
-    if (step === null && recovery === null) {
-      yield* writeJson(STATE_SECRET, LoginStateJson, {
-        ...charged,
-        throttle: recordCodeFailure(charged.throttle, now),
-      });
-      return false;
-    }
-    // The CLI may have reset or turned off the login while the hash ran.
-    if ((yield* readEnrolment)?.id !== enrolment.id) return false;
-    yield* writeJson(STATE_SECRET, LoginStateJson, {
-      ...before,
-      lastUsedStep: step ?? before.lastUsedStep,
-      usedRecoveryCodes:
-        step !== null || recovery === null
-          ? before.usedRecoveryCodes
-          : [...before.usedRecoveryCodes, recovery],
-      throttle: clearFailures(before.throttle, input.source),
-    });
-    return true;
+    return signedIn ? token : null;
   });
+
+  const loadDevices = Effect.gen(function* () {
+    const enrolment = yield* readEnrolment;
+    if (enrolment === null) return;
+    knownDevices = new Set(Object.keys((yield* readState(enrolment)).limits.devices));
+  });
+  yield* loadDevices.pipe(
+    provideSecrets,
+    Effect.catch((cause) => Effect.logWarning("Could not read the owner login state", { cause })),
+  );
 
   return OwnerLogin.of({
     enabled: secrets.get(ENROLMENT_SECRET).pipe(
@@ -306,21 +375,30 @@ export const make = Effect.gen(function* () {
       ),
     ),
     authenticate: Effect.fn("OwnerLogin.authenticate")((input) => {
+      const device = input.deviceToken === null ? null : hashDeviceToken(input.deviceToken);
+      const from =
+        device !== null && knownDevices.has(device) ? `device ${device}` : (input.source ?? "");
+      const others = underway.get(from) ?? 0;
       if (
-        waiting >= MAX_WAITING_ATTEMPTS ||
+        others >= MAX_ATTEMPTS_AT_ONCE ||
         input.password.length > OWNER_PASSWORD_MAX_LENGTH ||
         input.code.length > 64
       ) {
-        return Effect.succeed(false);
+        return Effect.succeed(null);
       }
-      waiting += 1;
+      underway.set(from, others + 1);
       return attempt(input).pipe(
-        turn.withPermits(1),
-        Effect.ensuring(Effect.sync(() => (waiting -= 1))),
+        Effect.ensuring(
+          Effect.sync(() => {
+            const left = (underway.get(from) ?? 1) - 1;
+            if (left > 0) underway.set(from, left);
+            else underway.delete(from);
+          }),
+        ),
         provideSecrets,
         Effect.catch((cause) =>
           Effect.logError("Owner login attempt could not be checked", { cause }).pipe(
-            Effect.as(false),
+            Effect.as(null),
           ),
         ),
       );

@@ -489,6 +489,8 @@ export class SessionStore extends Context.Service<
 >()("t3/auth/SessionStore") {}
 
 const SIGNING_SECRET_NAME = "server-signing-key";
+/** bots: how long a socket can outlive a revocation another process wrote. */
+const SOCKET_RECHECK_MS = 5_000;
 const DEFAULT_SESSION_TTL = Duration.days(30);
 const DEFAULT_WEBSOCKET_TOKEN_TTL = Duration.minutes(5);
 
@@ -1304,7 +1306,9 @@ const make = Effect.gen(function* () {
           const now = yield* DateTime.now;
           const remaining = current.expiresAt.epochMilliseconds - now.epochMilliseconds;
           if (remaining > 0) {
-            yield* Effect.raceFirst(nextRemoval, Effect.sleep(Duration.millis(remaining)));
+            // bots: the CLI revokes in the database, where this server hears of no event.
+            const wait = Math.min(remaining, SOCKET_RECHECK_MS);
+            yield* Effect.raceFirst(nextRemoval, Effect.sleep(Duration.millis(wait)));
             continue;
           }
           // A renewal can land between the read above and the clock sample.
