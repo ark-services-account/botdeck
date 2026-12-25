@@ -100,7 +100,7 @@ function BriefSection({ entry }: { entry: BotEntry }) {
   return (
     <div className="flex flex-col gap-3">
       {bot.brief ? (
-        <p className="text-sm whitespace-pre-wrap wrap-anywhere">{bot.brief}</p>
+        <p className="line-clamp-8 text-sm whitespace-pre-wrap wrap-anywhere">{bot.brief}</p>
       ) : (
         <SectionNote>
           <T>No brief yet. Say what this bot is for and how you like things done.</T>

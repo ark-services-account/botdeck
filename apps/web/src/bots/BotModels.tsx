@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import {
   BOT_FALLBACKS_MAX,
@@ -13,6 +14,7 @@ import { ProviderModelPicker } from "../components/chat/ProviderModelPicker";
 import { getTriggerDisplayModelName } from "../components/chat/providerIconUtils";
 import { scheduledTaskDefaultModel } from "../components/settings/scheduledTasksSettings.logic";
 import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "../components/settings/settingsLayout";
+import { closeBotDialog } from "./botDialogs";
 import { Button } from "../components/ui/button";
 import { useEnvironmentSettings } from "../hooks/useSettings";
 import { getCustomModelOptionsByInstance } from "../modelSelection";
@@ -101,9 +103,20 @@ export function BotModelFields({
     onChange({ selection, fallbacks: next });
   if (selection === null) {
     return (
-      <p role="alert" className="text-sm text-muted-foreground">
-        <T>No AI subscription is signed in on this computer yet. Add one in Settings, Providers.</T>
-      </p>
+      <div role="alert" className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
+        <p>
+          <T>
+            No AI subscription is signed in on this computer yet, so a bot has nothing to run on.
+          </T>
+        </p>
+        <Button
+          size="sm"
+          variant="outline"
+          render={<Link to="/settings/providers" onClick={closeBotDialog} />}
+        >
+          <T>Add a subscription</T>
+        </Button>
+      </div>
     );
   }
   // A backup on another subscription is the useful one, so the next row starts there.

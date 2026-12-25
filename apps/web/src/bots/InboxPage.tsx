@@ -235,7 +235,7 @@ function InboxQuestion({
         {question && question.allowCustomAnswer !== false ? (
           <Input
             aria-label={gt`Your own answer`}
-            placeholder={gt`Or write your own answer`}
+            placeholder={gt`Or write your own`}
             value={progress.customAnswer}
             disabled={disabled}
             onChange={(event) =>

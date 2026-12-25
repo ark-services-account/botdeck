@@ -1,6 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
-import { InboxIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, InboxIcon, PlusIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import * as Schema from "effect/Schema";
 import type { ReactNode } from "react";
@@ -26,6 +26,7 @@ import {
   useBotEnvironments,
   useInboxCount,
   useRoomEntries,
+  useBotsLoadState,
 } from "./state";
 import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 
@@ -55,6 +56,7 @@ export function BotSidebar({
   const [roomsOpen, setRoomsOpen] = useSidebarSection("rooms");
   const gt = useGT();
   const searching = search !== "";
+  const loadState = useBotsLoadState();
   if (searching && bots.length === 0 && rooms.length === 0) return null;
   return (
     <div className="flex flex-col gap-1 pb-2">
@@ -67,12 +69,16 @@ export function BotSidebar({
           addLabel={gt`New bot`}
           onAdd={() => openBotDialog({ kind: "create-bot" })}
         >
-          {bots.length === 0 ? (
+          {bots.length === 0 && loadState === "loading" ? null : bots.length === 0 ? (
             <SidebarMenuItem>
               <SidebarMenuButton render={<Link to="/bots" />}>
-                <PlusIcon />
+                {loadState === "ready" ? <PlusIcon /> : <CircleAlertIcon />}
                 <span>
-                  <T>Add your first bot</T>
+                  {loadState === "ready" ? (
+                    <T>Add your first bot</T>
+                  ) : (
+                    <T>Bots cannot be reached</T>
+                  )}
                 </span>
               </SidebarMenuButton>
             </SidebarMenuItem>

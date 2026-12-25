@@ -210,7 +210,7 @@ function Routine({
         )}
         {" · "}
         {m(RUN_STATUS_LABELS[status])}
-        {task.lastRunAt ? (
+        {task.lastRunAt && status !== "running" && status !== "queued" ? (
           <>
             {" "}
             <RelativeTime timestamp={task.lastRunAt} />

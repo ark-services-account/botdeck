@@ -143,7 +143,7 @@ function BotForm({
     const name = draft.name.trim();
     if (name === "") return setNameError(gt`Give the bot a name.`);
     if (name.includes("@")) return setNameError(gt`A name cannot contain @.`);
-    if (selection === null) return setError(gt`Pick a model first.`);
+    if (selection === null) return setError(gt`Add a subscription before you create a bot.`);
     setSaving(true);
     setNameError(null);
     setError(null);

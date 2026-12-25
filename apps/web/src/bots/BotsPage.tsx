@@ -129,6 +129,7 @@ function BotRow({ entry }: { entry: BotEntry }) {
             )}
           >
             {presence.request ??
+              (presence.status === "stuck" ? presence.error : null) ??
               (presence.previewFromPerson
                 ? gt`You: ${{ message: presence.preview }}`
                 : presence.preview || gt`Say hello to get started.`)}
