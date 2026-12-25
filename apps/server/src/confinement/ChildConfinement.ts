@@ -356,7 +356,7 @@ export const isConfinedServerPath = (path: string): boolean => {
 };
 
 /** Where bots can plant a link, and what it must not lead to. */
-export const serverFileGuard = (settings: ConfinementSettings): ServerFileGuard => {
+const serverFileGuard = (settings: ConfinementSettings): ServerFileGuard => {
   const paths = layout(settings);
   const places = [
     settings.agentHome,
