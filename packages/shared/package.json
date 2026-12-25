@@ -476,6 +476,10 @@
       "types": "./src/nodeRuntime.ts",
       "import": "./src/nodeRuntime.ts"
     },
+    "./agentLaunchScript": {
+      "types": "./src/agentLaunchScript.ts",
+      "import": "./src/agentLaunchScript.ts"
+    },
     "./AgentScope": {
       "types": "./src/AgentScope.ts",
       "import": "./src/AgentScope.ts"

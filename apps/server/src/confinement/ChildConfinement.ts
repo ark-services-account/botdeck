@@ -5,6 +5,8 @@ import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
+import { AGENT_LAUNCH_SCRIPT } from "@t3tools/shared/agentLaunchScript";
+
 import { guardServerFiles, type ServerFileGuard } from "./serverFileGuard.ts";
 
 /**
@@ -139,14 +141,34 @@ const mentions = (command: ChildCommand, root: string, depth: number) => {
   return [...found];
 };
 
-/** The program behind `env -C <cwd> -- <command>`, which is how the server starts most commands. */
-const unwrapTrampoline = (command: ChildCommand) => {
-  if (command.file !== "/usr/bin/env") return undefined;
-  const at = command.args[0] === "-C" ? 2 : 0;
-  const program = command.args[at] === "--" ? command.args[at + 1] : undefined;
-  return program === undefined
-    ? undefined
-    : { at: at + 1, file: program, cwd: at === 2 ? command.args[1] : command.cwd };
+/**
+ * The program behind how the server starts it: `env -C <cwd> -- <command>` for most commands, and a
+ * shell that raises the OOM score for agents. `at` is its place in the arguments.
+ */
+const unwrapLauncher = (command: ChildCommand) => {
+  const { args } = command;
+  let { file, cwd } = command;
+  let at = -1;
+  if (file === "/usr/bin/env") {
+    const separator = args[0] === "-C" ? 2 : 0;
+    const program = args[separator] === "--" ? args[separator + 1] : undefined;
+    if (program === undefined) return undefined;
+    if (separator === 2) cwd = args[1];
+    file = program;
+    at = separator + 1;
+  }
+  // Only the system's own shell: one a bot wrote could run anything with the agent's rights.
+  const agent = args[at + 4];
+  if (
+    file === "/bin/sh" &&
+    args[at + 1] === "-c" &&
+    args[at + 2] === AGENT_LAUNCH_SCRIPT &&
+    agent
+  ) {
+    file = agent;
+    at += 4;
+  }
+  return at === -1 ? undefined : { at, file, cwd };
 };
 
 type Program = "claude" | "codex" | "tool" | "browser" | "server" | "other";
@@ -275,9 +297,9 @@ export const confineCommand = (
 
   const args = [...command.args];
   let { file } = command;
-  const inner = unwrapTrampoline(command);
+  const inner = unwrapLauncher(command);
   const program = findProgram(inner?.file ?? file, inner?.cwd ?? command.cwd, env.PATH);
-  // Behind `env` a missing program is reported by `env`, as it is without confinement.
+  // Behind a launcher a missing program is reported by it, as it is without confinement.
   if (typeof program === "number" && inner === undefined) return { error: program };
   let kind: Program = "other";
   if (typeof program === "string") {

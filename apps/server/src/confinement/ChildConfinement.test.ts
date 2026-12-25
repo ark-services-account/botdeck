@@ -1,4 +1,10 @@
+// oxlint-disable effecttsgo/node-builtin-import -- The test writes a real program for the launcher to find.
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
 import { assert, describe, it } from "@effect/vitest";
+import { agentScopeCommand } from "@t3tools/shared/AgentScope";
 
 import {
   agentPath,
@@ -102,6 +108,30 @@ describe("ChildConfinement", () => {
   it("looks through the trampoline and runs the file it checked", () => {
     const { command } = confine("/usr/bin/env", ["-C", "/tmp", "--", "sh", "-c", "true"]);
     assert.deepEqual(command, ["/usr/bin/env", "-C", "/tmp", "--", "/usr/bin/sh", "-c", "true"]);
+  });
+
+  it("gives an agent its own rights behind the shell that starts it, and no other shell", () => {
+    // A program under the volume's tools folder stands in for a provider's.
+    const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "botdeck-confine-"));
+    try {
+      const codex = `${home}/.t3/tools/codex/1/codex`;
+      NodeFS.mkdirSync(NodePath.dirname(codex), { recursive: true });
+      NodeFS.writeFileSync(codex, "", { mode: 0o755 });
+      const start = (shell: string) => {
+        const { command, args } = agentScopeCommand({ command: codex, args: ["serve"], shell });
+        const confined = confineCommand(
+          { ...settings, t3Home: `${home}/.t3` },
+          { file: "/usr/bin/env", args: ["--", command, ...args], cwd: "/", env: {} },
+        );
+        if ("error" in confined) throw new Error(String(confined.error));
+        assert.deepEqual(confined.args.slice(-2), [codex, "serve"]);
+        return confined.args;
+      };
+      assert.include(start("/bin/sh"), settings.codexHome);
+      assert.notInclude(start("/tmp/sh"), settings.codexHome);
+    } finally {
+      NodeFS.rmSync(home, { recursive: true });
+    }
   });
 
   it("keeps the errors of a missing and a non-executable program", () => {
