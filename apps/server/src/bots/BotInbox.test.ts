@@ -87,13 +87,13 @@ it.effect("lets an allow rule answer once, and says so", () =>
     (agent) => agent.askApproval("push", push),
     (desk, bot, accounts) =>
       Effect.gen(function* () {
-        yield* desk.rules.save({ botId: bot.id, effect: "allow", pattern: "git push *" });
+        yield* desk.rules.save({ botId: bot.id, effect: "allow", pattern: "git push origin main" });
         yield* desk.ask(bot, "Ship it");
         yield* desk.settled(bot.threadId, 1);
         assert.deepEqual(accounts.decisions, [{ id: "push", decision: "accept" }]);
         assert.deepEqual(yield* desk.inbox.list(), []);
         assert.deepEqual(yield* desk.activity, [
-          "rule-allowed: Allowed by the rule git push *: git push origin main",
+          "rule-allowed: Allowed by the rule git push origin main: git push origin main",
         ]);
       }),
   ),
@@ -114,7 +114,7 @@ it.effect.each(left)("leaves an approval to the person when $why", ({ item, ask 
     (agent) => agent.askApproval("push", item),
     (desk, bot, accounts) =>
       Effect.gen(function* () {
-        yield* desk.rules.save({ botId: null, effect: "allow", pattern: "git push *" });
+        yield* desk.rules.save({ botId: null, effect: "allow", pattern: "git push origin main" });
         if (ask !== undefined) yield* desk.rules.save({ botId: null, effect: "ask", pattern: ask });
         yield* desk.ask(bot, "Ship it");
         yield* waits(desk, 1);
@@ -171,7 +171,7 @@ it.effect("lists at the start what a crash left waiting, and leaves it to the pe
       const bot = yield* desk.bots.create({ name: "Mia", modelSelection: on("codex") });
       yield* desk.ask(bot, "Ship it");
       yield* waits(desk, 1);
-      yield* desk.rules.save({ botId: null, effect: "allow", pattern: "git push *" });
+      yield* desk.rules.save({ botId: null, effect: "allow", pattern: "git push origin main" });
       // A clean stop cancels what waits, so the second server starts while the first still runs.
       yield* Effect.flatMap(makeDesk, (second) => waits(second, 1)).pipe(
         Effect.provide(makeResilienceLayer({ accounts, sql, keepsRequests: true })),
@@ -187,7 +187,7 @@ it.effect("keeps another bot's rule out of it", () =>
     (desk, bot) =>
       Effect.gen(function* () {
         const leo = yield* desk.bots.create({ name: "Leo", modelSelection: on("codex") });
-        yield* desk.rules.save({ botId: leo.id, effect: "allow", pattern: "git push *" });
+        yield* desk.rules.save({ botId: leo.id, effect: "allow", pattern: "git push origin main" });
         yield* desk.ask(bot, "Ship it");
         yield* waits(desk, 1);
       }),
