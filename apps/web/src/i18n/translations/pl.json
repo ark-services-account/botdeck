@@ -10314,11 +10314,6 @@
   "8911e168161fd65e": "Stan WSL desktopa jest niedostępny.",
   "540fd44cfe628730": "Nie udało się wczytać stanu WSL.",
   "857a246a038cdef7": "Projekt nie pojawił się w aplikacji desktopowej.",
-  "408c27891222a45e": [
-    "Organizacja ",
-    ["organization"],
-    " wyłączyła zbieranie danych o użytkowaniu produktu."
-  ],
   "004b2b37fbbf025e": ["Zarządzane przez ", ["organization"], "."],
   "32fc030f2962f0cf": "Połącz się z tym serwerem, aby sprawdzić wydania.",
   "14cba9a2080ebbc9": "Ten serwer nie obsługuje sprawdzania rejestru. Zaktualizuj go przed przełączeniem torów.",
@@ -24211,7 +24206,7 @@
   "c39396866e89c943": "Zawsze pytaj",
   "5fa5d66d811df157": "Każdy bot",
   "01065c06c4a66f8a": "Działaj",
-  "3b45d0ad1c683ca2": "Nazwa polecenia lub narzędzia. Znak * oznacza dowolny tekst. Gdy polecenia są połączone, każde wymaga osobnej zgody.",
+  "9358f92be8de7106": "Nazwa polecenia lub narzędzia. W zgodzie znak * działa tylko po poleceniach, które wyłącznie czytają, takich jak ls, cat i grep. Gdy polecenia są połączone, każde wymaga osobnej zgody.",
   "c2c8125b34a3293f": "Dla każdego bota",
   "17894372adb439a9": "Dodaj regułę",
   "0998f5cd003b6d23": "Nowy pokój",
@@ -24702,6 +24697,13 @@
   "f92d9132f7b85d1a": "Wczytywanie kroków…",
   "6ebc59f64c761a49": "Jeszcze nic.",
   "a00b09e1bd2b6799": "Wspólne dla wszystkich botów",
+  "4e514eae71f4c6e9": [
+    "Zapisał: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a5781ab6c2c65ceb": "Dodaj coś",
   "d176464d134ed947": "Udostępnij wszystkim botom",
   "e3ae04e712a854da": [

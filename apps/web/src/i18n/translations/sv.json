@@ -9288,7 +9288,6 @@
   "8911e168161fd65e": "Skrivbordsappens WSL-status är inte tillgänglig.",
   "540fd44cfe628730": "Det gick inte att läsa in WSL-statusen.",
   "857a246a038cdef7": "Projektet visades inte i skrivbordsappen.",
-  "408c27891222a45e": [["organization"], " har stängt av produktanvändningsdata."],
   "004b2b37fbbf025e": ["Hanteras av ", ["organization"], "."],
   "32fc030f2962f0cf": "Anslut till den här servern för att söka efter versioner.",
   "14cba9a2080ebbc9": "Den här servern stöder inte registeruppslag. Uppdatera den innan du byter spår.",
@@ -22397,7 +22396,7 @@
   "c39396866e89c943": "Fråga mig alltid",
   "5fa5d66d811df157": "Alla botar",
   "01065c06c4a66f8a": "Fortsätt",
-  "3b45d0ad1c683ca2": "Namnet på ett kommando eller verktyg. Använd * för valfri text. När kommandon är sammankopplade behöver vart och ett ett eget godkännande.",
+  "9358f92be8de7106": "Namnet på ett kommando eller verktyg. I ett godkännande fungerar * bara efter kommandon som enbart läser, till exempel ls, cat och grep. När kommandon är sammankopplade behöver vart och ett ett eget godkännande.",
   "c2c8125b34a3293f": "För alla botar",
   "17894372adb439a9": "Lägg till regel",
   "0998f5cd003b6d23": "Nytt rum",
@@ -22877,6 +22876,13 @@
   "f92d9132f7b85d1a": "Läser in steg…",
   "6ebc59f64c761a49": "Inget än.",
   "a00b09e1bd2b6799": "Delas med alla botar",
+  "4e514eae71f4c6e9": [
+    "Sparat av ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a5781ab6c2c65ceb": "Lägg till något",
   "d176464d134ed947": "Dela med alla botar",
   "e3ae04e712a854da": [

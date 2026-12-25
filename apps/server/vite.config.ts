@@ -24,7 +24,7 @@ export { shouldBundleCliDependency };
 // names other services know us by, stored prefixes and the notes about upstream itself keep theirs.
 const REBRANDED = new RegExp(
   [
-    String.raw`[\\/]apps[\\/]server[\\/]src[\\/](?:(?:cli|cloud|device|orchestration-v2|peer|persistence|preview|project|provider|textGeneration)[\\/].+|binCli|serviceLauncher)`,
+    String.raw`[\\/]apps[\\/]server[\\/]src[\\/](?:(?:cli|cloud|device|orchestration-v2|peer|persistence|preview|project|provider|textGeneration)[\\/].+|auth[\\/]McpOAuth|binCli|serviceLauncher)`,
     String.raw`[\\/]packages[\\/](?:provider|source-control)-[\w-]+[\\/]src[\\/](?:.+[\\/])?(?:adapter|compatibility|driver|failure|maintenanceResolver|mcpInjection|mcpOverAcpBridge|settings|status|usageLimits|ForgejoCli|GitHubCredentials|\w+PullRequestProvider)`,
     String.raw`[\\/]packages[\\/]client-runtime[\\/]src[\\/](?:connection|relay)[\\/]\w+`,
   ]

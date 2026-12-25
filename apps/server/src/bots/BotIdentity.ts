@@ -1,4 +1,5 @@
 import type { BotId, BotMemory, BotsError, ThreadId } from "@t3tools/contracts";
+import { BRAND } from "@t3tools/shared/branding";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -26,6 +27,8 @@ export class BotIdentity extends Context.Service<
      * conversation believes itself over its instructions, so this goes in with the next message.
      */
     readonly memoryEditsForThread: (threadId: ThreadId) => Effect.Effect<string | null, BotsError>;
+    /** Whether a bot works in this thread itself. Its helpers' threads are not covered. */
+    readonly isBotThread: (threadId: ThreadId) => Effect.Effect<boolean, BotsError>;
   }
 >()("t3/bots/BotIdentity") {}
 
@@ -96,7 +99,7 @@ You share one computer with the other bots. Its files are in ${folders.root}.
 - ${folders.shared} is for files you hand to another bot or that everyone needs.
 - Leave other bots' folders alone unless the person or that bot asks you to change something there.
 - Everyone uses the same browser, so the person's logins there are yours to use too.
-- T3 Code gives you its own tools, which can load late: try a name once before you call it missing. \`preview_*\` is the browser, \`schedule_task\` sets up a routine for work that repeats, and \`request_secret\` asks the person for a login, key or code. Never ask for one in chat.
+- ${BRAND.name} gives you its own tools, which can load late: try a name once before you call it missing. \`preview_*\` is the browser, \`schedule_task\` sets up a routine for work that repeats, and \`request_secret\` asks the person for a login, key or code. Never ask for one in chat.
 - To show a chart, table or page, pass HTML to \`html_preview\`, then \`html_render\`.`,
 
     teammates.length === 0
@@ -169,7 +172,10 @@ const make = Effect.gen(function* () {
     if (edited.length === 0) return null;
     return `The person corrected these entries in your memory list themselves. They replace anything said earlier in this conversation, by you or by them:\n${edited.map(({ text }) => bullet(text)).join("\n")}`;
   });
-  return BotIdentity.of({ instructionsForThread, memoryEditsForThread });
+  const isBotThread = Effect.fn("BotIdentity.isBotThread")(function* (threadId: ThreadId) {
+    return (yield* store.findByThread(threadId)) !== null;
+  });
+  return BotIdentity.of({ instructionsForThread, memoryEditsForThread, isBotThread });
 });
 
 export const layer = Layer.effect(BotIdentity, make);

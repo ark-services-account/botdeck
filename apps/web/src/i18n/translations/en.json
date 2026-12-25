@@ -9190,7 +9190,6 @@
   "8911e168161fd65e": "Desktop WSL state is unavailable.",
   "540fd44cfe628730": "Failed to load WSL state.",
   "857a246a038cdef7": "The project did not appear in the desktop app.",
-  "408c27891222a45e": [["organization"], " turned off product usage data."],
   "004b2b37fbbf025e": ["Managed by ", ["organization"], "."],
   "32fc030f2962f0cf": "Connect to this server to check releases.",
   "14cba9a2080ebbc9": "This server does not support registry lookups. Update it before switching tracks.",
@@ -22264,7 +22263,7 @@
   "c39396866e89c943": "Always ask me",
   "5fa5d66d811df157": "Every bot",
   "01065c06c4a66f8a": "Go ahead",
-  "3b45d0ad1c683ca2": "A command or tool name. Use * for any text. When commands are joined together, each one needs its own go-ahead.",
+  "9358f92be8de7106": "A command or tool name. In a go-ahead, * works only after commands that just read, such as ls, cat and grep. When commands are joined together, each one needs its own go-ahead.",
   "c2c8125b34a3293f": "For every bot",
   "17894372adb439a9": "Add rule",
   "0998f5cd003b6d23": "New room",
@@ -22739,6 +22738,13 @@
   "f92d9132f7b85d1a": "Loading steps…",
   "6ebc59f64c761a49": "Nothing yet.",
   "a00b09e1bd2b6799": "Shared with every bot",
+  "4e514eae71f4c6e9": [
+    "Saved by ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a5781ab6c2c65ceb": "Add something",
   "d176464d134ed947": "Share with every bot",
   "e3ae04e712a854da": [

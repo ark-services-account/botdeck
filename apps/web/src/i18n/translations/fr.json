@@ -9394,7 +9394,6 @@
   "8911e168161fd65e": "L’état WSL de l’app desktop n’est pas disponible.",
   "540fd44cfe628730": "Échec du chargement de l’état WSL.",
   "857a246a038cdef7": "Le projet n’est pas apparu dans l’app desktop.",
-  "408c27891222a45e": [["organization"], " a désactivé les données d’utilisation du produit."],
   "004b2b37fbbf025e": ["Géré par ", ["organization"], "."],
   "32fc030f2962f0cf": "Connectez-vous à ce serveur pour vérifier les versions.",
   "14cba9a2080ebbc9": "Ce serveur ne prend pas en charge les recherches dans le registre. Mettez-le à jour avant de changer de canal.",
@@ -22654,7 +22653,7 @@
   "c39396866e89c943": "Toujours me demander",
   "5fa5d66d811df157": "Tous les bots",
   "01065c06c4a66f8a": "Continuer",
-  "3b45d0ad1c683ca2": "Un nom de commande ou d’outil. Utilisez * pour n’importe quel texte. Quand des commandes sont enchaînées, chacune a besoin de sa propre autorisation.",
+  "9358f92be8de7106": "Un nom de commande ou d’outil. Dans une autorisation, * ne fonctionne qu’après des commandes qui se contentent de lire, comme ls, cat et grep. Quand des commandes sont enchaînées, chacune a besoin de sa propre autorisation.",
   "c2c8125b34a3293f": "Pour tous les bots",
   "17894372adb439a9": "Ajouter la règle",
   "0998f5cd003b6d23": "Nouveau salon",
@@ -23143,6 +23142,13 @@
   "f92d9132f7b85d1a": "Chargement des étapes…",
   "6ebc59f64c761a49": "Rien pour l’instant.",
   "a00b09e1bd2b6799": "Partagé avec tous les bots",
+  "4e514eae71f4c6e9": [
+    "Enregistré par ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a5781ab6c2c65ceb": "Ajouter quelque chose",
   "d176464d134ed947": "Partager avec tous les bots",
   "e3ae04e712a854da": [

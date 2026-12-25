@@ -154,7 +154,8 @@ function InboxRequest({ entry }: { entry: InboxEntry }) {
   const pending = useAtomValue(environmentThreadDetails.pendingRequestsAtom(thread));
   if (pending === null) return <Skeleton shape="card" className="h-24 w-full" />;
   const approval = pending.approvals.find(({ requestId }) => requestId === item.requestId);
-  if (approval) return <ChildApproval entry={{ thread, title: bot?.name ?? "", approval }} />;
+  if (approval)
+    return <ChildApproval onceOnly entry={{ thread, title: bot?.name ?? "", approval }} />;
   const question = pending.userInputs.find(({ requestId }) => requestId === item.requestId);
   if (question) return <InboxQuestion thread={thread} request={question} />;
   return (

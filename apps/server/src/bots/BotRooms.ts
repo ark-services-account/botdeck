@@ -14,6 +14,7 @@ import {
   type RunId,
   ThreadId,
 } from "@t3tools/contracts";
+import { BRAND } from "@t3tools/shared/branding";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -493,7 +494,7 @@ const make = Effect.gen(function* () {
     const asker =
       delivery.fromBotId === null ? null : (names.get(delivery.fromBotId) ?? "another bot");
     const text = [
-      `Messages in the group chat "${room.name}", passed on by T3 Code. Members: the person, ${members
+      `Messages in the group chat "${room.name}", passed on by ${BRAND.name}. Members: the person, ${members
         .map((member) => (member.botId === room.leadBotId ? `${member.name} (lead)` : member.name))
         .join(", ")}.`,
       ...(left === 0 ? [] : ["(Older messages you have not read are left out.)"]),

@@ -26,7 +26,7 @@ const ENROLMENT_SECRET = "owner-login";
 /** Written only by the server while it runs. */
 const STATE_SECRET = "owner-login-state";
 
-export const OWNER_PASSWORD_MIN_LENGTH = 12;
+const OWNER_PASSWORD_MIN_LENGTH = 12;
 const OWNER_PASSWORD_MAX_LENGTH = 1_024;
 const RECOVERY_CODE_COUNT = 10;
 /** For one address, so a flood from it leaves room for the others. */

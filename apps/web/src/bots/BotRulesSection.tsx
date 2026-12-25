@@ -47,6 +47,7 @@ export function BotRulesSection({ entry }: { entry: BotEntry }) {
                   {rule.effect === "allow" ? <T>Go ahead without asking</T> : <T>Always ask me</T>}
                 </span>
                 <code className="text-xs wrap-anywhere">{rule.pattern}</code>
+                {rule.problem ? <p className="text-xs text-warning">{rule.problem}</p> : null}
                 {rule.botId === null ? (
                   <Badge size="sm" variant="secondary">
                     <T>Every bot</T>
@@ -131,8 +132,8 @@ function RuleForm({ entry }: { entry: BotEntry }) {
       />
       <SectionNote>
         <T>
-          A command or tool name. Use * for any text. When commands are joined together, each one
-          needs its own go-ahead.
+          A command or tool name. In a go-ahead, * works only after commands that just read, such as
+          ls, cat and grep. When commands are joined together, each one needs its own go-ahead.
         </T>
       </SectionNote>
       <label className="flex cursor-pointer items-center gap-2 text-xs">

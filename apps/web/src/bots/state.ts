@@ -56,7 +56,7 @@ const held = <A>(label: string, read: (get: Atom.AtomContext) => A) =>
   Atom.make(read).pipe(Atom.withEquality(Equal.equals), Atom.withLabel(`web-bots:${label}`));
 
 /** Every environment in the catalog, in the order the app lists them. */
-export const botEnvironmentsAtom = held("environments", (get): ReadonlyArray<BotEnvironment> =>
+const botEnvironmentsAtom = held("environments", (get): ReadonlyArray<BotEnvironment> =>
   [...get(environmentPresentations.presentationsAtom)].map(([environmentId, presentation]) => ({
     environmentId,
     label: presentation.entry.target.label,
@@ -107,7 +107,7 @@ export const roomEntriesAtom = held("rooms", (get): ReadonlyArray<RoomEntry> =>
   ),
 );
 
-export const inboxEntriesAtom = held("inbox", (get): ReadonlyArray<InboxEntry> =>
+const inboxEntriesAtom = held("inbox", (get): ReadonlyArray<InboxEntry> =>
   get(environmentBotsAtom)
     .flatMap(({ environmentId, snapshot }) =>
       (snapshot?.inbox ?? []).map((item) => ({

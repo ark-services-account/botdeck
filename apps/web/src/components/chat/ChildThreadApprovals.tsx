@@ -19,7 +19,13 @@ import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
 
 // bots: also answers approvals in the bots inbox
-export function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
+export function ChildApproval({
+  entry,
+  onceOnly = false,
+}: {
+  entry: ChildThreadApproval;
+  onceOnly?: boolean;
+}) {
   const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
   const gt = useGT();
@@ -65,6 +71,7 @@ export function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
           canRespond={approval.responseCapability === "live"}
           disabled={!canRespond}
           options={approval.options}
+          onceOnly={onceOnly}
           onRespondToApproval={async (requestId, decision) => {
             if (!canRespond || responding) return;
             setResponding(true);

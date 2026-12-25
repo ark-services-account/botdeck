@@ -23,6 +23,8 @@ interface ComposerPendingApprovalActionsProps {
   canRespond: boolean;
   disabled?: boolean;
   options?: ReadonlyArray<ProviderApprovalOption> | undefined;
+  /** bots: a standing grant would skip a bot's rules, so its requests offer single answers only. */
+  onceOnly?: boolean;
   onRespondToApproval: (
     requestId: RuntimeRequestId,
     decision: ProviderApprovalDecision,
@@ -52,6 +54,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
   canRespond,
   disabled = false,
   options: providerOptions,
+  onceOnly = false,
   onRespondToApproval,
 }: ComposerPendingApprovalActionsProps) {
   const gt = useGT();
@@ -68,6 +71,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
     (option) =>
       option.decision !== "decline" &&
       option.decision !== "accept" &&
+      !(onceOnly && option.decision !== "cancel") &&
       (option.scope !== "project" || canRememberApproval),
   );
 

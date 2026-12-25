@@ -83,6 +83,3 @@ export const layerNoRooms = Layer.succeed(BotRooms, {
 });
 
 export const layerNoInbox = Layer.succeed(BotInbox, { list: none });
-
-const noRules = notAvailable("Approval rules");
-export const layerNoRules = Layer.succeed(BotRules, { save: noRules, delete: noRules });

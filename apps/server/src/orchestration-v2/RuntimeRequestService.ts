@@ -1,4 +1,5 @@
 import {
+  type OrchestrationV2AppThread,
   ProviderApprovalDecision,
   ProviderSessionId,
   ProviderUserInputAnswers,
@@ -11,6 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import * as BotIdentity from "../bots/BotIdentity.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 
@@ -74,6 +76,27 @@ export const layer: Layer.Layer<
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const sessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
 
+    const bots = yield* Effect.serviceOption(BotIdentity.BotIdentity);
+
+    /**
+     * A provider answers for itself after a standing grant, so a bot's "always ask me" rules would
+     * no longer be read. A bot's thread, and what its helpers run in, gets one answer at a time.
+     */
+    const worksForBot = Effect.fn("RuntimeRequestService.worksForBot")(function* (
+      threadId: ThreadId,
+    ) {
+      if (Option.isNone(bots)) return false;
+      const seen = new Set<ThreadId>();
+      let current: ThreadId | null = threadId;
+      while (current !== null && !seen.has(current)) {
+        seen.add(current);
+        if (yield* bots.value.isBotThread(current)) return true;
+        const thread: OrchestrationV2AppThread | null = yield* projections.findThread(current);
+        current = thread?.lineage.parentThreadId ?? null;
+      }
+      return false;
+    });
+
     return RuntimeRequestServiceV2.of({
       respond: Effect.fn("RuntimeRequestService.respond")(
         function* (input) {
@@ -115,9 +138,13 @@ export const layer: Layer.Layer<
               requestId: input.requestId,
             });
           }
+          const standing =
+            input.decision === "acceptForSession" || input.decision === "acceptAlways";
+          const decision =
+            standing && (yield* worksForBot(input.threadId)) ? "accept" : input.decision;
           yield* session.value.respondToRuntimeRequest({
             requestId: input.requestId,
-            ...(input.decision === undefined ? {} : { decision: input.decision }),
+            ...(decision === undefined ? {} : { decision }),
             ...(input.feedback === undefined ? {} : { feedback: input.feedback }),
             ...(input.answers === undefined ? {} : { answers: input.answers }),
           });

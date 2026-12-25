@@ -28,6 +28,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
 
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
+import * as BotIdentity from "../bots/BotIdentity.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
@@ -220,9 +221,9 @@ function makeControlSession(
       Effect.sync(() => {
         calls.push("interrupt");
       }),
-    respondToRuntimeRequest: () =>
+    respondToRuntimeRequest: (input) =>
       Effect.sync(() => {
-        calls.push("reply");
+        calls.push(`reply ${input.decision}`);
       }),
     unloadThread: () => Effect.void,
     readThreadSnapshot: unsupported,
@@ -370,6 +371,12 @@ it.effect("controls and replies read only their exact durable targets", () =>
         subscribePromptSuggestion: () => Stream.empty,
       }),
     );
+    let botThreads: ReadonlyArray<ThreadId> = [];
+    const layerBots = Layer.succeed(BotIdentity.BotIdentity, {
+      instructionsForThread: () => Effect.succeed(null),
+      memoryEditsForThread: () => Effect.succeed(null),
+      isBotThread: (id) => Effect.sync(() => botThreads.includes(id)),
+    });
     // Each pull is announced, so a second pull proves Stop evaluated the first event and kept waiting.
     const pulls = yield* Queue.unbounded<void>();
     const layerEvents = Layer.succeed(
@@ -413,7 +420,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
         messageId,
       });
       yield* reply.respond({ threadId, providerSessionId, requestId, decision: "accept" });
-      assert.deepEqual(calls, ["interrupt", "Use the smaller fix.", "reply"]);
+      assert.deepEqual(calls, ["interrupt", "Use the smaller fix.", "reply accept"]);
       const wrongSession = ProviderSessionId.make("session:wrong");
       assert.equal(
         (yield* Effect.exit(
@@ -438,6 +445,17 @@ it.effect("controls and replies read only their exact durable targets", () =>
         "Failure",
       );
       assert.lengthOf(calls, 3);
+      // A provider that holds a standing grant stops asking, so a bot's rules would go unread.
+      for (const decision of ["acceptForSession", "acceptAlways"] as const) {
+        for (const [inBotThread, heard] of [
+          [true, "accept"],
+          [false, decision],
+        ] as const) {
+          botThreads = inBotThread ? [threadId] : [];
+          yield* reply.respond({ threadId, providerSessionId, requestId, decision });
+          assert.equal(calls.pop(), `reply ${heard}`);
+        }
+      }
       const confirmed = yield* Effect.forkChild(interrupt);
       yield* Queue.take(pulls);
       yield* eventSink.write({
@@ -474,7 +492,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
       assert.deepEqual(calls, [
         "interrupt",
         "Use the smaller fix.",
-        "reply",
+        "reply accept",
         "interrupt",
         "interrupt",
       ]);
@@ -486,6 +504,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
               Layer.succeed(ProjectionStore.ProjectionStoreV2, store),
               layerSessions,
               layerEvents,
+              layerBots,
               McpAppModelContext.layerEmpty,
             ),
           ),

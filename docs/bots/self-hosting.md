@@ -45,6 +45,20 @@ write the whole path.
 Do not put BotDeck on a public address without a second lock in front of it. Whoever signs in
 gets a shell and your provider accounts.
 
+`compose.yaml` sets `T3CODE_TRUSTED_GATEWAY=default-route`, which lets the login tell visitors apart.
+Keep the port on 127.0.0.1, or strangers can fake their address. If someone is guessing at your
+password, sign in from a browser or address you have used before, or make a pairing link on the host.
+
+`owner-login set` and `disable` sign out every device. Add `--keep-sessions` to keep them.
+
+### After a suspected break-in
+
+1. Run `deploy/bots/scripts/t3.sh owner-login rotate-keys` and restart BotDeck.
+2. Run `deploy/bots/scripts/t3.sh owner-login set`.
+3. Sign in to Claude, Codex and Antigravity again, and end the old sign-ins on their websites.
+4. Replace API keys and connector tokens, recreate webhook routines and relink other machines.
+5. Turn notifications on again, and read through your bots, rules, memories and routines.
+
 ## Sign in to your providers
 
 Claude Code and Codex are in the image. In the app, open **Settings → Providers** and sign in to

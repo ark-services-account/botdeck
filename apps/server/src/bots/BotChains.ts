@@ -20,7 +20,7 @@ import * as BotDatabase from "./BotDatabase.ts";
 /** How many times bots may wake each other on the strength of one message from the person. */
 export const HOP_BUDGET = 12;
 /** How many threads and messages the same work may start with T3's own tools. */
-export const START_BUDGET = 40;
+const START_BUDGET = 40;
 /** How long a finished chain is kept, so a late follow-up still finds what it belongs to. */
 const CHAIN_KEPT_DAYS = 30;
 

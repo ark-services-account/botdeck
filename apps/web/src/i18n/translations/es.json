@@ -9332,7 +9332,6 @@
   "8911e168161fd65e": "El estado de WSL del escritorio no está disponible.",
   "540fd44cfe628730": "No se pudo cargar el estado de WSL.",
   "857a246a038cdef7": "El proyecto no apareció en la app de escritorio.",
-  "408c27891222a45e": [["organization"], " desactivó los datos de uso del producto."],
   "004b2b37fbbf025e": ["Gestionado por ", ["organization"], "."],
   "32fc030f2962f0cf": "Conéctate a este servidor para comprobar las versiones.",
   "14cba9a2080ebbc9": "Este servidor no permite consultas al registro. Actualízalo antes de cambiar de canal.",
@@ -22538,7 +22537,7 @@
   "c39396866e89c943": "Preguntarme siempre",
   "5fa5d66d811df157": "Todos los bots",
   "01065c06c4a66f8a": "Adelante",
-  "3b45d0ad1c683ca2": "El nombre de un comando o herramienta. Usa * para cualquier texto. Si hay varios comandos unidos, cada uno necesita su propia autorización.",
+  "9358f92be8de7106": "El nombre de un comando o herramienta. En una autorización, * solo funciona tras comandos que únicamente leen, como ls, cat y grep. Si hay varios comandos unidos, cada uno necesita su propia autorización.",
   "c2c8125b34a3293f": "Para todos los bots",
   "17894372adb439a9": "Añadir regla",
   "0998f5cd003b6d23": "Nueva sala",
@@ -23025,6 +23024,13 @@
   "f92d9132f7b85d1a": "Cargando pasos…",
   "6ebc59f64c761a49": "Nada todavía.",
   "a00b09e1bd2b6799": "Compartido con todos los bots",
+  "4e514eae71f4c6e9": [
+    "Guardado por ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a5781ab6c2c65ceb": "Añadir algo",
   "d176464d134ed947": "Compartir con todos los bots",
   "e3ae04e712a854da": [

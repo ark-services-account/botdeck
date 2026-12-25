@@ -19,6 +19,9 @@ services:
       # Keeps every process a bot can steer out of the server's own files. The server does not
       # start if the kernel cannot do it. The image sets this too.
       BOTDECK_CONFINE: /usr/local/libexec/botdeck-confine
+      # The HTTPS front reaches this container through Docker's gateway, so the owner login takes a
+      # visitor's address from the X-Forwarded-For entry it adds. Only safe on the loopback port above.
+      T3CODE_TRUSTED_GATEWAY: default-route
     volumes:
       - home:/home/bot
       # Empty. The firewall unit makes it once its rules are in force, and Docker refuses to start

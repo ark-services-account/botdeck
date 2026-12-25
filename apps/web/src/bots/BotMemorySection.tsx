@@ -1,6 +1,6 @@
 import { BOT_MEMORY_MAX, type BotMemory, type BotMemorySaveInput } from "@t3tools/contracts";
 import { PencilIcon, Trash2Icon } from "lucide-react";
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { Badge } from "../components/ui/badge";
@@ -61,6 +61,13 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
                     <Badge size="sm" variant="secondary">
                       <T>Shared with every bot</T>
                     </Badge>
+                  ) : null}
+                  {memory.author && memory.author.botId !== bot.id ? (
+                    <span className="text-xs text-muted-foreground">
+                      <T>
+                        Saved by <Var>{memory.author.name}</Var>
+                      </T>
+                    </span>
                   ) : null}
                 </div>
                 {canManage ? (

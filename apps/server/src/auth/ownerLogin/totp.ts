@@ -1,8 +1,8 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- RFC 6238 needs HMAC-SHA1, which is synchronous here.
 import * as NodeCrypto from "node:crypto";
 
-export const TOTP_STEP_SECONDS = 30;
-export const TOTP_DIGITS = 6;
+const TOTP_STEP_SECONDS = 30;
+const TOTP_DIGITS = 6;
 /** Steps either side of now that still count, for a phone clock that is a little off. */
 const TOTP_WINDOW = 1;
 
