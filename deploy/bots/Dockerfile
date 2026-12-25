@@ -7,6 +7,12 @@ WORKDIR /src
 COPY native/resource-monitor/ ./
 RUN cargo build --locked --release && cp target/release/t3-resource-monitor /t3-resource-monitor
 
+# Its own small stage: the launcher that keeps the bots out of the server's files.
+FROM node:26.14.0-trixie AS confine
+LABEL botdeck.stage=confine
+COPY deploy/bots/image/confine.c /confine.c
+RUN gcc -static -Os -Wall -Wextra -Werror -o /botdeck-confine /confine.c
+
 FROM node:26.14.0-trixie AS build
 LABEL botdeck.stage=build
 ARG BUILD_HEAP_MB=2560
@@ -57,6 +63,7 @@ RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/c
 RUN userdel -r node && useradd --uid 10001 --user-group --create-home --home-dir /home/bot --shell /bin/bash bot
 COPY --from=build /out/app /opt/botdeck
 COPY --from=build /out/browser /opt/botdeck-browser
+COPY --from=confine /botdeck-confine /usr/local/libexec/botdeck-confine
 COPY deploy/bots/image/entrypoint.sh /usr/local/bin/botdeck-entrypoint
 COPY deploy/bots/image/policy.json /etc/t3code/policy.json
 RUN chmod 0755 /usr/local/bin/botdeck-entrypoint \
@@ -64,20 +71,29 @@ RUN chmod 0755 /usr/local/bin/botdeck-entrypoint \
   && ln -s /opt/botdeck/t3 /usr/local/bin/t3 \
   && mkdir -p /etc/apparmor.d \
   && echo "# Not a profile. The container's seccomp rules allow Chrome's sandbox, and this file stops the server warning that Ubuntu blocks it." > /etc/apparmor.d/t3-chrome-headless-shell
+# The volume is /home/bot. Bots own only /home/bot/home and the folders the server gives them, so
+# this HOME, which `docker exec` uses, holds nothing a bot could plant. The entrypoint and
+# apps/server/src/confinement give the server and its children their own.
+# No folder on PATH is writable by a bot. Agents get theirs added, last.
 ENV HOME=/home/bot \
+  BOTDECK_AGENT_HOME=/home/bot/home \
+  BOTDECK_CONFINE=/usr/local/libexec/botdeck-confine \
+  CLAUDE_CONFIG_DIR=/home/bot/.claude \
+  CODEX_HOME=/home/bot/.codex \
   T3CODE_HOME=/home/bot/.t3 \
   T3CODE_HOST=0.0.0.0 \
   T3CODE_PORT=3210 \
   T3CODE_NO_BROWSER=true \
   T3CODE_TELEMETRY_ENABLED=false \
-  NPM_CONFIG_PREFIX=/home/bot/.npm-global \
-  PATH=/home/bot/.local/bin:/home/bot/.npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  XDG_CACHE_HOME=/home/bot/.t3/server-cache \
+  NPM_CONFIG_PREFIX=/home/bot/home/.npm-global \
+  PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
   LANG=C.UTF-8
 USER bot
 WORKDIR /home/bot
 VOLUME /home/bot
 EXPOSE 3210
 HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=4 \
-  CMD curl -fsS -o /dev/null http://127.0.0.1:3210/.well-known/t3/environment || exit 1
+  CMD ["/usr/bin/curl", "-q", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3210/.well-known/t3/environment"]
 ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/usr/local/bin/botdeck-entrypoint"]
-CMD ["t3", "serve"]
+CMD ["/opt/botdeck/t3", "serve"]

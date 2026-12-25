@@ -8,6 +8,9 @@ BRIDGE=br-botdeck
 FORWARD_CHAIN=BOTDECK-FWD
 INPUT_CHAIN=BOTDECK-IN
 CONTAINER=botdeck
+# There only while the rules are in force. compose.yaml mounts it into the container, so Docker
+# cannot start the container without it. /run is empty after a boot.
+READY=/run/botdeck-netguard
 # Tailscale and carrier NAT, private ranges, loopback, link-local (cloud metadata), and other
 # addresses that are never the public internet. 168.63.129.16 is Azure's host agent.
 BLOCKED="0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12
@@ -66,6 +69,7 @@ check() {
 }
 
 remove() {
+  rmdir "$READY" 2>/dev/null || true
   ipt -D DOCKER-USER -i "$BRIDGE" -j "$FORWARD_CHAIN" 2>/dev/null || true
   ipt -D INPUT -i "$BRIDGE" -j "$INPUT_CHAIN" 2>/dev/null || true
   for chain in "$FORWARD_CHAIN" "$INPUT_CHAIN"; do
@@ -77,14 +81,28 @@ remove() {
   fi
 }
 
+# At boot this runs before Docker, and asking Docker anything then would wait for Docker forever.
+docker_runs() { systemctl is-active --quiet docker.service 2>/dev/null || pgrep -x dockerd >/dev/null; }
+
+# Docker does not try again by itself after a start that failed for want of $READY.
+start_held_back() {
+  docker_runs || return 0
+  case "$(timeout 20 docker inspect -f '{{.State.Running}} {{.State.Error}}' "$CONTAINER" 2>/dev/null)" in
+    "false "*"$READY"*) timeout 60 docker start "$CONTAINER" >/dev/null ;;
+  esac
+}
+
 case "${1:-}" in
   apply)
     # Docker restarting at the same moment can make one attempt fail, so try twice.
     if ! (apply && check) && ! { sleep 5; (apply && check); }; then
       echo "botdeck-netguard: the rules could not be applied, stopping the container" >&2
-      timeout 40 docker stop "$CONTAINER" >/dev/null 2>&1 || true
+      rmdir "$READY" 2>/dev/null || true
+      if docker_runs; then timeout 40 docker stop "$CONTAINER" >/dev/null 2>&1 || true; fi
       exit 1
     fi
+    mkdir -p "$READY"
+    start_held_back
     ;;
   check) check ;;
   remove) remove ;;

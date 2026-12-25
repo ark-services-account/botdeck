@@ -6,7 +6,10 @@ reach your home network, your tailnet or the machine underneath.
 
 ## What you need
 
-- An x64 or arm64 Linux machine with systemd, 8 GB of memory and 20 GB of free disk. The container
+- Linux 6.12 or newer with Landlock turned on, for example Debian 13 or Ubuntu 25.04. BotDeck does
+  not start without it. To check, run `uname -r`, then look for `landlock` in the output of
+  `cat /sys/kernel/security/lsm`.
+- An x64 or arm64 machine with systemd, 8 GB of memory and 20 GB of free disk. The container
   uses up to 4 GB. A build uses up to 4 GB of memory plus 3 GB of swap.
 - Docker with the Compose plugin and its usual iptables firewall, `git`, and a user who can run
   `docker` and `sudo`.
@@ -32,7 +35,12 @@ deploy/bots/scripts/pair.sh https://<machine>.<tailnet>.ts.net:8443
 
 Open the link that `pair.sh` prints within 15 minutes. It works once. Run it again for each new
 device. For a password and authenticator login instead, run
-`docker exec -it botdeck t3 owner-login set`.
+`deploy/bots/scripts/t3.sh owner-login set`.
+
+Use `t3.sh` for every command of BotDeck's own that asks you something. It runs in a container of its
+own. Do not type a password through `docker exec -it botdeck`: bots can read a terminal that is opened
+in their container. For other commands, `docker exec botdeck /opt/botdeck/t3 ...` is fine. Always
+write the whole path.
 
 Do not put BotDeck on a public address without a second lock in front of it. Whoever signs in
 gets a shell and your provider accounts.
@@ -43,6 +51,10 @@ Claude Code and Codex are in the image. In the app, open **Settings → Provider
 each one. For Gemini, install Antigravity from the same page. That downloads Google's own program
 into your data volume, so the image never contains it.
 
+The app's own terminal is for working on files. It is locked down like a bot, because bots own the
+files it starts from. It cannot see your provider sign-ins, so `claude` and `codex` are signed out
+there. Do not type a password in it.
+
 ## Update
 
 ```sh
@@ -52,7 +64,15 @@ deploy/bots/scripts/update.sh
 
 This builds the new version, stops the server, saves its data and starts the new version. If that
 is not healthy within three minutes, the old version comes back with the data from just before the
-update. Updates inside the app are switched off, because they would replace BotDeck with T3 Code.
+update.
+
+The first update to a version that keeps bots out of the server's files moves what the bots had in
+`/home/bot` to `/home/bot/home`. It also deletes downloaded tools, because a bot could have changed
+them. Install Antigravity again if you use it. If a bot has ever run on the older version, treat that
+version's secrets as seen: sign out every device, set the owner login again and sign in to your
+providers again.
+
+Updates inside the app are switched off, because they would replace BotDeck with T3 Code.
 
 ## Back up and restore
 
@@ -87,6 +107,17 @@ To give the bots more tools, build with
 
 - **User.** Everything runs as uid 10001 with no Linux capabilities and no way to gain any. There
   are no host folders and no Docker socket in the container.
+- **The server's own files.** The database, signing keys, approval rules and logs share a volume with
+  the bots' files, and bots run as the same user. So the server starts every other program through
+  `botdeck-confine`, which uses the kernel's Landlock. Agents, shells, Git and its hooks, setup
+  scripts, MCP servers, the browser and the app's terminal can use only what is on a list: the bots'
+  files, `/home/bot/home`, `/tmp` and the system. They cannot read the server's memory or environment
+  or signal it. Only Claude Code gets the Claude sign-in, and only Codex gets the Codex one. The
+  server also refuses to follow a link from a bot's folder into its own files. If the kernel cannot do
+  this, the server does not start. Its log says
+  `Bots are kept out of this server's own files` when it does.
+- **Programs.** Bots can write to no folder on the server's `PATH`. What they install goes to
+  `/home/bot/home` and comes last on their own `PATH`.
 - **Browser.** Chrome keeps its own sandbox. Docker's default seccomp profile blocks what that
   sandbox needs, so [`seccomp.json`](../../deploy/bots/seccomp.json) adds `chroot` plus new user,
   process and network namespaces. Mounting stays blocked. The usual shortcut, `--no-sandbox`, would
@@ -94,24 +125,36 @@ To give the bots more tools, build with
 - **Network.** A systemd unit adds rules to Docker's `DOCKER-USER` chain and to `INPUT`, for this
   container's bridge only. It blocks private, carrier, Tailscale, link-local and cloud metadata
   ranges and every port on the host. IPv6 is off. A timer puts the rules back each minute if
-  something removes them, and stops the container if it cannot.
+  something removes them, and stops the container if it cannot. The container needs a folder that
+  exists only while the rules are in force, `/run/botdeck-netguard`, so Docker cannot start it without
+  them, also after a reboot.
 
 What this does not cover:
 
-- **Bots share everything inside the container**, including provider sign-ins and BotDeck's own
-  data. Do not store anything there that you would not give to every bot.
+- **Bots are not kept apart from each other.** They share a home, can change each other's files and
+  can see each other's command lines, which can include the short-lived token of a running bot's
+  tools. Do not store anything there that you would not give to every bot.
+- **A bot can read the sign-in of the provider it runs on.** The provider's program needs it, and the
+  bot steers that program. A sign-in kept in the home folder, such as GitHub's, is open to every bot.
+- **Bots can change the instructions other bots load**, such as a `CLAUDE.md` or `.claude` folder, once
+  you approve a command that does it. Codex bots always ask before they edit such files or leave their
+  own folder and `shared/`. Claude and Antigravity apply their own rules for that.
+- **A bot can still break the server, but not read it.** Landlock does not cover file permissions, so a
+  bot can `chmod` the server's files and make it fail. Bots also share the container's memory and disk.
 - **Bots can send what they read to the internet.**
 - **Codex's own command sandbox does not start here**, because it needs to mount filesystems. The
   container is the boundary instead: `BOTDECK_EXTERNAL_SANDBOX=1` in `compose.yaml` says so. A
-  command that runs can reach everything in the container, also in **Supervised**. Approvals still
-  work: **Supervised** asks about every command and edit, **Auto-accept edits** about every command,
-  and in **Auto** a reviewer model checks each command. Do not set it outside a container.
+  command that runs can reach all of the bots' files, also in **Supervised**. Approvals still work:
+  **Supervised** asks about every command and edit. **Auto-accept edits** asks about every command,
+  and about edits outside the bot's own folder and `shared/`. In **Auto** a reviewer model checks each
+  command. Do not set it outside a container.
 - **There is no disk quota.** Watch the volume with `docker system df -v`.
 
 ## When something is wrong
 
 ```sh
 docker logs --tail 100 botdeck
+docker inspect -f '{{.State.Error}}' botdeck
 systemctl status botdeck-netguard.service
 sudo /usr/local/lib/botdeck/botdeck-netguard.sh check && echo rules are in place
 ```

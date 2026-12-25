@@ -11,6 +11,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
 
+import { confinedCommand } from "../confinement/ChildConfinement.ts"; // bots:
+
 export class NodePtyModuleLoadError extends Schema.TaggedError<NodePtyModuleLoadError>()(
   "NodePtyModuleLoadError",
   {
@@ -356,11 +358,19 @@ const make = Effect.fn("NodePtyAdapter.make")(function* () {
           : input.env;
       const ptyProcess = yield* Effect.try({
         try: () => {
-          const nativeProcess = nodePty.spawn(input.shell, input.args ?? [], {
+          // bots: node-pty forks on its own, past the confinement of Node's own spawns.
+          const command = confinedCommand({
+            file: input.shell,
+            args: input.args ?? [],
+            cwd: input.cwd,
+            env: env as Record<string, string>,
+          });
+          if ("error" in command) throw new Error(`${input.shell} cannot be started.`);
+          const nativeProcess = nodePty.spawn(command.file, [...command.args], {
             cwd: input.cwd,
             cols: input.cols,
             rows: input.rows,
-            env,
+            env: command.env,
             name: "xterm-256color",
           });
           return { nativeProcess, process: new NodePtyProcess(nativeProcess, platform) };

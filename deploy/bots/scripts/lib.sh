@@ -51,7 +51,7 @@ wait_healthy() {
 in_volume() {
   docker run --rm -i --network none --user 10001:10001 --cap-drop ALL \
     --security-opt no-new-privileges --memory 512m --pids-limit 64 \
-    -v "$VOLUME:/home/bot" --entrypoint python3 "$(current_image)" "$@"
+    -v "$VOLUME:/home/bot" --entrypoint /usr/bin/python3 "$(current_image)" -I "$@"
 }
 
 netguard_ok() { as_root /usr/local/lib/botdeck/botdeck-netguard.sh check; }

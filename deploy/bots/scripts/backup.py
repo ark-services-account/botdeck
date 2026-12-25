@@ -15,6 +15,10 @@ ROOT = "/home/bot"
 SKIP = {
     ".cache",
     ".npm/_cacache",
+    "home/.cache",
+    "home/.npm/_cacache",
+    ".t3/server-cache",
+    ".t3/server-tmp",
     ".t3/tools/chrome-headless-shell",
     ".restore-new",
     ".restore-previous",

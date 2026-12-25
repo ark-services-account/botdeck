@@ -16,8 +16,19 @@ services:
     environment:
       # This container is the sandbox: Codex's own cannot start without mount rights.
       BOTDECK_EXTERNAL_SANDBOX: "1"
+      # Keeps every process a bot can steer out of the server's own files. The server does not
+      # start if the kernel cannot do it. The image sets this too.
+      BOTDECK_CONFINE: /usr/local/libexec/botdeck-confine
     volumes:
       - home:/home/bot
+      # Empty. The firewall unit makes it once its rules are in force, and Docker refuses to start
+      # the container while it is missing, also at boot.
+      - type: bind
+        source: ${BOTDECK_NETGUARD_READY:-/run/botdeck-netguard}
+        target: /run/botdeck-netguard
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - bots
     # Public resolvers: the firewall blocks the private one your router hands out.

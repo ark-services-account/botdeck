@@ -10,6 +10,8 @@ import { supportsEnvChdir } from "@t3tools/shared/envTrampoline";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
 
+import { confinementStatus } from "../confinement/ChildConfinement.ts"; // bots:
+
 // Windows runs CreateProcess synchronously on the calling thread, and antivirus or a busy disk can
 // hold it for seconds; Linux's spawn waits for chdir and the PATH search, which a hung mount
 // stalls. Workers own the children, so only the worker waits.
@@ -317,6 +319,8 @@ class SpawnWorker {
   closed = false;
 
   constructor(pool: SpawnWorkerPool) {
+    // bots: a worker thread has its own spawn, which nothing confines.
+    if (confinementStatus() !== undefined) throw new Error("Confined servers need GNU env.");
     this.pool = pool;
     this.worker = new NodeWorkerThreads.Worker(workerSource, {
       eval: true,

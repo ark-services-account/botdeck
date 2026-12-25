@@ -1,6 +1,7 @@
 [Unit]
 Description=Keep the BotDeck container off private networks and this host
-# Before Docker, so the rules are there when Docker brings the container back at boot.
+# Before Docker, so the rules are there when Docker brings the container back at boot. If this
+# fails, Docker still starts and runs everything else, but cannot start this container.
 Before=docker.service
 After=network-pre.target
 

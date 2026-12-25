@@ -28,6 +28,8 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 
+import { confinementStatus } from "./confinement/ChildConfinement.ts"; // bots:
+
 // A single-executable server resolves packages on disk only through `require`.
 const requireForKoffi = NodeModule.createRequire(import.meta.url);
 const readWindowsPath = makeWindowsPathReader(
@@ -203,6 +205,8 @@ export const fixPath = Effect.fn("fixPath")(function* (options?: {
   }
 
   if (platform !== "darwin" && platform !== "linux") return;
+  // bots: the login shell's profile belongs to the bots, and PATH decides what the server runs.
+  if (confinementStatus() !== undefined) return;
 
   yield* Effect.sync(() => hydratePosixHome(env)).pipe(
     Effect.catchDefect((defect) =>
@@ -255,6 +259,7 @@ const readLoginShellOutput = Effect.fn("readLoginShellOutput")(
 export const refreshPathFromLoginShell = Effect.fn("refreshPathFromLoginShell")(function* () {
   const platform = yield* HostProcess.Platform;
   if (platform !== "darwin" && platform !== "linux") return;
+  if (confinementStatus() !== undefined) return; // bots: as in fixPath.
   const env = yield* HostProcess.Environment;
   const [shell] = listLoginShellCandidates(platform, env.SHELL);
   if (!shell) return;

@@ -30,6 +30,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
+import { describeConfinement } from "./confinement/ChildConfinement.ts"; // bots:
 import * as ServerConfig from "./config.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import * as DeviceService from "./device/DeviceService.ts";
@@ -506,6 +507,14 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
   const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
   const random = yield* SecureRandom.SecureRandom;
   const launcher = yield* ServiceLauncherClient.ServiceLauncherClient;
+
+  // bots: whether the server's own files are out of the bots' reach.
+  const confinement = describeConfinement();
+  if (confinement !== undefined) {
+    yield* confinement.confined
+      ? Effect.logInfo(confinement.message)
+      : Effect.logWarning(confinement.message);
+  }
 
   const commandGate = yield* makeCommandGate;
   const httpListening = yield* Deferred.make<void>();
