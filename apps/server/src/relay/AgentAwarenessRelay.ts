@@ -73,7 +73,8 @@ function eventThreadId(event: OrchestrationV2DomainEvent): ThreadId {
   return event.threadId;
 }
 
-function shouldPublishAgentAwarenessEvent(
+// bots: web push decides with the same rules
+export function shouldPublishAgentAwarenessEvent(
   event: OrchestrationV2DomainEvent,
   foreground: boolean,
 ): boolean {
@@ -159,7 +160,8 @@ export const makeAgentAwarenessPublishWorker = Effect.fnUntraced(function* <R>(
   return { enqueue, drain: worker.drain };
 });
 
-function agentAwarenessPublishIdentity(
+// bots: web push decides with the same rules
+export function agentAwarenessPublishIdentity(
   state: RelayAgentActivityState | null,
   waitRequestId: string | null = null,
   latestRunId: AgentAwarenessThread["latestRunId"] = null,
@@ -332,10 +334,12 @@ interface SubagentWait extends SubagentRequestAwareness {
   readonly child: WaitingChild;
 }
 
-const waitingUser = (thread: AgentAwarenessThread | null) =>
+// bots: web push decides with the same rules
+export const waitingUser = (thread: AgentAwarenessThread | null) =>
   thread !== null && thread.archivedAt === null ? subagentUserWait(thread) : null;
 
-function resolveAgentAwarenessRelayPublishSnapshot(input: {
+// bots: web push decides with the same rules
+export function resolveAgentAwarenessRelayPublishSnapshot(input: {
   readonly environmentId: EnvironmentId;
   readonly thread: Option.Option<AgentAwarenessThread>;
   readonly project: Option.Option<Project>;
@@ -407,7 +411,8 @@ function snoozedCompletion(
   return isSnoozed(thread, completedAt);
 }
 
-function terminalWorkSinceStart(thread: AgentAwarenessThread, startedAt: number): boolean {
+// bots: web push decides with the same rules
+export function terminalWorkSinceStart(thread: AgentAwarenessThread, startedAt: number): boolean {
   return (
     thread.latestRunCompletedAt != null &&
     DateTime.toEpochMillis(thread.latestRunCompletedAt) > startedAt

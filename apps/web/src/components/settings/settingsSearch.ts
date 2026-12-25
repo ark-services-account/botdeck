@@ -877,6 +877,13 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     searchTerms: [msg("notification sound alert completion input approval desktop")],
   },
+  // bots:
+  {
+    id: "push-notifications",
+    title: msg("Push notifications on this device"),
+    to: "/settings/general",
+    searchTerms: [msg("push notification phone alert approval question finished test")],
+  },
   {
     id: "in-app-notifications",
     title: msg("In-app notifications"),

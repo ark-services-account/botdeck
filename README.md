@@ -45,7 +45,7 @@ T3 Code's analytics, release checks, model list, feedback and triage are off. T3
 
 One effect to know about: new models arrive when you update this repository, not on their own.
 
-Your providers' own tools still talk to their makers, and BotDeck checks npm for newer versions of those tools. You can turn that off in Settings → Providers.
+Your providers' own tools still talk to their makers, and BotDeck checks npm for newer versions of those tools. You can turn that off in Settings → Maintenance.
 
 ## Changing the name
 

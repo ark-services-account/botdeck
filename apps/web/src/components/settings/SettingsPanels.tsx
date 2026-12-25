@@ -2,6 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
+import { PushNotificationSettings } from "../../push/PushNotificationSettings"; // bots:
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import {
@@ -878,6 +879,7 @@ export function GeneralSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="notifications" title={gt`Notifications`}>
         <NotificationSettings />
+        <PushNotificationSettings /> {/* bots: */}
         <SettingsRow
           {...setting("in-app-notifications")}
           description={
@@ -2674,7 +2676,7 @@ export function AboutSettingsPanel() {
         {/* bots: in place of upstream's privacy policy, which covers their analytics, off here. */}
         <SettingsRow
           {...setting("about-fork")}
-          description={`${BRAND.attribution} ${gt`No usage data is sent to anyone.`}`}
+          description={`${BRAND.attribution} ${gt`This app sends no usage data.`}`}
           control={
             <Button
               render={<a href={BRAND.upstreamUrl} target="_blank" rel="noreferrer noopener" />}

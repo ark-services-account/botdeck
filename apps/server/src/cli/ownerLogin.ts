@@ -169,8 +169,6 @@ const statusCommand = Command.make("status", authLocationFlags).pipe(
 );
 
 export const ownerLoginCommand = Command.make("owner-login").pipe(
-  Command.withDescription(
-    "Let the owner sign in to the web app with a password and an authenticator code. Off until set here.",
-  ),
+  Command.withDescription("Turn the owner's password sign-in on or off, or reset it."),
   Command.withSubcommands([setCommand, disableCommand, statusCommand]),
 );

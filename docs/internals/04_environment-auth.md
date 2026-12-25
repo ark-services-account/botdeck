@@ -190,3 +190,13 @@ also serves the files that page loads (styles, scripts, images, media, fonts and
 the page's own folder and the folders below it. It serves no hidden file, and no file that a link
 in that folder points to outside it. Because `filesystem:read` is checked only at mint time, an
 issued URL remains valid until it expires even if the session or grant is revoked.
+
+## Web push
+
+`apps/server/src/push/` sends a notification to a browser with no tab open. The routes under `/api/push/` need a signed-in session that can read threads, and a matching `Origin`. Each subscription belongs to the session that made it and is deleted once that session is revoked or expires, or when the push service answers 404 or 410.
+
+- **What it says:** the thread's title and one fixed phrase. A new thread's title can be the first line of its first message. The payload is encrypted for the browser (RFC 8291), so Google, Apple or Mozilla sees which device it is for and when, not what it says.
+- **When it is sent:** `ThreadPush.ts` uses the same rules as the phone apps (`AgentAwarenessRelay.ts`), five seconds late so a passing state does not alert. A finished or failed run counts only if a person started it. It stays quiet when `lastVisitedAt` shows a focused client saw the thread. A client reports a busy thread at most once a minute, so with the thread open somewhere a question or approval can take about 70 seconds to alert.
+- **Where it may post:** `https` on the standard port, at a public address, checked again at connect time. Redirects are not followed.
+- **Keys:** the VAPID pair is made on first use and kept in the server's secret store. Losing it only means each device signs up again on its next visit. Set `BRAND.pushContact` to a real address before you go public.
+- **The service worker** (`apps/web/public/sw.js`) has no `fetch` handler and no cache, so it cannot serve an old build.

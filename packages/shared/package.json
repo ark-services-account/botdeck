@@ -5,6 +5,7 @@
   "exports": {
     "./directoryEntries": "./src/directoryEntries.ts",
     "./branding": "./src/branding.ts",
+    "./threadNotificationTag": "./src/threadNotificationTag.ts",
     "./read-aloud": "./src/readAloud.ts",
     "./formatBytes": {
       "types": "./src/formatBytes.ts",
