@@ -158,23 +158,27 @@ This fork can sign the owner in with a password and a TOTP code, for browsers th
 - **No new kind of session.** A successful login creates a pairing link and spends it at once. The browser gets the session, scopes, listing and revocation every paired browser gets.
 - **One answer for every failure.** A wrong password, a wrong or used code, a wait and a foreign origin all return the same `401`. The server log records the address, never what was typed.
 - **Codes work once.** The last accepted TOTP step is stored, so that code and older ones are refused, also after a restart. Recovery codes are stored as salted hashes.
-- **Storage.** `ServerSecretStore` holds two entries. The CLI writes `owner-login` (scrypt hash, TOTP secret and recovery hashes), and the server writes `owner-login-state` (used codes and failures).
+- **Storage.** `ServerSecretStore` holds two entries. The CLI writes `owner-login` (scrypt hash, TOTP secret and recovery hashes), and the server writes `owner-login-state` (used codes, failures, known browsers and addresses).
+- **Changing it signs everyone out.** `owner-login set` and `disable` revoke every session, paired device and unused pairing link, unless given `--keep-sessions`. A running server reads the database again every 5 seconds, so open connections end too. `owner-login rotate-keys` also deletes the signing keys and prints what else to renew after a break-in.
 
-Failures count before the password is checked, and they survive a restart. Each limit has a few free tries and then a doubling wait:
+Attempts count before the password is checked, and the counts survive a restart. A stranger must not be able to use up the owner's turn, so visitors are kept apart ([`loginThrottle.ts`](../../apps/server/src/auth/ownerLogin/loginThrottle.ts)). A browser that has signed in before holds a cookie. It proves nothing, and only gives that browser limits of its own. All other visitors share four lanes, which together allow about 110,000 attempts a day:
 
-| Counted for                              | Free tries | Longest wait |
-| ---------------------------------------- | ---------- | ------------ |
-| One address (an IPv6 /64 is one address) | 5          | 15 minutes   |
-| Everyone together                        | 20         | 30 seconds   |
-| Right password with a wrong code         | 5          | 1 hour       |
+| Lane                                                           | At once | Then one every |
+| -------------------------------------------------------------- | ------- | -------------- |
+| An address the owner has signed in from                        | 5       | 30 seconds     |
+| First attempt in an hour from a network (IPv4 /16 or IPv6 /32) | 10      | 1 second       |
+| Early attempts from an address, or an address nobody can tell  | 10      | 5 seconds      |
+| An address that keeps being wrong                              | 5       | 30 seconds     |
 
-The limits only cover this login. Paired devices keep working and pairing links still work, so nobody can lock the owner out of either. Someone who keeps guessing can still slow a password login down.
+Two limits also apply to each visitor, with a doubling wait after five free tries: one address (an IPv6 /56 is one address) waits up to 15 minutes, and the right password with a wrong code up to 1 hour.
+
+The limits only cover this login. Paired devices and pairing links keep working. Someone with addresses in very many networks can still keep out a new browser at a new address while the attack lasts. The owner then uses a known browser, a known address or a pairing link.
 
 ### Client addresses behind a proxy
 
-`X-Forwarded-For` counts only when the connection comes from loopback, and then only its last entry, which is the one the proxy added. That is correct for Tailscale Serve and for `cloudflared` when either runs on the same machine as the server. `CF-Connecting-IP` is never read, because any client can send it.
+`X-Forwarded-For` counts only when the connection comes from loopback or from `T3CODE_TRUSTED_GATEWAY`, and then only its last entry, which is the one the proxy added. The variable takes addresses and ranges separated by commas, or `default-route` for the gateway a container sees. A value that cannot be read is logged and trusts nobody. `CF-Connecting-IP` is never read, because any client can send it.
 
-A proxy anywhere else, including Docker's port forwarding, gives every visitor the same address. The server then skips the per-address limit and uses only the shared one, so a stranger cannot hold the owner to a 15 minute wait. The proxy must pass on the browser's `Host`, and must send `X-Forwarded-Proto: https` when it ends TLS. Without them the same-origin check refuses the login.
+Trust a gateway only if strangers cannot reach the server's port without going through the proxy, or they can write that last entry themselves. If no trusted proxy is set, every visitor may seem to come from one address. The server then warns once in its log, and a stranger can keep out any browser that is not known. The proxy must pass on the browser's `Host`, and must send `X-Forwarded-Proto: https` when it ends TLS. Without them the same-origin check refuses the login.
 
 ## The environment is the filesystem boundary
 
