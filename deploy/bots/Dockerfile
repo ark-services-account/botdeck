@@ -61,7 +61,9 @@ COPY deploy/bots/image/entrypoint.sh /usr/local/bin/botdeck-entrypoint
 COPY deploy/bots/image/policy.json /etc/t3code/policy.json
 RUN chmod 0755 /usr/local/bin/botdeck-entrypoint \
   && chmod 0644 /etc/t3code/policy.json \
-  && ln -s /opt/botdeck/t3 /usr/local/bin/t3
+  && ln -s /opt/botdeck/t3 /usr/local/bin/t3 \
+  && mkdir -p /etc/apparmor.d \
+  && echo "# Not a profile. The container's seccomp rules allow Chrome's sandbox, and this file stops the server warning that Ubuntu blocks it." > /etc/apparmor.d/t3-chrome-headless-shell
 ENV HOME=/home/bot \
   T3CODE_HOME=/home/bot/.t3 \
   T3CODE_HOST=0.0.0.0 \
