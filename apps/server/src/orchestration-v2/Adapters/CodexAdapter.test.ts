@@ -4114,6 +4114,26 @@ describe("CodexAdapter retries, failure classification, reasoning & media", () =
       },
       expectedClass: "provider_error" as const,
     },
+    // bots:
+    {
+      name: "unauthorized",
+      error: {
+        message: "Your access token could not be refreshed.",
+        codexErrorInfo: "unauthorized",
+      },
+      expectedClass: "provider_error" as const,
+      signedOut: true as const,
+    },
+    // bots: what codex 0.172 answers without a valid sign-in.
+    {
+      name: "http-401",
+      error: {
+        message: "unexpected status 401 Unauthorized",
+        codexErrorInfo: { httpConnectionFailed: { httpStatusCode: 401 } },
+      },
+      expectedClass: "provider_error" as const,
+      signedOut: true as const,
+    },
     {
       name: "chatgpt-sharing-prose",
       error: {
@@ -4167,6 +4187,7 @@ describe("CodexAdapter retries, failure classification, reasoning & media", () =
       assert.equal(terminal.status, "failed");
       if (terminal.status !== "failed") return;
       assert.equal(terminal.failure.class, testCase.expectedClass);
+      assert.equal(terminal.failure.signedOut, "signedOut" in testCase ? true : undefined); // bots:
       if (testCase.name === "disconnected-429") assert.isTrue(terminal.rateLimited);
       assert.notInclude(terminal.failure.message, "dummy-sensitive");
       assert.equal(terminal.threadDisposition, "reusable");
@@ -7093,6 +7114,60 @@ describe("CodexAdapter file-change approval paths", () => {
       .flatMap((item) =>
         item.type === "approval_request" && item.requestId === request.id ? [item] : [],
       )[0];
+
+  // bots:
+  it.effect(
+    "asks about commands in a container, and accepts edits in the workspace by itself",
+    () =>
+      Effect.gen(function* () {
+        const answers: Array<unknown> = [];
+        const { harness, thread } = yield* openCodexHarness({
+          scenario: "external-sandbox-approvals",
+          client: {
+            onTurnStart: ({ threadId, turnId, controller }) =>
+              Effect.gen(function* () {
+                for (const path of ["/work/a.ts", "/etc/hosts"]) {
+                  yield* emitFileChange(controller, "started", threadId, turnId, path, [
+                    { path, kind: { type: "add" }, diff: "hi" },
+                  ]);
+                  answers.push(
+                    yield* controller.sendServerRequest("item/fileChange/requestApproval", {
+                      threadId,
+                      turnId,
+                      itemId: path,
+                      startedAtMs: 0,
+                    }),
+                  );
+                }
+                answers.push(
+                  yield* controller.sendServerRequest("item/commandExecution/requestApproval", {
+                    threadId,
+                    turnId,
+                    itemId: "push",
+                    command: "/bin/bash -lc 'git push'",
+                    startedAtMs: 0,
+                  }),
+                );
+                yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+              }),
+          },
+        });
+        const turn = yield* thread.startTurn("Ship it.", {
+          runtimePolicy: { runtimeMode: "auto-accept-edits", cwd: "/work", externalSandbox: true },
+        });
+        const outside = yield* turn.awaitRequest();
+        assert.equal(outside.kind, "file-change");
+        assert.deepEqual(answers, [{ decision: "accept" }]);
+        yield* turn.respond({ requestId: outside.id, decision: "decline" });
+        const push = yield* turn.awaitRequest(({ kind }) => kind === "command");
+        assert.deepInclude(approvalItem(harness, push), {
+          subject: { type: "command", value: "git push" },
+        });
+        yield* turn.respond({ requestId: push.id, decision: "accept" });
+        yield* turn.awaitTerminal();
+        assert.deepEqual(answers.slice(1), [{ decision: "decline" }, { decision: "accept" }]);
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
 
   it.effect(
     "answers file-change approval without borrowing another item's paths and matches out-of-order approvals",

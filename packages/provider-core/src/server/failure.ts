@@ -339,6 +339,21 @@ function boundedText(value: string, maxLength: number): string {
   return `${prefix}…`;
 }
 
+/** bots: whether a cause chain says the provider's sign-in is missing or no longer accepted. */
+function causeIsSignedOut(cause: unknown): boolean {
+  for (let depth = 0; depth < 16 && typeof cause === "object" && cause !== null; depth++) {
+    if (Cause.isCause(cause)) {
+      cause = Cause.squash(cause);
+      continue;
+    }
+    const { _tag, code, requiresSignIn, cause: inner } = cause as Record<string, unknown>;
+    // ACP reserves -32000 for auth_required.
+    if (requiresSignIn === true || (_tag === "AcpRequestError" && code === -32000)) return true;
+    cause = inner;
+  }
+  return false;
+}
+
 const decodeVerificationUrl = Schema.decodeUnknownOption(GoogleAccountVerificationUrl);
 
 export function makeProviderFailure(input: {
@@ -349,6 +364,7 @@ export function makeProviderFailure(input: {
   readonly retryable?: boolean | null;
   readonly resetAt?: string | null;
   readonly verificationUrl?: unknown;
+  readonly signedOut?: boolean; // bots:
 }): OrchestrationV2ProviderFailure {
   const curated = curatedCauseMessages(input.cause);
   const requestTooLarge =
@@ -374,6 +390,9 @@ export function makeProviderFailure(input: {
       ? { resetAt: DateTime.formatIso(DateTime.makeUnsafe(input.resetAt)) }
       : {}),
     ...(verificationUrl === undefined ? {} : { verificationUrl }),
+    ...(input.signedOut === true || causeIsSignedOut(input.cause)
+      ? { signedOut: true as const }
+      : {}), // bots:
   };
 }
 

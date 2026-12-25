@@ -302,3 +302,14 @@ it.effect("keys terminal failure items by provider turn across retries and fallb
     assert.equal(firstAttempt.ordinal, 101);
   }).pipe(Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)))),
 );
+
+// bots:
+it.each([
+  ["a setup error that asks to sign in", { requiresSignIn: true }, true],
+  ["ACP's sign-in code", { cause: { _tag: "AcpRequestError", code: -32000 } }, true],
+  ["another ACP error", { _tag: "AcpRequestError", code: -32603 }, undefined],
+  ["text that only mentions it", { message: "Please sign in" }, undefined],
+] as const)("reads a lost sign-in from %s", (_, cause, expected) => {
+  const failure = makeProviderFailure({ class: "provider_error", message: "It stopped.", cause });
+  assert.equal(failure.signedOut, expected);
+});

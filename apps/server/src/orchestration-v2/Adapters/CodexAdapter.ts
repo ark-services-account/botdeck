@@ -90,6 +90,7 @@ import type {
   OrchestrationV2ExecutionNode,
   ModelSelection,
   OrchestrationV2PlanArtifact,
+  OrchestrationV2ApprovalSubject, // bots:
   OrchestrationV2ProviderFailure,
   OrchestrationV2ProviderRetry,
   OrchestrationV2ProviderSession,
@@ -148,6 +149,12 @@ import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { codexAudioExtensions, isCodexAudio } from "../../provider/CodexAudio.ts";
+import { codexApprovalSubject } from "./CodexApprovalSubject.ts"; // bots:
+import {
+  acceptsCodexFileChange,
+  buildCodexExternalSandboxContext,
+  codexExternalSandboxPermissions,
+} from "./CodexExternalSandbox.ts"; // bots:
 import { buildCodexBotContext } from "../../provider/CodexBotContext.ts"; // bots:
 import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstructions.ts";
 import {
@@ -875,6 +882,10 @@ const codexTurnPermissions = Effect.fnUntraced(function* (
   runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy,
 ) {
   const runtimeModeDefaults = codexRuntimeModeTurnDefaults(runtimePolicy.runtimeMode);
+  const external = codexExternalSandboxPermissions(runtimePolicy); // bots:
+  if (external !== undefined) {
+    return { ...external, approvalsReviewer: runtimeModeDefaults.approvalsReviewer };
+  }
   const approvalPolicy =
     runtimePolicy.approvalPolicy === undefined
       ? runtimeModeDefaults.approvalPolicy
@@ -1034,6 +1045,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
       input.runtimePolicy.bot === undefined
         ? undefined
         : buildCodexBotContext(input.runtimePolicy.bot.instructions);
+    const containerContext = buildCodexExternalSandboxContext(input.runtimePolicy); // bots:
     // Its own entry, so the folder list reaches the model without T3 Code's MCP tools too.
     const workspaceInstructions = buildWorkspaceInstructions(input.runtimePolicy);
     const workspaceContext =
@@ -1043,10 +1055,11 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
     const additionalContext =
       t3Context === undefined &&
       botContext === undefined &&
+      containerContext === undefined &&
       workspaceContext === undefined &&
       Object.keys(appContext).length === 0
         ? undefined
-        : { ...botContext, ...t3Context, ...workspaceContext, ...appContext };
+        : { ...botContext, ...containerContext, ...t3Context, ...workspaceContext, ...appContext };
     return yield* decodeCodexTurnStartParams({
       threadId: input.nativeThreadId,
       input: input.codexInput,
@@ -1485,9 +1498,15 @@ function codexTerminalErrorNeedsEvidence(
  * inner code and safe message; sharing allowance limits also change the class.
  */
 function withCodexManagedFailure(
-  failure: OrchestrationV2ProviderFailure,
+  reported: OrchestrationV2ProviderFailure,
   nativeError: unknown,
+  errorInfo?: CodexErrorInfo | null,
 ): OrchestrationV2ProviderFailure {
+  // bots: a refused sign-in is `unauthorized`, or a failed connection with HTTP status 401.
+  const failure =
+    reported.code === "unauthorized" || codexErrorHttpStatus(errorInfo) === 401
+      ? { ...reported, signedOut: true as const }
+      : reported;
   const managed = classifyCodexManagedError(nativeError);
   return managed === undefined
     ? failure
@@ -5663,6 +5682,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           readonly nativeRequestId: string;
           readonly requestKind: ProviderRequestKind;
           readonly prompt?: string | null;
+          readonly subject?: OrchestrationV2ApprovalSubject | undefined; // bots:
           readonly reason?: string | null | undefined;
           readonly appName?: string;
           readonly pushHooks?: ProviderApprovalPushHooks | undefined;
@@ -5749,6 +5769,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             ...(input.prompt === null || input.prompt === undefined
               ? {}
               : { prompt: input.prompt }),
+            ...(input.subject === undefined ? {} : { subject: input.subject }),
             ...(reason === undefined ? {} : { reason }),
             ...(input.appName === undefined ? {} : { appName: input.appName }),
             ...(input.pushHooks === undefined ? {} : { pushHooks: input.pushHooks }),
@@ -6293,6 +6314,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                     ),
                   }),
                   payload.error,
+                  payload.error.codexErrorInfo,
                 ),
               };
               return;
@@ -7071,6 +7093,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               nativeRequestId,
               requestKind: "command",
               prompt: codexCommandApprovalPrompt(payload) ?? null,
+              subject: codexApprovalSubject(payload), // bots:
               reason: payload.reason,
             });
             const decision = yield* Deferred.make<ProviderApprovalDecision, never>();
@@ -7133,6 +7156,20 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 decision: "acceptForSession",
               } satisfies CodexSchema.FileChangeRequestApprovalResponse;
             }
+            const fileChanges = context.fileChangeKindsByItem.get(payload.itemId) ?? {};
+            // bots:
+            if (
+              acceptsCodexFileChange(context.input.runtimePolicy, {
+                ...payload,
+                paths: Object.entries(fileChanges).flatMap(([path, kind]) =>
+                  kind.type === "update" && kind.move_path ? [path, kind.move_path] : [path],
+                ),
+              })
+            ) {
+              return {
+                decision: "accept",
+              } satisfies CodexSchema.FileChangeRequestApprovalResponse;
+            }
 
             const artifacts = yield* buildApprovalRequestArtifacts({
               context,
@@ -7142,7 +7179,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               prompt:
                 codexFileChangeApprovalPrompt({
                   ...payload,
-                  fileChanges: context.fileChangeKindsByItem.get(payload.itemId) ?? {},
+                  fileChanges,
                 }) ?? null,
               reason: payload.reason,
             });
@@ -7653,6 +7690,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                         class: failureClass,
                       }),
                       input.failureMessage,
+                      input.failureErrorInfo,
                     );
               const retry = input.providerRetry;
               const notification = input.context.latestProviderFailure;

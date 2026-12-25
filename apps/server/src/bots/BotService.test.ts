@@ -193,6 +193,27 @@ it.effect("pauses a bot's routines and resumes only those it paused", () =>
   }).pipe(Effect.provide(layerBotsTest)),
 );
 
+it.effect("keeps a routine made or turned on during a pause off until the bot goes on", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const routines = yield* ScheduledTaskService.ScheduledTaskService;
+    const until = (title: string, enabled: boolean) =>
+      routines.subscribeList().pipe(
+        Stream.mapEffect(() => enabledByTitle),
+        Stream.filter((all) => all[title] === enabled),
+        Stream.runHead,
+      );
+    const mia = yield* bots.create({ name: "Mia", modelSelection });
+    yield* bots.update({ id: mia.id, paused: true });
+    const { task } = yield* routines.upsert(routineFor(mia, "new"));
+    yield* until("new", false);
+    yield* routines.upsert({ ...routineFor(mia, "new"), id: task.id });
+    yield* until("new", false);
+    yield* bots.update({ id: mia.id, paused: false });
+    assert.deepEqual(yield* enabledByTitle, { new: true });
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
 it.effect("deletes a bot with its routines, archives its chat and keeps its folder", () =>
   Effect.gen(function* () {
     const bots = yield* BotService.BotService;

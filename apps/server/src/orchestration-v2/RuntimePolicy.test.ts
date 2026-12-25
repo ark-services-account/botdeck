@@ -13,6 +13,7 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
@@ -366,6 +367,23 @@ it.layer(
     }),
   );
 });
+
+// bots:
+it.effect.each([
+  [{}, undefined],
+  [{ BOTDECK_EXTERNAL_SANDBOX: "1" }, true],
+] as const)("reads from the environment %o whether a container is the sandbox", ([env, expected]) =>
+  Effect.gen(function* () {
+    const policy = yield* RuntimePolicy.RuntimePolicyV2;
+    const thread = makeThread({ now: yield* DateTime.now, worktreePath: null });
+    const resolved = yield* policy.resolve({ thread, modelSelection });
+    assert.equal(resolved.externalSandbox, expected);
+  }).pipe(
+    Effect.provide(
+      layerTest.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))),
+    ),
+  ),
+);
 
 // bots: read again for every turn, so a memory saved in one reaches the next
 it.effect("carries a bot's current instructions, and none for an ordinary thread", () => {

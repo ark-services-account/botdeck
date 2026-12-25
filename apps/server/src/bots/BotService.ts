@@ -55,6 +55,11 @@ export class BotService extends Context.Service<
     readonly withHome: (id: BotId) => Effect.Effect<Bot, BotsError>;
     readonly snapshot: () => Effect.Effect<BotsSnapshot, BotsError>;
     readonly subscribe: () => Stream.Stream<BotsSnapshot, BotsError>;
+    /**
+     * Runs alone among everything that changes bots and their threads' settings. Not reentrant:
+     * never call `create`, `update`, `delete` or `withHome` inside it.
+     */
+    readonly exclusively: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
   }
 >()("t3/bots/BotService") {}
 
@@ -402,6 +407,7 @@ const make = Effect.gen(function* () {
     const running = tasks.filter(
       (task) => task.enabled && task.threadId !== null && threadIds.has(task.threadId),
     );
+    if (running.length === 0) return;
     // Noted before any is turned off, so nothing stays off without a record of why. A pause that
     // failed half way may have left some noted already.
     const noted = new Set([
@@ -437,15 +443,26 @@ const make = Effect.gen(function* () {
         modelSelection: home?.modelSelection ?? bot.modelSelection,
         runtimeMode: home?.runtimeMode ?? bot.runtimeMode,
       };
+      // During a fallback the form still sends the bot's own model back. That is not a choice.
       const newModel =
         changes.modelSelection !== undefined &&
-        !modelSelectionsEqual(changes.modelSelection, from.modelSelection)
+        !modelSelectionsEqual(
+          changes.modelSelection,
+          bot.fallbackState === null ? from.modelSelection : bot.modelSelection,
+        )
           ? changes.modelSelection
           : undefined;
+      // Editing the list can move the fallback in use, or take it away, which ends the fallback.
+      const inUse = bot.fallbackState && bot.fallbacks[bot.fallbackState.index];
+      const index =
+        inUse == null || changes.fallbacks === undefined
+          ? bot.fallbackState?.index
+          : changes.fallbacks.findIndex((entry) => modelSelectionsEqual(entry, inUse));
+      const endsFallback = newModel !== undefined || index === -1;
       if (newModel !== undefined) yield* requireProvider(bot.projectId, newModel);
       const to: Settings = {
         name: changes.name ?? from.name,
-        modelSelection: newModel ?? from.modelSelection,
+        modelSelection: newModel ?? (index === -1 ? bot.modelSelection : from.modelSelection),
         runtimeMode: changes.runtimeMode ?? from.runtimeMode,
       };
       yield* applyToThreads(bot, from, to).pipe(
@@ -464,7 +481,11 @@ const make = Effect.gen(function* () {
           ...changes,
           ...(paused === undefined ? {} : { paused }),
           // A model the person has just chosen is the one to use, whatever the last one ran into.
-          ...(newModel === undefined ? {} : { fallbackState: null }),
+          ...(endsFallback
+            ? { fallbackState: null }
+            : bot.fallbackState === null || index === undefined
+              ? {}
+              : { fallbackState: { ...bot.fallbackState, index } }),
         }),
       );
     },
@@ -570,7 +591,22 @@ const make = Effect.gen(function* () {
           Effect.flatMap(Effect.forEach((bot) => withHome(bot.id), { discard: true })),
           logged("Could not check the bots' chats."),
         );
-      yield* Effect.all([watch, check], { concurrency: 2, discard: true });
+      // A paused bot, or the person, can still make a routine or turn one on.
+      const keepPaused = routines.subscribeList().pipe(
+        Stream.runForEach(() =>
+          store.list().pipe(
+            Effect.flatMap(
+              Effect.forEach((bot) => (bot.paused ? pauseRoutines(bot.id) : Effect.void), {
+                discard: true,
+              }),
+            ),
+            exclusively,
+            logged("Could not pause a bot's new routine."),
+          ),
+        ),
+        logged("New routines of paused bots are no longer paused."),
+      );
+      yield* Effect.all([watch, check, keepPaused], { concurrency: 3, discard: true });
     }).pipe(logged("The bots' chats are no longer watched.")),
   );
 
@@ -585,6 +621,7 @@ const make = Effect.gen(function* () {
     withHome,
     snapshot,
     subscribe,
+    exclusively,
   });
 });
 

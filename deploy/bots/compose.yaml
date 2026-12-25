@@ -13,6 +13,9 @@ services:
     # Loopback only. Put your own HTTPS in front, for example `tailscale serve`.
     ports:
       - "127.0.0.1:${BOTDECK_PORT:-3210}:3210"
+    environment:
+      # This container is the sandbox: Codex's own cannot start without mount rights.
+      BOTDECK_EXTERNAL_SANDBOX: "1"
     volumes:
       - home:/home/bot
     networks:

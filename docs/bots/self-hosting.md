@@ -102,8 +102,10 @@ What this does not cover:
   data. Do not store anything there that you would not give to every bot.
 - **Bots can send what they read to the internet.**
 - **Codex's own command sandbox does not start here**, because it needs to mount filesystems. The
-  container is the boundary instead. A Codex bot in any mode except full access cannot run a
-  command inside Codex's sandbox.
+  container is the boundary instead: `BOTDECK_EXTERNAL_SANDBOX=1` in `compose.yaml` says so. A
+  command that runs can reach everything in the container, also in **Supervised**. Approvals still
+  work: **Supervised** asks about every command and edit, **Auto-accept edits** about every command,
+  and in **Auto** a reviewer model checks each command. Do not set it outside a container.
 - **There is no disk quota.** Watch the volume with `docker system df -v`.
 
 ## When something is wrong

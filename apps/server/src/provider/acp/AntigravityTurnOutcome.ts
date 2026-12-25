@@ -321,6 +321,7 @@ function turnFailure(
         code: "VALIDATION_REQUIRED",
         retryable: false,
         verificationUrl: verification.metadata?.validation_url,
+        signedOut: true, // bots: the account does nothing until the person verifies it
       }),
     );
   }
@@ -356,6 +357,7 @@ function turnFailure(
     code: status ?? null,
     retryable: rateLimited || transientNotFound || Number(httpStatus) >= 500,
     resetAt: resetAtFrom(text, now) ?? null,
+    signedOut: httpStatus === "401" || status === "UNAUTHENTICATED", // bots:
   });
   return transientNotFound
     ? { failure, threadDisposition: "reusable", resumeWith: "continue" }

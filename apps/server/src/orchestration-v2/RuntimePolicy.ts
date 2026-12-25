@@ -8,6 +8,7 @@ import {
   RuntimeMode,
   ThreadId,
 } from "@t3tools/contracts";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -150,6 +151,11 @@ export const layerFromProjectStore: Layer.Layer<
     const serverSettings = yield* ServerSettings.ServerSettingsService;
     // bots: absent where nothing serves bots, such as tests of ordinary threads.
     const botIdentity = yield* Effect.serviceOption(BotIdentity.BotIdentity);
+    // bots: set in deploy/bots/compose.yaml.
+    const externalSandbox = yield* Config.Boolean("BOTDECK_EXTERNAL_SANDBOX").pipe(
+      Config.withDefault(false),
+      Effect.orDie,
+    );
     const { managedPolicy } = serverSettings;
     const maxRuntimeMode = managedPolicy?.limits?.maxRuntimeMode;
     return RuntimePolicyV2.of({
@@ -190,6 +196,7 @@ export const layerFromProjectStore: Layer.Layer<
           interactionMode: input.thread.interactionMode,
           cwd,
           ...(maxRuntimeMode === undefined ? {} : { maxRuntimeMode }),
+          ...(externalSandbox ? { externalSandbox } : {}), // bots:
         };
         if (input.includeWorkspace === false)
           return ProviderAdapter.ProviderAdapterRuntimePolicy.make(policy);

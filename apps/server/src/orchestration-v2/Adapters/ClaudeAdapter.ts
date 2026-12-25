@@ -130,6 +130,7 @@ import {
   type ModelSelection,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2ExecutionNode,
+  type OrchestrationV2ApprovalSubject, // bots:
   type OrchestrationV2ProviderFailure,
   OrchestrationV2ProviderGoal,
   type OrchestrationV2PlanArtifact,
@@ -2864,6 +2865,10 @@ export function makeClaudeQueryOptions(input: {
     ...(input.resumeSessionAt === undefined ? {} : { resumeSessionAt: input.resumeSessionAt }),
     ...(input.allowedTools === undefined ? {} : { allowedTools: [...input.allowedTools] }),
     ...(input.disallowedTools === undefined ? {} : { disallowedTools: [...input.disallowedTools] }),
+    // bots:
+    ...(input.bot === undefined
+      ? {}
+      : { disallowedTools: [...(input.disallowedTools ?? []), ...CLAUDE_PEER_TOOLS] }),
     ...(input.canUseTool === undefined ? {} : { canUseTool: input.canUseTool }),
     ...(input.allowDangerouslySkipPermissions === true
       ? { allowDangerouslySkipPermissions: true }
@@ -3002,6 +3007,12 @@ const readClaudeAppendSystemPromptFile = Effect.fnUntraced(function* (input: {
       Effect.mapError((cause) => new ClaudeAppendSystemPromptFileError({ path: filePath, cause })),
     );
 });
+
+/**
+ * bots: Claude Code's own messages between sessions on one computer. They reach another bot without
+ * a label or a hop, so a bot goes without them, and without resuming its own subagents.
+ */
+const CLAUDE_PEER_TOOLS = ["ListAgents", "SendMessage"];
 
 export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__t3-code__*";
 
@@ -10622,6 +10633,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           readonly parentNodeId?: OrchestrationV2ExecutionNode["id"];
           readonly requestKind: OrchestrationV2RuntimeRequest["kind"];
           readonly prompt?: string;
+          readonly subject?: OrchestrationV2ApprovalSubject; // bots:
           readonly appName?: string;
           readonly pushHooks?: ProviderApprovalPushHooks | undefined;
           readonly options?: ReadonlyArray<ProviderApprovalOption>;
@@ -10716,6 +10728,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   requestId,
                   requestKind: input.requestKind as ProviderRequestKind,
                   ...(input.prompt === undefined ? {} : { prompt: input.prompt }),
+                  ...(input.subject === undefined ? {} : { subject: input.subject }),
                   ...(input.appName === undefined ? {} : { appName: input.appName }),
                   ...(input.pushHooks === undefined ? {} : { pushHooks: input.pushHooks }),
                   ...(input.options === undefined ? {} : { options: input.options }),
@@ -14203,7 +14216,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             const terminalFailure =
               resultFailure?.class === "usage_limit"
                 ? { ...resultFailure, resetAt }
-                : resultFailure;
+                : resultFailure !== null &&
+                    context.authenticationFailureMessage !== undefined &&
+                    !permissionDenied
+                  ? { ...resultFailure, signedOut: true as const } // bots:
+                  : resultFailure;
             const status = interrupted
               ? "interrupted"
               : limitedCompaction !== null
@@ -14716,6 +14733,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             nativeRequestId,
             requestKind,
             prompt,
+            // bots: Bash is the only tool whose input is a shell command.
+            subject:
+              toolName === "Bash" && typeof command === "string"
+                ? { type: "command", value: command }
+                : { type: "tool", value: toolName },
             presentation: claudeApprovalPresentation({
               permissionMode: context.queryPolicy.permissionMode,
               prompt,

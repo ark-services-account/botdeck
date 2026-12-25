@@ -1972,6 +1972,16 @@ export const GoogleAccountVerificationUrl = TrimmedNonEmptyString.check(
   ),
 );
 
+/**
+ * bots: what an approval is for, taken from the tool call itself and never from words the agent
+ * wrote about it, so an approval rule can trust it. A command is the exact shell text that runs.
+ */
+export const OrchestrationV2ApprovalSubject = Schema.Struct({
+  type: Schema.Literals(["command", "tool"]),
+  value: Schema.String,
+});
+export type OrchestrationV2ApprovalSubject = typeof OrchestrationV2ApprovalSubject.Type;
+
 /** Producers must redact credentials from diagnostic text before construction. */
 export const OrchestrationV2ProviderFailure = Schema.Struct({
   class: OrchestrationV2ProviderFailureClass,
@@ -1980,6 +1990,8 @@ export const OrchestrationV2ProviderFailure = Schema.Struct({
   retryable: Schema.NullOr(Schema.Boolean),
   resetAt: Schema.optional(Schema.NullOr(IsoDateTime)),
   verificationUrl: Schema.optionalKey(GoogleAccountVerificationUrl),
+  /** bots: the account cannot be used until the person signs in to it again. */
+  signedOut: Schema.optionalKey(Schema.Literal(true)),
 });
 export type OrchestrationV2ProviderFailure = typeof OrchestrationV2ProviderFailure.Type;
 
@@ -2305,6 +2317,8 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       requestId: RuntimeRequestId,
       requestKind: ProviderRequestKind,
       prompt: Schema.optional(Schema.String),
+      /** bots: absent when the adapter cannot vouch for it; only a person can answer then. */
+      subject: Schema.optional(OrchestrationV2ApprovalSubject),
       reason: Schema.optional(Schema.String),
       fullAccessOverride: Schema.optional(ProviderApprovalFullAccessOverride),
       appName: Schema.optional(Schema.String),

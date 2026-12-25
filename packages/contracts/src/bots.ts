@@ -136,7 +136,10 @@ export const BotRule = Schema.Struct({
   /** Null applies to every bot. */
   botId: Schema.NullOr(BotId),
   effect: Schema.Literals(["ask", "allow"]),
-  /** Case-insensitive glob over the request's command, tool name or description. `ask` wins. */
+  /**
+   * A command such as `git push *`, or a tool name; `*` is any text. `ask` wins and matches
+   * loosely. `allow` must fit the real command or tool exactly, case included.
+   */
   pattern: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
   createdAt: IsoDateTime,
 });

@@ -39,7 +39,7 @@ function acpPathIsWithinRoot(path: string, root: string): boolean {
 }
 
 // Canonicalize existing ancestors for symlink-aware checks of new paths; fail closed on errors.
-function acpCanonicalPathForContainment(path: string): string | undefined {
+export function acpCanonicalPathForContainment(path: string): string | undefined {
   // realpath must resolve symlinks before ..; lexical normalization can hide traversal.
   let candidate = path;
   const missingSuffix: Array<string> = [];
@@ -212,7 +212,7 @@ function acpReadDisposition(runtimePolicy: AcpRuntimePolicy): "allow" | "deny" {
 }
 
 /** True when the change names at least one path and every path is inside `cwd`, a sandbox writable root or one of the thread's other folders. */
-function acpMutationStaysInWorkspace(
+export function acpMutationStaysInWorkspace(
   runtimePolicy: AcpRuntimePolicy,
   sandboxPolicy: Record<string, unknown>,
   changedPaths: AcpChangedPaths,

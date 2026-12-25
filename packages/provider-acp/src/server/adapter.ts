@@ -8,6 +8,7 @@ import {
   type OrchestrationV2PlanArtifact,
   type OrchestrationV2PlanStep,
   type OrchestrationV2ProviderCapabilities,
+  type OrchestrationV2ApprovalSubject, // bots:
   type OrchestrationV2ProviderFailure,
   type OrchestrationV2ProviderRetry,
   type OrchestrationV2ProviderSession,
@@ -1855,6 +1856,29 @@ function trimCitationUrl(raw: string): string {
       url = trimmed;
     }
   }
+}
+
+const ACP_COMMAND_INPUT_KEYS = ["CommandLine", "command_line", "commandLine", "command"];
+
+/**
+ * bots: the command an approval would run, for approval rules. Only a command the agent sent as
+ * one, and only when the person is shown all of it: a title is text the model wrote.
+ */
+export function acpApprovalSubject(
+  params: EffectAcpSchema.RequestPermissionRequest,
+  prompt: string | undefined,
+): OrchestrationV2ApprovalSubject | undefined {
+  const input = unknownRecord(params.toolCall.rawInput);
+  const commands = ACP_COMMAND_INPUT_KEYS.flatMap((key) => {
+    const value = input?.[key];
+    return typeof value === "string" && value.trim() !== "" ? [value.trim()] : [];
+  });
+  const command = commands[0];
+  return command !== undefined &&
+    commands.every((other) => other === command) &&
+    command === prompt?.trim()
+    ? { type: "command", value: command }
+    : undefined;
 }
 
 function providerRequestKind(kind: string | "unknown"): ProviderRequestKind {
@@ -8942,6 +8966,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const nodeId = idAllocator.derive.approvalNode({ requestId });
           const requestKind = presentation?.requestKind ?? providerRequestKind(parsed.kind);
           const prompt = presentation?.prompt ?? parsed.detail;
+          const subject = acpApprovalSubject(params, prompt); // bots:
           const nativeItemRef = { driver, nativeId: nativeRequestId, strength: "weak" as const };
           const ordinal = yield* resolveItemOrdinal(
             context,
@@ -8997,6 +9022,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             requestId,
             requestKind,
             ...(prompt === undefined ? {} : { prompt }),
+            ...(subject === undefined ? {} : { subject }), // bots:
             ...(approvalOptions === undefined ? {} : { options: approvalOptions }),
           };
           yield* Ref.update(pendingRuntimeRequests, (current) => {

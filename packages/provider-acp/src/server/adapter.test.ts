@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { EnvironmentId, McpServerName, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 
-import { acpMcpContext, acpUnnamedTextEndsInsideCode } from "./adapter.ts";
+import { acpApprovalSubject, acpMcpContext, acpUnnamedTextEndsInsideCode } from "./adapter.ts";
 
 describe("acpMcpContext", () => {
   it("reaches gateway-routed servers over the stdio bridge when the agent takes no HTTP", () => {
@@ -62,5 +62,31 @@ describe("acpUnnamedTextEndsInsideCode", () => {
     expect(acpUnnamedTextEndsInsideCode("I'll search **/*.ts for usages.")).toBe(false);
     expect(acpUnnamedTextEndsInsideCode("Checking")).toBe(false);
     expect(acpUnnamedTextEndsInsideCode("")).toBe(false);
+  });
+});
+
+// bots:
+describe("acpApprovalSubject", () => {
+  const request = (rawInput: unknown) => ({
+    sessionId: "session",
+    options: [],
+    toolCall: { toolCallId: "call", title: "git status", rawInput },
+  });
+
+  it("names a command only when the agent sent all of what the person is shown", () => {
+    expect(acpApprovalSubject(request({ command: "git push" }), "git push ")).toEqual({
+      type: "command",
+      value: "git push",
+    });
+    expect(acpApprovalSubject(request({ CommandLine: "git push" }), "git push")?.value).toBe(
+      "git push",
+    );
+    // A title is text the model wrote.
+    expect(acpApprovalSubject(request(undefined), "git status")).toBeUndefined();
+    expect(acpApprovalSubject(request({ command: "rm -rf x" }), "git status")).toBeUndefined();
+    expect(
+      acpApprovalSubject(request({ command: "git status", CommandLine: "rm -rf x" }), "git status"),
+    ).toBeUndefined();
+    expect(acpApprovalSubject(request({ command: ["git", "push"] }), "git push")).toBeUndefined();
   });
 });

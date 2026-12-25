@@ -1701,6 +1701,10 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         approval.turnItem.type === "approval_request" ? approval.turnItem.prompt : undefined,
         command.command,
       );
+      // bots:
+      assert.deepInclude(approval.turnItem, {
+        subject: { type: "command", value: command.command },
+      });
 
       yield* h.runtime.respondToRuntimeRequest({ requestId: first.req.id, decision: "accept" });
       assert.equal((yield* Fiber.join(decision))?.behavior, "allow");
@@ -5798,6 +5802,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       if (terminal.status !== "failed") return;
       assert.equal(terminal.failure.class, row.expectedClass);
       assert.equal(terminal.failure.code, row.expectedCode);
+      assert.isUndefined(terminal.failure.signedOut); // bots:
       if (row.expected !== undefined) assert.equal(terminal.failure.message, row.expected);
       else assert.isNotEmpty(terminal.failure.message);
     }).pipe(Effect.provide(layerAdapterTest)),
@@ -5819,6 +5824,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       const terminal = yield* h.awaitTerminal(1);
       assert.equal(terminal.status, "failed");
       if (terminal.status !== "failed") return;
+      assert.isTrue(terminal.failure.signedOut); // bots:
       assert.include(terminal.failure.message, "run `claude auth login`");
       assert.include(terminal.failure.message, configDir);
       assert.include(terminal.failure.message, encodeJsonString(cwd));

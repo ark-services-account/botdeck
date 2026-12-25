@@ -89,6 +89,11 @@ export const ProviderAdapterRuntimePolicy = Schema.Struct({
    * guidance. It can change between turns, and the next turn must carry the new text.
    */
   bot: Schema.optional(Schema.Struct({ instructions: Schema.String })),
+  /**
+   * bots: the server runs in a container that is itself the sandbox, so an agent's own command
+   * sandbox cannot start.
+   */
+  externalSandbox: Schema.optional(Schema.Boolean),
 });
 export type ProviderAdapterRuntimePolicy = typeof ProviderAdapterRuntimePolicy.Type;
 

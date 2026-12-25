@@ -36,6 +36,10 @@ const RETIRED_QUOTA_ERROR = errorPayload(
 const INVALID_ARGUMENT_ERROR = errorPayload(
   "Error 400, Message: Request contains an invalid argument., Status: INVALID_ARGUMENT, Details: []",
 );
+// bots:
+const UNAUTHENTICATED_ERROR = errorPayload(
+  "Error 401, Message: Request had invalid authentication credentials., Status: UNAUTHENTICATED, Details: []",
+);
 // The harness renders a gateway failure with its HTTP status line in place of a gRPC status.
 const BAD_GATEWAY_ERROR = Buffer.concat([
   errorPayload(
@@ -280,6 +284,13 @@ describe("watchAntigravityPromptOutcome", () => {
           retryable: false,
         }),
       );
+      // bots:
+      assert.isTrue(
+        (yield* turn([
+          [USER_INPUT, input],
+          [ERROR_MESSAGE, UNAUTHENTICATED_ERROR],
+        ]))?.failure.signedOut,
+      );
       assert.deepInclude(
         (yield* turn([
           [USER_INPUT, input],
@@ -493,6 +504,7 @@ describe("watchAntigravityPromptOutcome", () => {
             message: "Verify your Google account, then retry this turn.",
             code: "VALIDATION_REQUIRED",
             retryable: false,
+            signedOut: true, // bots:
             ...(accepted && url !== undefined ? { verificationUrl: url } : {}),
           }),
         );

@@ -146,9 +146,12 @@ import * as ProcessRunner from "./processRunner.ts";
 import * as GitManager from "./git/GitManager.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 // bots:
-import * as BotContributions from "./bots/BotContributions.ts";
+import * as BotFallback from "./bots/BotFallback.ts"; // bots:
 import * as BotIdentity from "./bots/BotIdentity.ts";
+import * as BotInbox from "./bots/BotInbox.ts"; // bots:
 import * as BotMemory from "./bots/BotMemory.ts";
+import * as BotMessaging from "./bots/BotMessaging.ts"; // bots:
+import * as BotRooms from "./bots/BotRooms.ts"; // bots:
 import * as BotService from "./bots/BotService.ts";
 import * as BotStore from "./bots/BotStore.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
@@ -807,14 +810,12 @@ const layerBotKnowledge = Layer.mergeAll(BotIdentity.layer, BotMemory.layer).pip
   Layer.provideMerge(BotStore.layer),
 );
 // bots: what bots do, above the orchestration they do it with.
-const layerBots = BotService.layer.pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(
-      BotContributions.layerNoRooms,
-      BotContributions.layerNoInbox,
-      BotContributions.layerNoRules,
-    ),
-  ),
+const layerBots = BotMessaging.layer.pipe(
+  Layer.provideMerge(BotFallback.layer),
+  Layer.provideMerge(BotService.layer),
+  Layer.provideMerge(Layer.mergeAll(BotRooms.layer, BotInbox.layer)),
+  // The orchestration runtime's own sink, so clients see the notices bots write at once.
+  Layer.provide(RuntimeLayer.layerEventSink),
 );
 
 const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
