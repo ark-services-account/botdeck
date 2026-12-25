@@ -206,12 +206,48 @@ const AddDeliveryText = Effect.gen(function* () {
   yield* sql`CREATE INDEX bot_deliveries_room ON bot_deliveries (room_id, status)`;
 });
 
+/**
+ * Who wrote a memory other bots read. It is the name as it was, so it outlives the bot. NULL for
+ * the person, and for what a bot saved before this was kept.
+ */
+const AddMemoryAuthor = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE bot_memories ADD COLUMN author_bot_id TEXT`;
+  yield* sql`ALTER TABLE bot_memories ADD COLUMN author_name TEXT`;
+  yield* sql`
+    UPDATE bot_memories SET author_bot_id = bot_id,
+      author_name = (SELECT name FROM bots WHERE bots.bot_id = bot_memories.bot_id)
+    WHERE source = 'bot' AND bot_id IS NOT NULL
+  `;
+});
+
+/**
+ * Threads a bot started with T3's own tools, and threads those started, so that a bot's limits go
+ * with its work. The rows outlive the bot, and `chain_id` is what the thread spends from.
+ * `starts_left` counts the threads and messages one chain may still start that way.
+ */
+const AddStartedThreads = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE bot_started_threads (
+      thread_id TEXT PRIMARY KEY NOT NULL,
+      bot_id TEXT NOT NULL,
+      chain_id TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `;
+  yield* sql`CREATE INDEX bot_started_threads_bot ON bot_started_threads (bot_id)`;
+  yield* sql`ALTER TABLE bot_chains ADD COLUMN starts_left INTEGER NOT NULL DEFAULT 40`;
+});
+
 const run = Migrator.make({});
 
 export const runBotMigrations = run({
   loader: Migrator.fromRecord({
     "1_CreateBotTables": CreateBotTables,
     "2_AddDeliveryText": AddDeliveryText,
+    "3_AddMemoryAuthor": AddMemoryAuthor,
+    "4_AddStartedThreads": AddStartedThreads,
   }),
   table: "bot_migrations",
 }).pipe(Effect.withSpan("runBotMigrations"));

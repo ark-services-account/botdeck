@@ -51,6 +51,7 @@ import {
   refuseAgentModePick,
   resolveRuntimeMode,
 } from "../../delegatedTaskModes.ts";
+import { assertBotMayStart, recordBotStarted } from "../../botThreadGuard.ts"; // bots:
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as OrchestrationMcp from "../../OrchestratorMcpService.ts";
@@ -634,6 +635,7 @@ const launchesThread = McpToolAccess.startsThreads(
           )?.supportedRuntimeModes,
         });
       }
+      if (!replaying) yield* assertBotMayStart(scope); // bots:
       const result = yield* ThreadMessageIntake.launchThread({
         commandId,
         threadId,
@@ -698,6 +700,7 @@ const launchesThread = McpToolAccess.startsThreads(
         }),
       );
       const thread = result.projection.thread;
+      yield* recordBotStarted(scope, thread.id); // bots:
       const run = result.projection.runs.find((run) => run.userMessageId === messageId);
       // A retry leaves the thread's group to the user. One that raced the first call only
       // shows as resumed.

@@ -16,6 +16,7 @@ import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import type { McpToolExposureMode } from "@t3tools/provider-core/server/mcpSession";
+import type { BotLimits } from "../bots/BotLimits.ts"; // bots:
 import { formatThreadLink, hostedThreadLink } from "@t3tools/shared/threadLinks";
 
 const ALL_MCP_CAPABILITIES = [
@@ -186,6 +187,8 @@ export interface McpInvocationScope {
   readonly bot?: boolean;
   /** bots: whether a thread is a bot's. Unset where nothing serves bots. */
   readonly isBotThread?: (threadId: ThreadId) => Effect.Effect<boolean, OrchestratorMcpFailure>;
+  /** bots: whose limits a thread works under. Unset where nothing serves bots. */
+  readonly botLimits?: BotLimits["Service"];
   /** Set from `t3-tool-exposure` when an ACP client defers optional T3 MCP tools. */
   readonly toolExposure?: McpToolExposureMode | undefined;
 }

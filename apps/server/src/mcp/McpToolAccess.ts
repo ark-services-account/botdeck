@@ -25,7 +25,7 @@ import {
   type DispatchModeRefusal,
 } from "../orchestration-v2/DispatchModeLimit.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
-import { assertNotABotsChat } from "./botThreadGuard.ts"; // bots:
+import { assertBotMayStart, assertNotABotsChat, assertNotForABot } from "./botThreadGuard.ts"; // bots:
 import * as ToolFailures from "./ToolFailures.ts";
 import {
   assertFullAccessNamingLink,
@@ -142,6 +142,9 @@ const writingCaller = refuseReadOnlyClient.pipe(
   Effect.tap(assertLiveCaller),
 );
 
+// bots: a write in a linked environment is paid for here, where the budget is.
+const remoteWritingCaller = writingCaller.pipe(Effect.tap(({ scope }) => assertBotMayStart(scope)));
+
 const orchestratingCaller = refuseReadOnlyClient.pipe(
   Effect.andThen(readCaller()),
   Effect.tap(assertLiveCaller),
@@ -219,6 +222,7 @@ export const writesOwnerWork = <P, A, E, R>(
   const check = orchestratingCaller.pipe(
     Effect.tap((caller) => assertNotLinked(caller, what)),
     Effect.tap((caller) => assertBroadestAccess(caller, what)),
+    Effect.tap(({ scope }) => assertNotForABot(scope, what)), // bots:
   );
   return declare(
     (params: P) => check.pipe(Effect.flatMap(() => handle(params))),
@@ -269,7 +273,7 @@ export const writesThreads = <P, A, E, R>(
           ),
         );
       }),
-    () => writingCaller,
+    () => remoteWritingCaller,
   );
 
 const escalationDenied = (refusal: DispatchModeRefusal) =>
@@ -319,7 +323,7 @@ export const startsThreads = <P, A, E, R>(
         if (linked !== "stamped") yield* assertNotLinked(caller, linked.refused);
         return yield* handle(params, yield* started(caller, params));
       }),
-    (params: P) => Effect.flatMap(writingCaller, (caller) => started(caller, params)),
+    (params: P) => Effect.flatMap(remoteWritingCaller, (caller) => started(caller, params)),
   );
 };
 

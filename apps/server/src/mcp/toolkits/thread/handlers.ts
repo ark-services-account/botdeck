@@ -27,7 +27,14 @@ import {
   unavailable,
 } from "../../threadAccess.ts";
 import { providerOptionDescriptors, refuseAgentModePick } from "../../delegatedTaskModes.ts";
-import { assertNotABotsChat, assertNotWakingItself } from "../../botThreadGuard.ts"; // bots:
+// bots:
+import {
+  assertBotMayStart,
+  assertNotABotsChat,
+  assertNotForABot,
+  assertNotWakingItself,
+  recordBotStarted,
+} from "../../botThreadGuard.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import type * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
@@ -206,6 +213,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       const caller = yield* McpInvocationContext.McpInvocationContext;
       yield* assertNotABotsChat(caller, boundTo);
       yield* assertNotWakingItself(caller, boundTo);
+      yield* assertNotForABot(caller, "start a routine at once");
       if (!tasks.some((task) => task.id === input.taskId))
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -298,6 +306,8 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           }
           const targetThreadId = ThreadId.make(`${commandId}:fork`);
           const title = firstLineTitle(input.title);
+          const caller = yield* McpInvocationContext.McpInvocationContext;
+          yield* assertBotMayStart(caller); // bots:
           const result = yield* threads
             .dispatch({
               type: "thread.fork",
@@ -310,6 +320,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
               creationSource: "mcp",
             })
             .pipe(Effect.mapError(dispatchFailure));
+          yield* recordBotStarted(caller, targetThreadId); // bots:
           return { sequence: result.sequence, targetThreadId };
         }),
     ),

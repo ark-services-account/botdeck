@@ -1,4 +1,8 @@
-import { type BotMemory as BotMemoryEntry, OrchestratorMcpFailure } from "@t3tools/contracts";
+import {
+  type Bot,
+  type BotMemory as BotMemoryEntry,
+  OrchestratorMcpFailure,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import * as BotMemory from "../../../bots/BotMemory.ts";
@@ -8,15 +12,42 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { callingBot, toFailure } from "./callingBot.ts";
 import { BotToolkit } from "./tools.ts";
 
-const shown = (memory: BotMemoryEntry) => ({
+const shown = (memory: BotMemoryEntry, reader: Bot) => ({
   id: memory.id,
   text: memory.text,
   shared: memory.botId === null,
   savedBy: memory.source,
+  author:
+    memory.source === "person"
+      ? "the person"
+      : memory.botId === reader.id || memory.author?.botId === reader.id
+        ? "you"
+        : memory.author == null
+          ? "another bot"
+          : `the bot ${JSON.stringify(memory.author.name)}`,
 });
 
 const refused = (message: string) =>
   new OrchestratorMcpFailure({ code: "capability_denied", message });
+
+/** What the person approved for this change, or nothing when it needs no approval. */
+const approvalFor = Effect.fnUntraced(function* (
+  change: Parameters<BotMemory.BotMemory["Service"]["review"]>[0],
+  bot: Bot,
+) {
+  const memory = yield* BotMemory.BotMemory;
+  const review = yield* memory.review(change, bot).pipe(Effect.mapError(toFailure));
+  if (review === null) return {};
+  const answer = yield* McpClientInput.askApproval({ key: "bot-shared-memory", ...review });
+  if (answer === "accepted") return { approved: review.state };
+  return yield* refused(
+    answer === "asked"
+      ? "Waiting for approval."
+      : answer === "unavailable"
+        ? "Every bot reads this memory, and the person cannot be asked from here. Tell them in your reply what you want changed, and they can do it in the Memory panel. You can still save it for yourself without `shared`."
+        : "The person did not approve this change to what every bot reads. Leave it as it is.",
+  );
+});
 
 export const layer = McpToolAccess.toLayer(BotToolkit, {
   bot_memories: McpToolAccess.readsAsCaller(() =>
@@ -24,27 +55,31 @@ export const layer = McpToolAccess.toLayer(BotToolkit, {
       const bot = yield* callingBot;
       const memory = yield* BotMemory.BotMemory;
       const { memories } = yield* memory.list({ botId: bot.id }).pipe(Effect.mapError(toFailure));
-      return { memories: memories.map(shown) };
+      return { memories: memories.map((entry) => shown(entry, bot)) };
     }),
   ),
   bot_remember: McpToolAccess.actsAsCaller(({ text, shared, id }) =>
     Effect.gen(function* () {
       const bot = yield* callingBot;
       const memory = yield* BotMemory.BotMemory;
+      const input = {
+        ...(id === undefined ? {} : { id }),
+        botId: shared === true ? null : bot.id,
+        text,
+      };
+      const approval = yield* approvalFor({ type: "save", ...input }, bot);
       const saved = yield* memory
-        .save(
-          { ...(id === undefined ? {} : { id }), botId: shared === true ? null : bot.id, text },
-          bot.id,
-        )
+        .save(input, { bot, ...approval })
         .pipe(Effect.mapError(toFailure));
-      return { memory: shown(saved) };
+      return { memory: shown(saved, bot) };
     }),
   ),
   bot_forget: McpToolAccess.actsAsCaller(({ id }) =>
     Effect.gen(function* () {
       const bot = yield* callingBot;
       const memory = yield* BotMemory.BotMemory;
-      yield* memory.delete({ id }, bot.id).pipe(Effect.mapError(toFailure));
+      const approval = yield* approvalFor({ type: "delete", id }, bot);
+      yield* memory.delete({ id }, { bot, ...approval }).pipe(Effect.mapError(toFailure));
       return { id };
     }),
   ),

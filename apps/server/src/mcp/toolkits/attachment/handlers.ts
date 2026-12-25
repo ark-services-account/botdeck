@@ -6,7 +6,7 @@ import * as Hex from "effect/encoding/Hex";
 import type { Tool } from "effect/ai";
 import * as AssetSigner from "../../../assets/AssetSigner.ts";
 import * as PendingUploadOwners from "../../../assets/PendingUploadOwners.ts";
-import { assertNotWakingItself } from "../../botThreadGuard.ts"; // bots:
+import { assertBotMayStart, assertNotWakingItself } from "../../botThreadGuard.ts"; // bots:
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as Upload from "../../../assets/AttachmentUpload.ts";
 import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
@@ -128,6 +128,7 @@ export const layer = McpToolAccess.toLayer(
             );
             yield* assertNotWakingItself(scope, input.threadId); // bots:
             yield* assertSendableThread(projection.thread, caller?.id);
+            yield* assertBotMayStart(scope); // bots:
             if (projection.thread.archivedAt !== null)
               return yield* new OrchestratorMcpFailure({
                 code: "invalid_request",

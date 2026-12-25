@@ -427,7 +427,7 @@ it.effect("answers a teammate from the new turn", () =>
         instance === "codex" ? Deferred.await(working).pipe(Effect.as(limit)) : agent.say("Done."),
       );
       const { message } = yield* desk.ask(mia, "Hello");
-      yield* sql`INSERT INTO bot_chains VALUES ('chain', 'person', NULL, NULL, 5, NULL, '', '')`;
+      yield* sql`INSERT INTO bot_chains (chain_id, origin, hops_left, created_at, updated_at) VALUES ('chain', 'person', 5, '', '')`;
       yield* sql`
         INSERT INTO bot_deliveries (delivery_id, chain_id, kind, to_bot_id, thread_id, message_id,
           status, created_at, updated_at)

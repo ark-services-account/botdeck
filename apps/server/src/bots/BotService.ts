@@ -34,6 +34,7 @@ import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts
 import { forkParked } from "../serverActivation.ts";
 import * as BotContributions from "./BotContributions.ts";
 import * as BotIdentity from "./BotIdentity.ts";
+import { allowPatternProblem } from "./BotRuleMatcher.ts";
 import * as BotStore from "./BotStore.ts";
 
 export class BotService extends Context.Service<
@@ -545,7 +546,10 @@ const make = Effect.gen(function* () {
     return {
       bots: yield* list(),
       rooms: yield* rooms.list(),
-      rules: yield* store.listRules(),
+      rules: (yield* store.listRules()).map((rule) => {
+        const problem = rule.effect === "allow" ? allowPatternProblem(rule.pattern) : null;
+        return problem === null ? rule : { ...rule, problem };
+      }),
       inbox: yield* inbox.list(),
       activity: yield* store.listActivity(),
       computerProjectId: yield* store.computerProjectId(),

@@ -254,7 +254,7 @@ it.effect("limits the routines a bot makes for itself, and nobody else's", () =>
       const reply = yield* schedule(mia, `slow-${index}`, slow);
       assert.isFalse(reply.failed, reply.text);
     }
-    assert.include((yield* schedule(mia, "slow-20", slow)).text, "already have 20 routines");
+    assert.include((yield* schedule(mia, "slow-20", slow)).text, "can have 20 routines");
     const ordinary = yield* schedule(helper, "ordinary", fast);
     assert.isFalse(ordinary.failed, ordinary.text);
   }).pipe(Effect.provide(layerTools)),

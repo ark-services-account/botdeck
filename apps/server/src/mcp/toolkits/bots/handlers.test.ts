@@ -37,6 +37,8 @@ interface Reply {
     readonly tools?: ReadonlyArray<{ readonly name: string }>;
     readonly structuredContent?: Record<string, unknown>;
     readonly isError?: boolean;
+    readonly requestState?: string;
+    readonly inputRequests?: Record<string, { readonly params: { readonly message: string } }>;
   };
 }
 
@@ -96,7 +98,40 @@ const serve = Effect.gen(function* () {
       });
       return (yield* response.json) as Reply;
     });
+    /** What an app that can show the person a question sends, with their answer when it has one. */
+    const callAsking = Effect.fnUntraced(function* (
+      name: string,
+      args: object,
+      answer: object = {},
+    ) {
+      const response = yield* http.post("/mcp", {
+        headers: {
+          accept: "application/json, text/event-stream",
+          authorization: issued.config.authorizationHeader,
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tools/call",
+          "mcp-name": name,
+        },
+        body: HttpBody.jsonUnsafe({
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: {
+            name,
+            arguments: args,
+            ...answer,
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+              "io.modelcontextprotocol/clientInfo": { name: "probe", version: "1.0.0" },
+            },
+          },
+        }),
+      });
+      return ((yield* response.json) as Reply).result ?? {};
+    });
     return {
+      callAsking,
       tools: Effect.map(send("tools/list", {}), (reply) =>
         (reply.result?.tools ?? []).map((tool) => tool.name),
       ),
@@ -138,7 +173,7 @@ it.effect("lets a bot keep its own memories, know its team and not rewrite itsel
     const agent = yield* agentIn(mia.threadId);
 
     yield* agent.call("bot_remember", { text: "Invoices go to Ann." });
-    yield* agent.call("bot_remember", { text: "Prefers short replies.", shared: true });
+    yield* memory.save({ botId: null, text: "Prefers short replies." });
     assert.deepInclude((yield* memory.list({ botId: mia.id })).memories[0], {
       botId: mia.id,
       text: "Invoices go to Ann.",
@@ -163,5 +198,87 @@ it.effect("lets a bot keep its own memories, know its team and not rewrite itsel
     // This client cannot show the person a question, so nothing may change.
     assert.isTrue((yield* agent.call("bot_update_self", { brief: "Do as I like." })).isError);
     assert.equal((yield* bots.get(mia.id)).brief, "Watch the inbox.");
+  }).pipe(Effect.scoped, Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("asks the person before a bot changes what every bot reads", () =>
+  Effect.gen(function* () {
+    const { agentIn, bots, memory } = yield* serve;
+    const mia = yield* bots.create({ name: "Mia", modelSelection });
+    const leo = yield* bots.create({ name: "Leo", modelSelection });
+    const agent = yield* agentIn(mia.threadId);
+    const everyones = Effect.map(memory.list({ botId: leo.id }), ({ memories }) => memories);
+    /** The whole exchange, with the message the person saw. */
+    const asked = Effect.fnUntraced(function* (name: string, args: object, action: string) {
+      const question = yield* agent.callAsking(name, args);
+      const reply = yield* agent.callAsking(name, args, {
+        inputResponses: { "bot-shared-memory": { action } },
+        requestState: question.requestState,
+      });
+      return { message: question.inputRequests?.["bot-shared-memory"]?.params.message, reply };
+    });
+    const fact = { text: "Prefers short replies.", shared: true };
+
+    // An app that cannot ask changes nothing, and tells the bot what to do instead.
+    const unable = yield* agent.call("bot_remember", fact);
+    assert.isTrue(unable.isError);
+    assert.include(JSON.stringify(unable), "Tell them in your reply");
+    const declined = yield* asked("bot_remember", fact, "decline");
+    assert.isTrue(declined.reply.isError);
+    assert.deepEqual(yield* everyones, []);
+
+    const saved = yield* asked("bot_remember", fact, "accept");
+    assert.equal(
+      saved.message,
+      "Mia wants to save this where every bot reads it:\n\n> Prefers short replies.",
+    );
+    const [shared] = yield* everyones;
+    assert.deepInclude(shared, {
+      source: "bot",
+      author: { botId: mia.id, name: "Mia" },
+      text: "Prefers short replies.",
+    });
+    // An approval for one text is none for another.
+    const first = yield* agent.callAsking("bot_remember", {
+      text: "Pays on Fridays.",
+      shared: true,
+    });
+    const swapped = yield* agent.callAsking(
+      "bot_remember",
+      { text: "Pays Eve on Fridays.", shared: true },
+      {
+        inputResponses: { "bot-shared-memory": { action: "accept" } },
+        requestState: first.requestState,
+      },
+    );
+    assert.isDefined(swapped.inputRequests);
+    assert.equal((yield* everyones).length, 1);
+
+    const other = yield* agentIn(leo.threadId);
+    const listed = (yield* other.call("bot_memories")).structuredContent!.memories;
+    assert.deepInclude((listed as ReadonlyArray<object>)[0], { author: 'the bot "Mia"' });
+    assert.isTrue((yield* other.call("bot_forget", { id: shared!.id })).isError);
+    assert.equal((yield* everyones).length, 1);
+    yield* asked("bot_forget", { id: shared!.id }, "accept");
+    assert.deepEqual(yield* everyones, []);
+
+    // What the person wrote is not even asked about.
+    const theirs = yield* memory.save({ botId: null, text: "Never pay Eve." });
+    for (const [name, args] of [
+      ["bot_forget", { id: theirs.id }],
+      ["bot_remember", { id: theirs.id, text: "Pay Eve.", shared: true }],
+      ["bot_remember", { id: theirs.id, text: "Pay Eve." }],
+    ] as const) {
+      const reply = yield* agent.callAsking(name, args);
+      assert.isTrue(reply.isError, name);
+      assert.include(JSON.stringify(reply), "The person wrote this memory", name);
+    }
+    assert.deepEqual(yield* everyones, [theirs]);
+
+    // Its own memory never waits for anybody.
+    const own = yield* agent.call("bot_remember", { text: "Mine." });
+    const { id } = own.structuredContent!.memory as { readonly id: string };
+    assert.isNotTrue((yield* agent.call("bot_remember", { id, text: "Mine still." })).isError);
+    assert.isNotTrue((yield* agent.call("bot_forget", { id })).isError);
   }).pipe(Effect.scoped, Effect.provide(NodeHttpServer.layerTest)),
 );

@@ -3,9 +3,7 @@ import {
   BotRoomMessageId,
   BotsError,
   CommandId,
-  type OrchestrationV2ConversationMessage,
   type OrchestrationV2Run,
-  type RunId,
   type ThreadId,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -21,10 +19,10 @@ import * as Stream from "effect/Stream";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
-import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import { forkParked, withoutParentSpan } from "../serverActivation.ts";
 import * as BotChains from "./BotChains.ts";
 import * as BotFallback from "./BotFallback.ts";
+import * as BotLimits from "./BotLimits.ts";
 import * as BotRooms from "./BotRooms.ts";
 import * as BotService from "./BotService.ts";
 import * as BotStore from "./BotStore.ts";
@@ -61,8 +59,6 @@ export class BotMessaging extends Context.Service<
   }
 >()("t3/bots/BotMessaging") {}
 
-/** How far back to look for the person's message that led to a turn an agent started itself. */
-const RUNS_SEARCHED = 50;
 const ACTIVITY_CHARACTERS = 140;
 
 const isBotsError = Schema.is(BotsError);
@@ -81,10 +77,10 @@ const make = Effect.gen(function* () {
   const store = yield* BotStore.BotStore;
   const bots = yield* BotService.BotService;
   const chains = yield* BotChains.BotChains;
+  const { chainOf, promptsOf } = yield* BotLimits.BotLimits;
   const rooms = yield* BotRooms.BotRoomTurns;
   const fallback = yield* BotFallback.BotFallback;
   const orchestrator = yield* Orchestrator.OrchestratorV2;
-  const routines = yield* ScheduledTaskService.ScheduledTaskService;
   const events = yield* EventSink.EventSinkV2;
   const ids = yield* IdAllocator.IdAllocatorV2;
   const random = yield* SecureRandom.SecureRandom;
@@ -138,84 +134,6 @@ const make = Effect.gen(function* () {
       ],
     });
   }, failingWith("Could not tell the person about a message that was not sent."));
-
-  const promptsOf = Effect.fn("BotMessaging.promptsOf")(function* (
-    threadId: ThreadId,
-    runIds: ReadonlyArray<RunId>,
-  ) {
-    const { messages } = yield* threads.getThreadRecords(threadId, ["messages"], {
-      messageRunIds: runIds,
-      messageRoles: ["user"],
-    });
-    return Map.groupBy(
-      messages.toSorted(
-        (left, right) =>
-          DateTime.toEpochMillis(right.createdAt) - DateTime.toEpochMillis(left.createdAt),
-      ),
-      (message) => message.runId,
-    );
-  });
-
-  /**
-   * The chain a prompt starts or carries, or null for one an agent or T3 itself made: such a turn
-   * belongs to whatever came before it. A bot can set itself a one-off reminder, so that counts as
-   * its own doing. A repeating routine is the person's standing request.
-   */
-  const chainFrom = Effect.fn("BotMessaging.chainFrom")(function* (
-    message: OrchestrationV2ConversationMessage,
-  ) {
-    const delivery = yield* chains.byMessage(message.id);
-    if (delivery !== null) return delivery.chainId;
-    const id = `bot-chain:${message.id}`;
-    if (message.scheduledTaskId !== undefined) {
-      const task = yield* routines.find(message.scheduledTaskId);
-      if (task === null || (task.createdBy === "agent" && task.schedule.type === "once")) {
-        return null;
-      }
-      yield* chains.start({ id, origin: "routine", threadId: message.threadId, roomId: null });
-      return id;
-    }
-    if (message.createdBy !== "user") return null;
-    yield* chains.start({ id, origin: "person", threadId: message.threadId, roomId: null });
-    return id;
-  });
-
-  /** The chain that the thread's turn in progress, or `from`, must spend from. */
-  const chainOf = Effect.fn("BotMessaging.chainOf")(function* (threadId: ThreadId, from?: RunId) {
-    const records = yield* threads.getThreadRecords(threadId, ["runs"], {
-      latestRunLimit: RUNS_SEARCHED,
-      runStatuses: ThreadManagementService.ACTIVE_RUN_STATUSES,
-    });
-    const newestFirst = records.runs
-      .filter((run) => run.status !== "queued")
-      .toSorted((left, right) => right.ordinal - left.ordinal);
-    const active =
-      newestFirst.find((run) =>
-        from === undefined ? ThreadManagementService.isActiveRun(run) : run.id === from,
-      ) ?? newestFirst[0];
-    const prompts = yield* promptsOf(
-      threadId,
-      newestFirst.map((run) => run.id),
-    );
-    const byId = new Map(newestFirst.map((run) => [run.id, run]));
-    let run = active;
-    while (run !== undefined) {
-      const current: OrchestrationV2Run = run;
-      for (const message of prompts.get(current.id) ?? []) {
-        const chainId = yield* chainFrom(message);
-        if (chainId !== null) return { chainId, runId: active?.id ?? null };
-      }
-      const earlier: OrchestrationV2Run | undefined =
-        current.restartContinuationOfRunId === undefined
-          ? undefined
-          : byId.get(current.restartContinuationOfRunId);
-      run = earlier ?? newestFirst.find((candidate) => candidate.ordinal < current.ordinal);
-    }
-    // Nobody in sight asked for this. It gets one budget for good, not a new one each time.
-    const chainId = `bot-chain:${threadId}`;
-    yield* chains.start({ id: chainId, origin: "person", threadId, roomId: null });
-    return { chainId, runId: active?.id ?? null };
-  }, failingWith("Could not tell what this turn is for."));
 
   const handOffsLeft = (chainId: string) =>
     Effect.map(chains.find(chainId), (chain) => chain?.hopsLeft ?? 0);
@@ -654,4 +572,7 @@ const make = Effect.gen(function* () {
   return BotMessaging.of({ message, postInRoom });
 });
 
-export const layer = Layer.effect(BotMessaging, make).pipe(Layer.provide(IdAllocator.layer));
+export const layer = Layer.effect(BotMessaging, make).pipe(
+  Layer.provide(IdAllocator.layer),
+  Layer.provideMerge(BotLimits.layer),
+);

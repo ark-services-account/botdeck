@@ -107,7 +107,27 @@ const BotRow = Schema.Struct({
 });
 const decodeBots = Schema.decodeUnknownEffect(Schema.Array(BotRow));
 const encodeBot = Schema.encodeEffect(BotRow);
-const decodeMemories = Schema.decodeUnknownEffect(Schema.Array(BotMemory));
+const { author: _author, ...memoryFields } = BotMemory.fields;
+const MemoryRow = Schema.Struct({
+  ...memoryFields,
+  authorBotId: Schema.NullOr(BotId),
+  authorName: Schema.NullOr(Schema.String),
+});
+const decodeMemoryRows = Schema.decodeUnknownEffect(Schema.Array(MemoryRow));
+const decodeMemories = (rows: unknown) =>
+  Effect.map(decodeMemoryRows(rows), (memories) =>
+    memories.map(({ authorBotId, authorName, ...memory }): BotMemory => ({
+      ...memory,
+      ...(memory.source === "person"
+        ? {}
+        : {
+            author:
+              authorBotId === null || authorName === null
+                ? null
+                : { botId: authorBotId, name: authorName },
+          }),
+    })),
+  );
 const decodeRules = Schema.decodeUnknownEffect(Schema.Array(BotRule));
 const decodeActivity = Schema.decodeUnknownEffect(Schema.Array(BotActivity));
 const isBotsError = Schema.is(BotsError);
@@ -276,7 +296,8 @@ const make = Effect.gen(function* () {
   });
 
   const memoryColumns = sql.literal(`
-    memory_id AS "id", bot_id AS "botId", text, source, created_at AS "createdAt",
+    memory_id AS "id", bot_id AS "botId", text, source, author_bot_id AS "authorBotId",
+    author_name AS "authorName", created_at AS "createdAt",
     updated_at AS "updatedAt"
   `);
   const readingMemories = failingWith("Could not read the bot's memory.");
@@ -295,11 +316,14 @@ const make = Effect.gen(function* () {
   });
   const saveMemory = Effect.fn("BotStore.saveMemory")(function* (memory: BotMemory) {
     yield* sql`
-      INSERT INTO bot_memories (memory_id, bot_id, text, source, created_at, updated_at)
-      VALUES (${memory.id}, ${memory.botId}, ${memory.text}, ${memory.source}, ${memory.createdAt},
+      INSERT INTO bot_memories (memory_id, bot_id, text, source, author_bot_id, author_name,
+        created_at, updated_at)
+      VALUES (${memory.id}, ${memory.botId}, ${memory.text}, ${memory.source},
+        ${memory.author?.botId ?? null}, ${memory.author?.name ?? null}, ${memory.createdAt},
         ${memory.updatedAt})
       ON CONFLICT (memory_id) DO UPDATE SET bot_id = excluded.bot_id, text = excluded.text,
-        source = excluded.source, updated_at = excluded.updated_at
+        source = excluded.source, author_bot_id = excluded.author_bot_id,
+        author_name = excluded.author_name, updated_at = excluded.updated_at
     `.pipe(failingWith("Could not save the memory."), announced);
   });
   const deleteMemory = Effect.fn("BotStore.deleteMemory")(function* (id: BotMemoryId) {

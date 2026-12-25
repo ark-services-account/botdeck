@@ -128,9 +128,13 @@ import {
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import { placeholderThreadTitle } from "../orchestration-v2/placeholderThreadTitle.ts";
 import {
+  assertBotMayEditRoutine,
+  assertBotMayStart,
   assertBotRoutineWithinLimits,
   assertNotABotsChat,
   assertNotWakingItself,
+  assertRoutineBound,
+  recordBotStarted,
 } from "./botThreadGuard.ts"; // bots:
 import { firstLineTitle } from "./firstLineTitle.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
@@ -2783,13 +2787,8 @@ const make = Effect.gen(function* () {
             : "bindToCurrentThread binds to this thread, which belongs to a different project.",
         );
       }
-      // bots: also binds the routine to the bot's chat, where its limits and its pause apply.
-      if (scope.bot === true && !bindToCurrentThread) {
-        return yield* failure(
-          "invalid_request",
-          "A bot's routine runs in its own chat. Leave out bindToCurrentThread and projectId.",
-        );
-      }
+      // bots:
+      yield* assertRoutineBound(scope, bindToCurrentThread);
       yield* assertBotRoutineWithinLimits(
         scope,
         input.schedule,
@@ -2893,9 +2892,8 @@ const make = Effect.gen(function* () {
         yield* assertNotABotsChat(scope, existing.threadId); // bots:
         yield* assertLiveCallerForOtherProject(scope, parent, existing.projectId);
         // bots:
-        if (scope.bot === true && input.bindToCurrentThread === false) {
-          return yield* failure("invalid_request", "A bot's routine runs in its own chat.");
-        }
+        yield* assertBotMayEditRoutine(scope, existing);
+        yield* assertRoutineBound(scope, input.bindToCurrentThread !== false);
         if (input.schedule !== undefined) {
           yield* assertBotRoutineWithinLimits(scope, input.schedule, null);
         }
@@ -3368,6 +3366,7 @@ const make = Effect.gen(function* () {
         yield* requireCapability(callerScope);
         const scope = yield* requireThreadScope(callerScope, "delegate_task");
         // The task's child runs as an ordinary thread there; this thread keeps the task.
+        yield* assertBotMayStart(scope); // bots:
         const { taskId } = yield* remoteDelegation.delegate(scope, {
           ...input,
           ...(title === undefined ? {} : { title }),
@@ -3508,6 +3507,7 @@ const make = Effect.gen(function* () {
         };
       }
       const parentNodeId = parentRun.rootNodeId;
+      if (!isRetryOfAcceptedDelegation) yield* assertBotMayStart(scope); // bots:
       // The command commits the child's preparing run, which only this call
       // prepares, so a caller that goes away must not stop it in between.
       return yield* Effect.uninterruptibleMask((restore) =>
@@ -3558,6 +3558,7 @@ const make = Effect.gen(function* () {
           }
           const taskId = taskEvent.event.payload.id;
           const childThreadId = taskEvent.event.payload.childThreadId;
+          yield* recordBotStarted(scope, childThreadId); // bots:
           const childRunEvent = result.storedEvents.find(
             (stored) =>
               stored.event.type === "run.created" && stored.event.threadId === childThreadId,
@@ -3866,6 +3867,7 @@ const make = Effect.gen(function* () {
                 request.interactionMode,
               );
               yield* assertTargetEnabledForProject(parent, commandId, target);
+              if (!isRetryOfAcceptedCreation) yield* assertBotMayStart(scope); // bots:
               const title = threadTitle({
                 parentTitle: parent.thread.title,
                 prompt: request.prompt,
@@ -3916,6 +3918,7 @@ const make = Effect.gen(function* () {
                     ),
                   ),
                 );
+              yield* recordBotStarted(scope, threadId); // bots:
               // A receipt can appear after target resolution; use the committed thread's selection.
               const resolvedModelSelection = (yield* threadManagement
                 .getThreadRecords(threadId, [])
@@ -4285,6 +4288,7 @@ const make = Effect.gen(function* () {
       yield* assertLiveCallerForOtherThread(scope, parent, target);
       yield* assertTargetWithinLimits(limits, target.thread, scope.client);
       yield* assertSendableThread(target.thread, parent?.thread.id);
+      yield* assertBotMayStart(scope); // bots:
 
       const mode = input.mode ?? "auto";
       const key = yield* requestKey(input.clientRequestId);

@@ -113,6 +113,8 @@ export const BotMemory = Schema.Struct({
   botId: Schema.NullOr(BotId),
   text: Schema.String,
   source: Schema.Literals(["person", "bot"]),
+  /** The bot that wrote it, by its name then. Null when it is not known; absent for the person. */
+  author: Schema.optionalKey(Schema.NullOr(Schema.Struct({ botId: BotId, name: Schema.String }))),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -141,6 +143,8 @@ export const BotRule = Schema.Struct({
    * loosely. `allow` must fit the real command or tool exactly, case included.
    */
   pattern: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+  /** Why an `allow` rule never answers, for one saved before such patterns were refused. */
+  problem: Schema.optionalKey(Schema.String),
   createdAt: IsoDateTime,
 });
 export type BotRule = typeof BotRule.Type;

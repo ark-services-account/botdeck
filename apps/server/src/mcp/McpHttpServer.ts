@@ -88,6 +88,7 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
+import * as BotLimits from "../bots/BotLimits.ts"; // bots:
 import * as BotStore from "../bots/BotStore.ts"; // bots:
 import * as BotHandlers from "./toolkits/bots/handlers.ts"; // bots:
 import * as BotMessagingTools from "./toolkits/bots/messagingTools.ts"; // bots:
@@ -334,6 +335,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
   const clients = yield* Effect.serviceOption(McpClientAuthenticator);
   // bots: absent where nothing serves bots.
   const bots = yield* Effect.serviceOption(BotStore.BotStore);
+  const botLimits = Option.getOrUndefined(yield* Effect.serviceOption(BotLimits.BotLimits));
   const isBotThread = (threadId: ThreadId) =>
     Option.isNone(bots)
       ? Effect.succeed(false)
@@ -517,6 +519,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       ...(forge === undefined ? {} : { forge }),
       ...(bot ? { bot } : {}), // bots:
       isBotThread, // bots:
+      ...(botLimits === undefined ? {} : { botLimits }), // bots:
       ...(toolExposure === undefined ? {} : { toolExposure }),
     };
   });

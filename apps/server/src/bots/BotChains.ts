@@ -19,6 +19,8 @@ import * as BotDatabase from "./BotDatabase.ts";
 
 /** How many times bots may wake each other on the strength of one message from the person. */
 export const HOP_BUDGET = 12;
+/** How many threads and messages the same work may start with T3's own tools. */
+export const START_BUDGET = 40;
 /** How long a finished chain is kept, so a late follow-up still finds what it belongs to. */
 const CHAIN_KEPT_DAYS = 30;
 
@@ -73,6 +75,12 @@ export class BotChains extends Context.Service<
       delivery: NewDelivery,
     ) => Effect.Effect<"queued" | "exhausted" | "stopped", BotsError>;
 
+    /** Takes `count` of the threads and messages this chain may start with T3's own tools. */
+    readonly spendStarts: (
+      id: string,
+      count: number,
+    ) => Effect.Effect<"spent" | "exhausted" | "stopped", BotsError>;
+
     readonly pending: () => Effect.Effect<ReadonlyArray<Delivery>, BotsError>;
     /** Handed to a bot, whose turn for it has not ended as far as we know. */
     readonly underway: (threadId?: ThreadId) => Effect.Effect<ReadonlyArray<Delivery>, BotsError>;
@@ -126,8 +134,8 @@ const make = Effect.gen(function* () {
   const start: BotChains["Service"]["start"] = Effect.fn("BotChains.start")(function* (chain) {
     const at = yield* now;
     yield* sql`
-      INSERT INTO bot_chains (chain_id, origin, thread_id, room_id, hops_left, created_at, updated_at)
-      VALUES (${chain.id}, ${chain.origin}, ${chain.threadId}, ${chain.roomId}, ${HOP_BUDGET}, ${at}, ${at})
+      INSERT INTO bot_chains (chain_id, origin, thread_id, room_id, hops_left, starts_left, created_at, updated_at)
+      VALUES (${chain.id}, ${chain.origin}, ${chain.threadId}, ${chain.roomId}, ${HOP_BUDGET}, ${START_BUDGET}, ${at}, ${at})
       ON CONFLICT (chain_id) DO NOTHING
     `.pipe(failing);
   });
@@ -169,6 +177,19 @@ const make = Effect.gen(function* () {
     },
     sql.withTransaction,
     failing,
+  );
+
+  const spendStarts: BotChains["Service"]["spendStarts"] = Effect.fn("BotChains.spendStarts")(
+    function* (id, count) {
+      const spent = yield* sql`
+        UPDATE bot_chains SET starts_left = starts_left - ${count}, updated_at = ${yield* now}
+        WHERE chain_id = ${id} AND stopped_at IS NULL AND starts_left >= ${count}
+        RETURNING chain_id
+      `.pipe(failing);
+      if (spent.length > 0) return "spent" as const;
+      const chain = yield* find(id);
+      return chain === null || chain.stopped ? ("stopped" as const) : ("exhausted" as const);
+    },
   );
 
   const pending = Effect.fn("BotChains.pending")(function* () {
@@ -281,6 +302,7 @@ const make = Effect.gen(function* () {
     start,
     find,
     enqueue,
+    spendStarts,
     pending,
     underway,
     underwayToPaused,
