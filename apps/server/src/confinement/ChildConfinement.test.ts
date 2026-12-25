@@ -5,6 +5,7 @@ import * as NodePath from "node:path";
 
 import { assert, describe, it } from "@effect/vitest";
 import { agentScopeCommand } from "@t3tools/shared/AgentScope";
+import { CLAUDE_GROUP_WATCH_SCRIPT } from "@t3tools/shared/agentLaunchScript";
 
 import {
   agentPath,
@@ -117,18 +118,21 @@ describe("ChildConfinement", () => {
       const codex = `${home}/.t3/tools/codex/1/codex`;
       NodeFS.mkdirSync(NodePath.dirname(codex), { recursive: true });
       NodeFS.writeFileSync(codex, "", { mode: 0o755 });
-      const start = (shell: string) => {
+      const start = (shell: string, file: string, before: ReadonlyArray<string>) => {
         const { command, args } = agentScopeCommand({ command: codex, args: ["serve"], shell });
         const confined = confineCommand(
           { ...settings, t3Home: `${home}/.t3` },
-          { file: "/usr/bin/env", args: ["--", command, ...args], cwd: "/", env: {} },
+          { file, args: [...before, command, ...args], cwd: "/", env: {} },
         );
         if ("error" in confined) throw new Error(String(confined.error));
         assert.deepEqual(confined.args.slice(-2), [codex, "serve"]);
         return confined.args;
       };
-      assert.include(start("/bin/sh"), settings.codexHome);
-      assert.notInclude(start("/tmp/sh"), settings.codexHome);
+      const watched = ["-c", CLAUDE_GROUP_WATCH_SCRIPT, "t3-claude", "/"];
+      assert.include(start("/bin/sh", "/usr/bin/env", ["--"]), settings.codexHome);
+      assert.include(start("/bin/sh", "/bin/sh", watched), settings.codexHome);
+      assert.notInclude(start("/tmp/sh", "/usr/bin/env", ["--"]), settings.codexHome);
+      assert.notInclude(start("/tmp/sh", "/bin/sh", watched), settings.codexHome);
     } finally {
       NodeFS.rmSync(home, { recursive: true });
     }

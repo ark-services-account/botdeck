@@ -5,7 +5,7 @@ import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import { AGENT_LAUNCH_SCRIPT } from "@t3tools/shared/agentLaunchScript";
+import { AGENT_LAUNCH_SCRIPT, CLAUDE_GROUP_WATCH_SCRIPT } from "@t3tools/shared/agentLaunchScript";
 
 import { guardServerFiles, type ServerFileGuard } from "./serverFileGuard.ts";
 
@@ -141,9 +141,15 @@ const mentions = (command: ChildCommand, root: string, depth: number) => {
   return [...found];
 };
 
+/** Our own scripts that end by running a program, and how far behind the script it is named. */
+const AGENT_SCRIPTS = new Map([
+  [AGENT_LAUNCH_SCRIPT, 2],
+  [CLAUDE_GROUP_WATCH_SCRIPT, 3],
+]);
+
 /**
- * The program behind how the server starts it: `env -C <cwd> -- <command>` for most commands, and a
- * shell that raises the OOM score for agents. `at` is its place in the arguments.
+ * The program behind how the server starts it: `env -C <cwd> -- <command>` for most commands, and
+ * the shells that watch over an agent. `at` is its place in the arguments.
  */
 const unwrapLauncher = (command: ChildCommand) => {
   const { args } = command;
@@ -158,15 +164,13 @@ const unwrapLauncher = (command: ChildCommand) => {
     at = separator + 1;
   }
   // Only the system's own shell: one a bot wrote could run anything with the agent's rights.
-  const agent = args[at + 4];
-  if (
-    file === "/bin/sh" &&
-    args[at + 1] === "-c" &&
-    args[at + 2] === AGENT_LAUNCH_SCRIPT &&
-    agent
-  ) {
-    file = agent;
-    at += 4;
+  while (file === "/bin/sh" && args[at + 1] === "-c") {
+    const script = at + 2;
+    const behind = AGENT_SCRIPTS.get(args[script] ?? "");
+    const program = behind === undefined ? undefined : args[script + behind];
+    if (behind === undefined || program === undefined) break;
+    file = program;
+    at = script + behind;
   }
   return at === -1 ? undefined : { at, file, cwd };
 };
