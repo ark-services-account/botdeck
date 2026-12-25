@@ -191,7 +191,10 @@ export function makeAntigravityAcpAdapterFlavor(
             ...input,
             ...(profileMcpLogFile === undefined ? {} : { profileMcpLogFile }),
             clientFileReads: true,
-            sessionSystemPromptAppend: PULL_REQUEST_LINKING_INSTRUCTIONS,
+            // bots: a bot's thread gets its own instructions with each prompt instead.
+            ...(input.runtimePolicy?.bot === undefined
+              ? { sessionSystemPromptAppend: PULL_REQUEST_LINKING_INSTRUCTIONS }
+              : {}),
             eagerMcpServers: ["t3-code"],
           }),
         )

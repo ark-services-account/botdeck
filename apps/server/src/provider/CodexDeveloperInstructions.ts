@@ -16,6 +16,8 @@ export interface T3CodeToolAvailability {
   readonly device: boolean;
   readonly nativeSubagents?: boolean;
   readonly homeWidgets?: boolean;
+  /** bots: a bot's thread leaves out coding orchestration and pull request linking. */
+  readonly bot?: boolean;
 }
 
 const normalizeAvailability = (
@@ -49,17 +51,24 @@ export function buildCodexAdditionalContext(
   // Split values to fit per-entry caps; number keys because Codex emits them in key order.
   return {
     ...Object.fromEntries(
-      t3CodeOrchestrationSections(availability.nativeSubagents, {
-        themeRouting: true,
-        widgetRouting: availability.homeWidgets === true,
-      }).map((section, index) => [
+      (availability.bot === true
+        ? []
+        : t3CodeOrchestrationSections(availability.nativeSubagents, {
+            themeRouting: true,
+            widgetRouting: availability.homeWidgets === true,
+          })
+      ).map((section, index) => [
         `t3_code_orchestration_${String(index + 1).padStart(2, "0")}`,
         { kind: "application" as const, value: section },
       ]),
     ),
     t3_code_runtime: {
       kind: "application",
-      value: buildRuntimeInstructions({ harness: "Codex", ...runtime }),
+      value: buildRuntimeInstructions({
+        harness: "Codex",
+        ...runtime,
+        ...(availability.bot === true ? { pullRequestLinking: false } : {}),
+      }),
     },
     ...(tools ? { t3_code_tools: { kind: "application", value: tools } } : {}),
   };

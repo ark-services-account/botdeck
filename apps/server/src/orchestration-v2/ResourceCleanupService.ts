@@ -3,6 +3,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
@@ -11,6 +12,7 @@ import {
   removeAttachmentFiles,
   resolveAttachmentPathById,
 } from "../attachmentStore.ts";
+import * as BotStore from "../bots/BotStore.ts"; // bots:
 import * as ServerConfig from "../config.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as PreviewManager from "../preview/Manager.ts";
@@ -55,18 +57,25 @@ export const layer = Layer.effect(
     const fileSystem = yield* FileSystem.FileSystem;
     const config = yield* ServerConfig.ServerConfig;
     const scheduledTasks = yield* ScheduledTaskService.ScheduledTaskService;
+    // bots: absent where nothing serves bots.
+    const bots = yield* Effect.serviceOption(BotStore.BotStore);
+    const isBotHome = (threadId: ThreadId) =>
+      Option.isNone(bots)
+        ? Effect.succeed(false)
+        : bots.value
+            .findByThread(threadId)
+            .pipe(Effect.map((bot) => bot !== null && bot.threadId === threadId));
     return {
       cleanupScheduledTasks: Effect.fn("ResourceCleanupService.cleanupScheduledTasks")(function (
         threadId: ThreadId,
       ) {
-        return scheduledTasks
-          .deleteForThread(threadId)
-          .pipe(
-            Effect.mapError(
-              (cause) =>
-                new ResourceCleanupError({ operation: "scheduled-tasks", threadId, cause }),
-            ),
-          );
+        // bots: a bot whose home thread was deleted keeps its routines and moves them to its new one.
+        return isBotHome(threadId).pipe(
+          Effect.flatMap((home) => (home ? Effect.void : scheduledTasks.deleteForThread(threadId))),
+          Effect.mapError(
+            (cause) => new ResourceCleanupError({ operation: "scheduled-tasks", threadId, cause }),
+          ),
+        );
       }),
       cleanupTerminals: Effect.fn("ResourceCleanupService.cleanupTerminals")(function (
         threadId: string,

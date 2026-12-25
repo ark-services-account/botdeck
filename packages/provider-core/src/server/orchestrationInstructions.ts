@@ -111,7 +111,13 @@ export interface T3AcpInstructionState {
   readonly hasDeviceTools: boolean;
   readonly hasBrowserTools: boolean;
   readonly toolExposure?: McpToolExposureMode | undefined;
+  /** bots: replaces the orchestration guidance in a bot's thread. */
+  readonly botInstructions?: string | undefined;
 }
+
+// bots: a brief or memory is a person's text and must not close the envelope it travels in.
+const withoutEnvelopeTags = (text: string): string =>
+  text.replaceAll(/<(?=\/?(?:t3_code(?:_orchestration)?_instructions|user_request)>)/g, "‹");
 
 /** ACP lacks system/developer fields; inject context on first prompt and tool/mode changes. */
 export function t3AcpPromptWithInstructions(input: {
@@ -126,7 +132,8 @@ export function t3AcpPromptWithInstructions(input: {
     input.previousState.hasT3Mcp === input.state.hasT3Mcp &&
     input.previousState.hasDeviceTools === input.state.hasDeviceTools &&
     input.previousState.hasBrowserTools === input.state.hasBrowserTools &&
-    input.previousState.toolExposure === input.state.toolExposure
+    input.previousState.toolExposure === input.state.toolExposure &&
+    input.previousState.botInstructions === input.state.botInstructions
   ) {
     return input.prompt;
   }
@@ -134,11 +141,16 @@ export function t3AcpPromptWithInstructions(input: {
     input.state.interactionMode === "plan"
       ? T3_CODE_ACP_PLAN_MODE_INSTRUCTIONS
       : T3_CODE_ACP_DEFAULT_MODE_INSTRUCTIONS,
+    ...(input.state.botInstructions === undefined
+      ? []
+      : [withoutEnvelopeTags(input.state.botInstructions)]),
     ...(input.state.hasT3Mcp
       ? [
           ...(input.state.hasBrowserTools ? [T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()] : []),
           ...(input.state.hasDeviceTools ? [T3_CODE_DEVICE_TOOL_INSTRUCTIONS] : []),
-          T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim(),
+          ...(input.state.botInstructions === undefined
+            ? [T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim()]
+            : []),
           ...(input.state.toolExposure === "deferred-proxy"
             ? [T3_CODE_ACP_DEFERRED_PROXY_INSTRUCTIONS]
             : []),

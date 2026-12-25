@@ -43,6 +43,7 @@ import {
   sentMessageFromToolItem,
   toolOutputImages,
 } from "@t3tools/shared/toolOutput";
+import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t3tools/provider-core/server/runtimeInstructions";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -1068,6 +1069,41 @@ describe("AntigravityAdapter profile MCP wait", () => {
 });
 
 describe("AntigravityAdapter session open", () => {
+  // bots: a bot is not told to link pull requests
+  it.effect("appends the coding guidance to every session but a bot's", () =>
+    Effect.gen(function* () {
+      const profileDirectory = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({
+        prefix: "t3-antigravity-bot-",
+      });
+      const appended: Array<string | undefined> = [];
+      const flavor = makeAntigravityAcpAdapterFlavor({
+        instanceId: ProviderInstanceId.make("antigravity-bot-test"),
+        random: yield* SecureRandom.SecureRandom,
+        fileSystem: yield* FileSystem.FileSystem,
+        path: yield* Path.Path,
+        host: undefined as never,
+        selfInvocation: undefined as never,
+        makeRuntime: (input) =>
+          Effect.sync(() => {
+            appended.push(input.sessionSystemPromptAppend);
+            return {} as AcpSessionRuntime.AcpSessionRuntime["Service"];
+          }),
+        withProcess: (_stop, task) => task,
+        defaultModel: Effect.undefined,
+        profileDirectory,
+      });
+      const open = (bot: { readonly instructions: string } | undefined) =>
+        flavor.makeRuntime({
+          cwd: profileDirectory,
+          mcpServers: [],
+          runtimePolicy: bot === undefined ? {} : { bot },
+        } as unknown as Parameters<typeof flavor.makeRuntime>[0]);
+      yield* open(undefined);
+      yield* open({ instructions: "You are Mia." });
+      assert.deepEqual(appended, [PULL_REQUEST_LINKING_INSTRUCTIONS, undefined]);
+    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
   it.effect("keeps an opened session open for 30 minutes of idle", () =>
     Effect.gen(function* () {
       const agy = yield* openAgyHarness();

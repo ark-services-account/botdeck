@@ -26,6 +26,11 @@ import * as DeviceService from "../device/DeviceService.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EnvironmentThemeService from "../environmentTheme.ts";
 import * as HomeWidgets from "../homeWidgets.ts";
+// bots:
+import * as BotContributions from "../bots/BotContributions.ts";
+import * as BotMemory from "../bots/BotMemory.ts";
+import * as BotService from "../bots/BotService.ts";
+import * as BotStore from "../bots/BotStore.ts";
 import * as GitManager from "../git/GitManager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as IssueService from "../issue/IssueService.ts";
@@ -304,8 +309,15 @@ const layerPeersAndHandoff = Layer.mergeAll(
   ThreadIssueService.layer,
 ).pipe(Layer.provideMerge(layerPeerForwarding));
 
+// bots: the handlers of the bot tools need them.
+const layerBots = Layer.mergeAll(BotService.layer, BotMemory.layer).pipe(
+  Layer.provide(Layer.mergeAll(BotContributions.layerNoRooms, BotContributions.layerNoInbox)),
+  Layer.provide(BotStore.layer),
+);
+
 const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+  Layer.provide(layerBots), // bots:
   Layer.provide(PullRequestSyncReactor.layer),
   Layer.provide(layerPeersAndHandoff),
 );
@@ -367,11 +379,13 @@ it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
           JSON.stringify(
             mcp.tools
               // No agent in a thread is offered these, so they cost no agent any context.
+              // bots: `botThreadsOnly` tools reach only bots, which get less guidance in return.
               .filter(({ annotations }) => {
                 const enabledWhen = Context.getOrUndefined(annotations, McpSchema.EnabledWhen);
                 return (
                   enabledWhen !== McpInvocationContext.hiddenFromThreads &&
-                  enabledWhen !== McpInvocationContext.linkedCallersOnly
+                  enabledWhen !== McpInvocationContext.linkedCallersOnly &&
+                  enabledWhen !== McpInvocationContext.botThreadsOnly
                 );
               })
               .map(({ tool }) => ({

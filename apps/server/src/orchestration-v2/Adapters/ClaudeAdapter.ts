@@ -2714,6 +2714,8 @@ export function makeClaudeQueryOptions(input: {
   readonly cwd: string | null;
   /** The thread's other folders: listed in the system prompt and granted as directories. */
   readonly workspace?: ProviderAdapter.ProviderAdapterRuntimePolicy["workspace"];
+  /** bots: replaces T3 Code's coding guidance in a bot's thread. */
+  readonly bot?: ProviderAdapter.ProviderAdapterRuntimePolicy["bot"];
   readonly attachmentsDir?: string;
   readonly settings?: ClaudeSettings;
   readonly promptSuggestions?: boolean;
@@ -2893,23 +2895,30 @@ export function makeClaudeQueryOptions(input: {
     systemPrompt: {
       type: "preset" as const,
       preset: "claude_code" as const,
+      // bots: Claude records the first prompt of a conversation and answers every resume with it,
+      // which would hide a new brief or memory until the next compaction.
+      ...(input.bot === undefined ? {} : { snapshot: false }),
       append: [
         buildRuntimeInstructions({
           harness: "Claude Code",
           agentFeedback,
           runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
+          ...(input.bot === undefined ? {} : { pullRequestLinking: false }), // bots:
         }) +
           (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
             ? ""
-            : t3CodeOrchestrationInstructions({
-                widgetRouting: input.homeWidgetsAvailable === true,
-              }) +
+            : (input.bot === undefined // bots:
+                ? t3CodeOrchestrationInstructions({
+                    widgetRouting: input.homeWidgetsAvailable === true,
+                  })
+                : "") +
               CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS +
               CLAUDE_SEND_TO_USER_INSTRUCTIONS +
               (browserInstructions ? `\n${CLAUDE_BROWSER_INSTRUCTIONS}\n` : "") +
               (deviceInstructions
                 ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
                 : "")),
+        ...(input.bot === undefined ? [] : [input.bot.instructions]), // bots:
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
     },
@@ -3018,6 +3027,9 @@ export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
   "mcp__t3-code__html_render",
   "mcp__t3-code__send_to_user",
   "mcp__t3-code__t3_submit_output",
+  // bots:
+  "mcp__t3-code__bot_memories",
+  "mcp__t3-code__bot_team",
 ];
 
 // The name this adapter registers T3's MCP server under, and so the one Claude gives for it.
@@ -4270,9 +4282,12 @@ export function claudeEffectiveQueryPolicyKey(
   },
   // Folders are fixed when a query starts, so a changed list needs a new one.
   workspace?: ProviderAdapter.ProviderAdapterRuntimePolicy["workspace"],
+  // bots: like the folders, a bot's instructions are fixed in the system prompt a query starts with.
+  bot?: ProviderAdapter.ProviderAdapterRuntimePolicy["bot"],
 ): string {
   return JSON.stringify({
     workspace,
+    bot,
     environment: mcpOverrides.environmentKey ?? "[]",
     runtimePolicy: claudeRuntimeQueryPolicyKey({
       ...queryPolicy,
@@ -15282,6 +15297,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             queryPolicy,
             { ...mcpOverrides, environmentKey },
             turnInput.runtimePolicy.workspace,
+            turnInput.runtimePolicy.bot, // bots:
           );
           const queryPolicyKeyWithoutWorkspace = claudeEffectiveQueryPolicyKey(queryPolicy, {
             ...mcpOverrides,
@@ -15526,6 +15542,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(turnInput.runtimePolicy.workspace === undefined
               ? {}
               : { workspace: turnInput.runtimePolicy.workspace }),
+            // bots:
+            ...(turnInput.runtimePolicy.bot === undefined
+              ? {}
+              : { bot: turnInput.runtimePolicy.bot }),
             attachmentsDir,
             settings: adapterOptions.settings,
             // Delegated threads have no one typing, so they never ask for suggestions.

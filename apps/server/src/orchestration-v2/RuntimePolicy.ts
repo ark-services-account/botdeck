@@ -14,6 +14,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import * as BotIdentity from "../bots/BotIdentity.ts"; // bots:
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
@@ -147,6 +148,8 @@ export const layerFromProjectStore: Layer.Layer<
     const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
     // The same ceiling the orchestrator enforces, fixed for the server's life.
     const serverSettings = yield* ServerSettings.ServerSettingsService;
+    // bots: absent where nothing serves bots, such as tests of ordinary threads.
+    const botIdentity = yield* Effect.serviceOption(BotIdentity.BotIdentity);
     const { managedPolicy } = serverSettings;
     const maxRuntimeMode = managedPolicy?.limits?.maxRuntimeMode;
     return RuntimePolicyV2.of({
@@ -213,8 +216,22 @@ export const layerFromProjectStore: Layer.Layer<
           Effect.orElseSucceed(() => false),
         );
         const environment = instanceSetsToken ? {} : yield* agentEnvironment.forCheckout(cwd);
+        // bots: a bot must not answer without knowing who it is, so a failure here fails the turn.
+        const botInstructions = Option.isNone(botIdentity)
+          ? null
+          : yield* botIdentity.value.instructionsForThread(input.thread.id).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new RuntimePolicyResolveError({
+                    projectId: input.thread.projectId,
+                    providerInstanceId: input.modelSelection.instanceId,
+                    cause,
+                  }),
+              ),
+            );
         return ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           ...policy,
+          ...(botInstructions === null ? {} : { bot: { instructions: botInstructions } }),
           ...(workspace === undefined || workspace.folders.length === 0 ? {} : { workspace }),
           ...(Object.keys(environment).length === 0 ? {} : { environment }),
         });

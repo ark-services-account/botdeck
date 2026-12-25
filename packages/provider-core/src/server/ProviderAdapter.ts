@@ -84,6 +84,11 @@ export const ProviderAdapterRuntimePolicy = Schema.Struct({
    * login Settings chose for its repository. Secret until the adapter hands them to a process.
    */
   environment: Schema.optional(Schema.Record(Schema.String, Schema.Redacted(Schema.String))),
+  /**
+   * bots: set only for a bot's thread. Who the agent is there, in place of T3 Code's coding
+   * guidance. It can change between turns, and the next turn must carry the new text.
+   */
+  bot: Schema.optional(Schema.Struct({ instructions: Schema.String })),
 });
 export type ProviderAdapterRuntimePolicy = typeof ProviderAdapterRuntimePolicy.Type;
 

@@ -150,8 +150,10 @@ export const make = (
       return found.map(({ name, description }) => ({ name, description }));
     }),
     isListed: (providerSessionId, tool, mode = "deferred") =>
-      mode === "deferred-proxy"
+      // bots: few, offered to no other thread, and named in the bot's own instructions.
+      tool.startsWith("bot_") ||
+      (mode === "deferred-proxy"
         ? PROXY_DIRECT_TOOLS.has(tool)
-        : DIRECT_TOOLS.has(tool) || loaded.get(providerSessionId)?.has(tool) === true,
+        : DIRECT_TOOLS.has(tool) || loaded.get(providerSessionId)?.has(tool) === true),
   });
 };

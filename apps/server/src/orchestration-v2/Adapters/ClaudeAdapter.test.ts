@@ -88,6 +88,7 @@ import { OrchestratorToolkit } from "../../mcp/toolkits/orchestrator/tools.ts";
 import { PreviewControlsToolkit } from "../../mcp/toolkits/previewControls/tools.ts";
 import { ProjectToolkit } from "../../mcp/toolkits/project/tools.ts";
 import { ThemeToolkit } from "../../mcp/toolkits/theme/tools.ts";
+import { BotToolkit } from "../../mcp/toolkits/bots/tools.ts"; // bots:
 import { HomeWidgetToolkit } from "../../mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../mcp/toolkits/thread/tools.ts";
 import { WorktreeToolkit } from "../../mcp/toolkits/worktree/tools.ts";
@@ -776,6 +777,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(EnvironmentToolkit.tools),
       ...Object.values(ThemeToolkit.tools),
       ...Object.values(HomeWidgetToolkit.tools),
+      ...Object.values(BotToolkit.tools), // bots:
       ...Object.values(PreviewControlsToolkit.tools),
       ...Object.values(HtmlToolkit.tools),
       ...Object.values(MessageToolkit.tools),
@@ -4264,6 +4266,52 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
         assert.strictEqual(h.claude.latestOptions(), originalOpts);
         assert.lengthOf(h.claude.offers(), 2);
       }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
+  // bots: a brief or memory saved between turns
+  it.effect("gives a bot's next turn its new instructions and resumes the same conversation", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      const append = () => {
+        const systemPrompt = h.claude.latestOptions()?.systemPrompt;
+        return typeof systemPrompt === "object" && "append" in systemPrompt
+          ? (systemPrompt.append ?? "")
+          : "";
+      };
+      const asBot = (instructions: string) => ({ runtimePolicy: { bot: { instructions } } });
+
+      yield* h.startTurn("Hello", asBot("You are Mia."));
+      yield* h.finishTurn();
+      const first = h.claude.latestOptions();
+      assert.include(append(), "You are Mia.");
+      // Without this Claude keeps answering with the instructions the conversation began with.
+      assert.deepInclude(first?.systemPrompt, { snapshot: false });
+      assert.notInclude(append(), "<pull_request_linking>");
+      assert.notInclude(append(), "## T3 Code orchestration");
+
+      yield* h.startTurn("Again", asBot("You are Mia."));
+      yield* h.finishTurn();
+      assert.strictEqual(h.claude.latestOptions(), first);
+
+      yield* h.startTurn("And now?", asBot("You are Mia. You like tea."));
+      yield* h.finishTurn();
+      assert.include(append(), "You like tea.");
+      assert.equal(h.claude.latestOptions()?.resume, first?.sessionId);
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("keeps a bot's background work when its instructions change", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      yield* h.startTurn("Request 1", { runtimePolicy: { bot: { instructions: "Old." } } });
+      const first = h.claude.latestOptions();
+      yield* h.claude.emitAndWait(wakeTaskStarted);
+      yield* h.finishTurn();
+      yield* h.startTurn("Request 2", { runtimePolicy: { bot: { instructions: "New." } } });
+      yield* h.finishTurn();
+      assert.strictEqual(h.claude.latestOptions(), first);
+      assert.isTrue(yield* h.hasPendingBackgroundWork);
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   // regression: #34549 #45785 model changes sent with a steer or during a turn before a wake

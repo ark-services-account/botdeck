@@ -97,7 +97,8 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user"
   | "feedback"
-  | "tool-search";
+  | "tool-search"
+  | "bot"; // bots:
 
 export interface T3McpToolDefinition {
   readonly displayName: string;
@@ -458,6 +459,12 @@ const T3_MCP_TOOL_DEFINITIONS = {
     ["Delete", "Deleting", "Deleted", "a Home Screen widget"],
     "widget-delete",
   ),
+  // bots: tools only a bot's thread is offered.
+  bot_memories: tool(["Read", "Reading", "Read", "its memory"], "bot"),
+  bot_remember: tool(["Remember", "Remembering", "Remembered", "something"], "bot"),
+  bot_forget: tool(["Forget", "Forgetting", "Forgot", "something"], "bot"),
+  bot_team: tool(["Look up", "Looking up", "Looked up", "its team"], "bot"),
+  bot_update_self: tool(["Change", "Changing", "Changed", "its own brief"], "bot"),
   t3_mcp_servers_read: tool(["List", "Listing", "Listed", "MCP servers"], "mcp-server-list"),
   t3_mcp_server_update: tool(
     ["Set up", "Setting up", "Set up", "an MCP server"],

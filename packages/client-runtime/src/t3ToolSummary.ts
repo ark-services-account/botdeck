@@ -1643,6 +1643,20 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    // bots:
+    case "bot": {
+      const count = selected.length;
+      label = resolve(
+        msg`${plural(
+          { count },
+          {
+            one: part`Used ${{ count }} tool`,
+            other: part`Used ${{ count }} tools`,
+          },
+        )}`,
+      );
+      break;
+    }
     case "widget-delete": {
       const count = selected.length;
       label = done

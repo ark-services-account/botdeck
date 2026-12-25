@@ -88,6 +88,9 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
+import * as BotStore from "../bots/BotStore.ts"; // bots:
+import * as BotHandlers from "./toolkits/bots/handlers.ts"; // bots:
+import { BotToolkit } from "./toolkits/bots/tools.ts"; // bots:
 import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
 import * as HomeWidgetHandlers from "./toolkits/homeWidgets/handlers.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
@@ -327,6 +330,19 @@ const FORGE_LOOKUP_WAIT_NANOS = Duration.toNanosUnsafe(FORGE_LOOKUP_WAIT);
 const makeMcpAuthMiddleware = Effect.gen(function* () {
   const registry = yield* McpSessionRegistry.McpSessionRegistry;
   const clients = yield* Effect.serviceOption(McpClientAuthenticator);
+  // bots: absent where nothing serves bots.
+  const bots = yield* Effect.serviceOption(BotStore.BotStore);
+  const isBotThread = (threadId: ThreadId) =>
+    Option.isNone(bots)
+      ? Effect.succeed(false)
+      : bots.value.findByThread(threadId).pipe(
+          Effect.map((bot) => bot !== null),
+          Effect.catch((cause) =>
+            Effect.logWarning("Could not tell whether a thread is a bot's.", cause).pipe(
+              Effect.as(false),
+            ),
+          ),
+        );
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const runtimeModeCeiling = serverSettings.managedPolicy?.limits?.maxRuntimeMode;
   const linksDisabled = managedCapabilityDenial(serverSettings.managedPolicy, "linkedEnvironments");
@@ -476,6 +492,8 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     const origin = Option.getOrUndefined(Option.map(requestUrl(request), (url) => url.origin));
     const forge =
       limited.thread === undefined ? undefined : yield* lookupForge(limited.thread.threadId);
+    // bots: read per request, as a thread becomes a bot's after it is made.
+    const bot = limited.thread !== undefined && (yield* isBotThread(limited.thread.threadId));
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
     return {
       ...limited,
@@ -489,6 +507,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       threadGroups,
       origin,
       ...(forge === undefined ? {} : { forge }),
+      ...(bot ? { bot } : {}), // bots:
       ...(toolExposure === undefined ? {} : { toolExposure }),
     };
   });
@@ -1662,6 +1681,9 @@ const layerHomeWidgetToolkit = Layer.unwrap(
   ),
 );
 
+// bots: its tools are listed only to bots' threads.
+const layerBotToolkit = servedToolkitRegistration(BotToolkit, BotHandlers.layer);
+
 export const layerProjectRegistration = servedToolkitRegistration(
   ProjectToolkit,
   ProjectHandlers.layer,
@@ -1749,6 +1771,7 @@ export const layerTools = Layer.mergeAll(
   layerEnvironmentToolkit,
   layerThemeToolkit,
   layerHomeWidgetToolkit,
+  layerBotToolkit, // bots:
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,

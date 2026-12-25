@@ -20,6 +20,7 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
+import * as BotIdentity from "../bots/BotIdentity.ts"; // bots:
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
@@ -363,5 +364,29 @@ it.layer(
       assert.equal(allowed.runtimeMode, "auto-accept-edits");
       assert.equal(allowed.maxRuntimeMode, "auto-accept-edits");
     }),
+  );
+});
+
+// bots: read again for every turn, so a memory saved in one reaches the next
+it.effect("carries a bot's current instructions, and none for an ordinary thread", () => {
+  let instructions: string | null = null;
+  return Effect.gen(function* () {
+    const policy = yield* RuntimePolicy.RuntimePolicyV2;
+    const thread = makeThread({ now: yield* DateTime.now, worktreePath: null });
+    assert.notProperty(yield* policy.resolve({ thread, modelSelection }), "bot");
+    instructions = "You are Mia.";
+    assert.deepEqual((yield* policy.resolve({ thread, modelSelection })).bot, { instructions });
+    instructions = "You are Mia. You like tea.";
+    assert.deepEqual((yield* policy.resolve({ thread, modelSelection })).bot, { instructions });
+  }).pipe(
+    Effect.provide(
+      layerTest.pipe(
+        Layer.provide(
+          Layer.succeed(BotIdentity.BotIdentity, {
+            instructionsForThread: () => Effect.succeed(instructions),
+          }),
+        ),
+      ),
+    ),
   );
 });

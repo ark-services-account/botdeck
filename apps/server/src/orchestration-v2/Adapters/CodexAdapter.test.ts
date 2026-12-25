@@ -296,6 +296,44 @@ describe("CodexAdapter runtime policy", () => {
     }),
   );
 
+  // bots: Codex truncates longer entries without a word
+  it.effect("sends a bot its whole instructions in entries Codex does not truncate", () =>
+    Effect.gen(function* () {
+      const build = (instructions: string | undefined, hasT3Mcp: boolean) =>
+        CodexAdapter.buildCodexTurnStartParams({
+          nativeThreadId: "native-bot",
+          codexInput: [{ type: "text", text: "test" }],
+          runtimePolicy: {
+            runtimeMode: "auto",
+            interactionMode: "default",
+            cwd: "/computer",
+            ...(instructions === undefined ? {} : { bot: { instructions } }),
+          },
+          modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
+          hasT3Mcp,
+        });
+      const instructions = `You are Mia.\n${"é".repeat(5_000)}\n${"A line of the brief. 🦊\n".repeat(400)}You like tea.`;
+      const { additionalContext = {} } = yield* build(instructions, true);
+      const keys = Object.keys(additionalContext).filter((key) => key.startsWith("t3_code_bot_"));
+      const parts = keys.map((key) => additionalContext[key]!.value);
+      assert.isAbove(parts.length, 1);
+      for (const part of parts) assert.isAtMost(Buffer.byteLength(part, "utf8"), 4_000);
+      assert.equal(parts.map((part) => part.slice(part.indexOf("\n") + 1)).join(""), instructions);
+      assert.deepEqual(keys, keys.toSorted());
+
+      const text = JSON.stringify(additionalContext);
+      assert.notInclude(text, "T3 Code orchestration");
+      assert.notInclude(text, "<pull_request_linking>");
+      assert.include(text, "<runtime_info>");
+
+      const withoutTools = yield* build("You are Mia.", false);
+      assert.include(JSON.stringify(withoutTools.additionalContext), "You are Mia.");
+      const changed = yield* build("You are Mia. You like tea.", false);
+      assert.include(JSON.stringify(changed.additionalContext), "You like tea.");
+      assert.isUndefined((yield* build(undefined, false)).additionalContext);
+    }),
+  );
+
   it.effect("sends MCP app model context as untrusted Codex context", () =>
     Effect.gen(function* () {
       const policy = { runtimeMode: "full-access", interactionMode: "default", cwd: null } as const;

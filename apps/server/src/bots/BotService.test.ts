@@ -1,0 +1,289 @@
+import { assert, it } from "@effect/vitest";
+import {
+  type Bot,
+  BotId,
+  CommandId,
+  type ScheduledTaskUpsertInput,
+  type ThreadId,
+} from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
+
+import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
+import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import * as ProjectService from "../project/ProjectService.ts";
+import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
+import * as BotIdentity from "./BotIdentity.ts";
+import * as BotMemory from "./BotMemory.ts";
+import * as BotService from "./BotService.ts";
+import { layerBotsTest, makeBotsTestLayer, modelSelection } from "./BotService.testkit.ts";
+import * as BotStore from "./BotStore.ts";
+
+const routineFor = (bot: Bot, title: string, enabled = true): ScheduledTaskUpsertInput => ({
+  title,
+  prompt: "Check the post.",
+  enabled,
+  schedule: { type: "interval", everyMs: 24 * 60 * 60_000 },
+  threadId: bot.threadId,
+  threadMode: "continue",
+  workspaceStrategy: { type: "root" },
+  projectId: bot.projectId,
+  modelSelection,
+  runtimeMode: "auto",
+  interactionMode: "default",
+});
+
+const enabledByTitle = Effect.gen(function* () {
+  const routines = yield* ScheduledTaskService.ScheduledTaskService;
+  const { tasks } = yield* routines.list();
+  return Object.fromEntries(tasks.map((task) => [task.title, task.enabled]));
+});
+
+const homeOf = Effect.fnUntraced(function* (threadId: ThreadId) {
+  const threads = yield* ThreadManagementService.ThreadManagementService;
+  return yield* threads.getThreadShell(threadId);
+});
+
+/** Waits for the bot to be in a different thread, as the server moves it in the background. */
+const movedFrom = Effect.fnUntraced(function* (bot: Bot) {
+  const bots = yield* BotService.BotService;
+  const moved = yield* bots.subscribe().pipe(
+    Stream.map((snapshot) => snapshot.bots.find((other) => other.id === bot.id)!),
+    Stream.filter((next) => next.threadId !== bot.threadId),
+    Stream.runHead,
+  );
+  return Option.getOrThrow(moved);
+});
+
+it.effect("creates a bot with its computer, folder and home thread", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const projects = yield* ProjectService.ProjectService;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const folders = yield* BotIdentity.computerFolders;
+
+    const mia = yield* bots.create({ name: "Mia", brief: "Watch the inbox.", modelSelection });
+    const leo = yield* bots.create({ name: "Léo B", modelSelection, runtimeMode: "full-access" });
+
+    assert.equal(mia.runtimeMode, "auto");
+    const home = yield* homeOf(mia.threadId);
+    assert.equal(home?.title, "Mia");
+    assert.equal(home?.runtimeMode, "auto");
+    assert.deepEqual(home?.modelSelection, modelSelection);
+    assert.equal((yield* homeOf(leo.threadId))?.runtimeMode, "full-access");
+
+    assert.equal(leo.projectId, mia.projectId);
+    const computer = Option.getOrThrow(yield* projects.getById(mia.projectId));
+    assert.equal(computer.workspaceRoot, folders.root);
+    assert.isTrue(yield* fileSystem.exists(folders.shared));
+    assert.sameMembers(yield* fileSystem.readDirectory(folders.bots), ["mia", "leo-b"]);
+
+    const snapshot = yield* bots.snapshot();
+    assert.deepEqual(
+      snapshot.bots.map((bot) => bot.id),
+      [mia.id, leo.id],
+    );
+    assert.equal(snapshot.computerProjectId, mia.projectId);
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect("answers a repeated create with the same bot, and refuses a name in use", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const input = { name: "Mia", brief: "Watch the inbox.", modelSelection };
+    const [first, again] = yield* Effect.all([bots.create(input), bots.create(input)], {
+      concurrency: 2,
+    });
+    assert.equal(first.id, again.id);
+
+    const clash = yield* Effect.flip(bots.create({ ...input, name: "MIA", brief: "Another." }));
+    assert.equal(clash.code, "name_taken");
+    assert.lengthOf(yield* bots.list(), 1);
+    assert.equal((yield* bots.findByName("mIA"))?.id, first.id);
+
+    const leo = yield* bots.create({ name: "Leo", modelSelection });
+    const rename = yield* Effect.flip(bots.update({ id: leo.id, name: "mia" }));
+    assert.equal(rename.code, "name_taken");
+    // Only the case of its own name changes, which is no clash.
+    assert.equal((yield* bots.update({ id: first.id, name: "MIA" })).name, "MIA");
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect("leaves nothing half made when the home thread cannot be created", () =>
+  Effect.gen(function* () {
+    const failing = yield* Ref.make(true);
+    yield* Effect.gen(function* () {
+      const bots = yield* BotService.BotService;
+      const store = yield* BotStore.BotStore;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folders = yield* BotIdentity.computerFolders;
+
+      const error = yield* Effect.flip(bots.create({ name: "Mia", modelSelection }));
+      assert.equal(error.code, "internal");
+      assert.deepEqual(yield* bots.list(), []);
+      assert.deepEqual(yield* store.reserved(), []);
+      assert.deepEqual(yield* fileSystem.readDirectory(folders.bots), []);
+
+      yield* Ref.set(failing, false);
+      const mia = yield* bots.create({ name: "Mia", modelSelection });
+      assert.equal((yield* homeOf(mia.threadId))?.title, "Mia");
+    }).pipe(
+      Effect.provide(
+        makeBotsTestLayer({
+          decorateThreadManagement: (real) => ({
+            ...real,
+            dispatch: (command) =>
+              Effect.flatMap(Ref.get(failing), (fail) =>
+                fail && command.type === "thread.auto-settle.set"
+                  ? Effect.fail(
+                      new Orchestrator.OrchestratorDispatchError({
+                        commandId: command.commandId,
+                        commandType: command.type,
+                        cause: "disk full",
+                      }),
+                    )
+                  : real.dispatch(command),
+              ),
+          }),
+        }),
+      ),
+    );
+  }),
+);
+
+it.effect("applies a rename, model and permission change to the home thread", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const mia = yield* bots.create({ name: "Mia", modelSelection });
+    const nextModel = { ...modelSelection, model: "gpt-5.5-mini" };
+    const updated = yield* bots.update({
+      id: mia.id,
+      name: "Mia Jones",
+      modelSelection: nextModel,
+      runtimeMode: "approval-required",
+    });
+    assert.equal(updated.threadId, mia.threadId);
+    const home = yield* homeOf(mia.threadId);
+    assert.equal(home?.title, "Mia Jones");
+    assert.deepEqual(home?.modelSelection, nextModel);
+    assert.equal(home?.runtimeMode, "approval-required");
+
+    const missing = yield* Effect.flip(bots.update({ id: BotId.make("bot:none"), title: "x" }));
+    assert.equal(missing.code, "not_found");
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect("pauses a bot's routines and resumes only those it paused", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const routines = yield* ScheduledTaskService.ScheduledTaskService;
+    const mia = yield* bots.create({ name: "Mia", modelSelection });
+    const leo = yield* bots.create({ name: "Leo", modelSelection });
+    yield* routines.upsert(routineFor(mia, "on"));
+    yield* routines.upsert(routineFor(mia, "off", false));
+    yield* routines.upsert(routineFor(leo, "leo"));
+
+    assert.isTrue((yield* bots.update({ id: mia.id, paused: true })).paused);
+    assert.deepEqual(yield* enabledByTitle, { on: false, off: false, leo: true });
+    assert.isFalse((yield* bots.update({ id: mia.id, paused: false })).paused);
+    assert.deepEqual(yield* enabledByTitle, { on: true, off: false, leo: true });
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect("deletes a bot with its routines, archives its chat and keeps its folder", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const routines = yield* ScheduledTaskService.ScheduledTaskService;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const folders = yield* BotIdentity.computerFolders;
+    const mia = yield* bots.create({ name: "Mia", modelSelection });
+    const leo = yield* bots.create({ name: "Leo", modelSelection });
+    yield* routines.upsert(routineFor(mia, "mia"));
+    yield* routines.upsert(routineFor(leo, "leo"));
+
+    yield* bots.delete({ id: mia.id });
+    assert.deepEqual(yield* enabledByTitle, { leo: true });
+    const home = yield* homeOf(mia.threadId);
+    assert.isNotNull(home?.archivedAt ?? null);
+    assert.isTrue(yield* fileSystem.exists(folders.forBot("mia")));
+    assert.deepEqual(
+      (yield* bots.list()).map((bot) => bot.name),
+      ["Leo"],
+    );
+    assert.equal((yield* Effect.flip(bots.delete({ id: mia.id }))).code, "not_found");
+
+    // The name is free again, and the new bot does not inherit the old one's files.
+    yield* bots.create({ name: "Mia", modelSelection });
+    assert.sameMembers(yield* fileSystem.readDirectory(folders.bots), ["mia", "leo", "mia-2"]);
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect.each(["thread.archive", "thread.delete"] as const)(
+  "gives a bot a new chat, with its routines, after %s from the app",
+  (type) =>
+    Effect.gen(function* () {
+      const bots = yield* BotService.BotService;
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      const routines = yield* ScheduledTaskService.ScheduledTaskService;
+      const mia = yield* bots.create({ name: "Mia", modelSelection });
+      const { task } = yield* routines.upsert(routineFor(mia, "mia"));
+
+      yield* threads.dispatch({
+        type,
+        commandId: CommandId.make(`test:${type}`),
+        threadId: mia.threadId,
+      });
+      const next = yield* movedFrom(mia);
+      assert.equal((yield* homeOf(next.threadId))?.title, "Mia");
+      assert.equal((yield* routines.find(task.id))?.threadId, next.threadId);
+      assert.equal((yield* bots.withHome(mia.id)).threadId, next.threadId);
+      assert.equal((yield* bots.findByThread(next.threadId))?.id, mia.id);
+    }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect("tells a bot's thread who it is, and follows its memories and brief", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const memory = yield* BotMemory.BotMemory;
+    const identity = yield* BotIdentity.BotIdentity;
+    const mia = yield* bots.create({ name: "Mia", brief: "Watch the inbox.", modelSelection });
+    const leo = yield* bots.create({ name: "Leo", title: "Researcher", modelSelection });
+    const told = Effect.map(identity.instructionsForThread(mia.threadId), (text) => text ?? "");
+
+    const before = yield* told;
+    assert.include(before, "You are Mia");
+    assert.include(before, "Watch the inbox.");
+    assert.include(before, "- Leo: Researcher");
+    assert.equal(yield* told, before);
+
+    const own = yield* memory.save({ botId: mia.id, text: "Invoices go to Ann." });
+    yield* memory.save({ botId: null, text: "Prefers short replies." });
+    yield* memory.save({ botId: leo.id, text: "Only Leo knows this." });
+    const after = yield* told;
+    assert.include(after, "- Invoices go to Ann.\n- Prefers short replies.");
+    assert.notInclude(after, "Only Leo knows this.");
+    assert.equal((yield* memory.save({ botId: mia.id, text: "Invoices go to Ann." })).id, own.id);
+
+    // One bot cannot reach into another's memory.
+    assert.equal((yield* Effect.flip(memory.delete({ id: own.id }, leo.id))).code, "not_found");
+    yield* memory.delete({ id: own.id }, mia.id);
+    yield* bots.update({ id: mia.id, brief: "Watch the calendar." });
+    const last = yield* told;
+    assert.notInclude(last, "Invoices go to Ann.");
+    assert.include(last, "Watch the calendar.");
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect("has nothing to tell an ordinary thread", () =>
+  Effect.gen(function* () {
+    const identity = yield* BotIdentity.BotIdentity;
+    const bots = yield* BotService.BotService;
+    const mia = yield* bots.create({ name: "Mia", modelSelection });
+    yield* bots.delete({ id: mia.id });
+    // Its thread is an ordinary one from here on.
+    assert.isNull(yield* identity.instructionsForThread(mia.threadId));
+  }).pipe(Effect.provide(layerBotsTest)),
+);
