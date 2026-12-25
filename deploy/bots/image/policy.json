@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "organization": "the container image",
+  "limits": {
+    "telemetry": false,
+    "updates": { "mode": "off" }
+  }
+}

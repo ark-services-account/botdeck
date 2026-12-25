@@ -1,0 +1,57 @@
+# BotDeck: one container that holds the server and everything the bots can touch.
+# Settings come from .env beside this file, which scripts/install.sh writes.
+name: botdeck
+
+services:
+  botdeck:
+    image: ${BOTDECK_IMAGE:?run scripts/install.sh first}
+    container_name: botdeck
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # Loopback only. Put your own HTTPS in front, for example `tailscale serve`.
+    ports:
+      - "127.0.0.1:${BOTDECK_PORT:-3210}:3210"
+    volumes:
+      - home:/home/bot
+    networks:
+      - bots
+    # Public resolvers: the firewall blocks the private one your router hands out.
+    dns:
+      - ${BOTDECK_DNS_1:-1.1.1.1}
+      - ${BOTDECK_DNS_2:-9.9.9.9}
+    mem_limit: ${BOTDECK_MEMORY:-4g}
+    memswap_limit: ${BOTDECK_MEMORY:-4g}
+    cpus: ${BOTDECK_CPUS:-3}
+    cpu_shares: 512
+    pids_limit: 1024
+    shm_size: 256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+      # Docker's default profile plus the three calls Chrome's own sandbox needs.
+      - seccomp:./seccomp.json
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  home:
+    name: botdeck-home
+
+networks:
+  bots:
+    name: botdeck
+    enable_ipv6: false
+    driver: bridge
+    driver_opts:
+      # The firewall rules match on this name. Do not change one without the other.
+      com.docker.network.bridge.name: br-botdeck
+    ipam:
+      config:
+        - subnet: ${BOTDECK_SUBNET:-172.31.250.0/28}

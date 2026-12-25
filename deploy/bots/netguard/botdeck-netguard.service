@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the BotDeck container off private networks and this host
+# Before Docker, so the rules are there when Docker brings the container back at boot.
+Before=docker.service
+After=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/botdeck/botdeck-netguard.sh apply
+
+[Install]
+WantedBy=multi-user.target
