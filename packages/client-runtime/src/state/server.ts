@@ -1730,6 +1730,18 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
+    botsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:bots:live",
+      tag: WS_METHODS.botsSubscribe,
+    }),
+    botMemoriesLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:bots:memories",
+      tag: WS_METHODS.botsMemorySubscribe,
+    }),
+    botRoomMessagesLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:bots:room-messages",
+      tag: WS_METHODS.botsRoomMessagesSubscribe,
+    }),
     homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
@@ -2087,6 +2099,72 @@ export function createServerEnvironmentAtoms<R, E>(
     setScheduledTaskEnabled: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:set-enabled",
       tag: WS_METHODS.scheduledTasksSetEnabled,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    createBot: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:create",
+      tag: WS_METHODS.botsCreate,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    updateBot: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:update",
+      tag: WS_METHODS.botsUpdate,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteBot: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:delete",
+      tag: WS_METHODS.botsDelete,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    saveBotMemory: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:memory-save",
+      tag: WS_METHODS.botsMemorySave,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteBotMemory: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:memory-delete",
+      tag: WS_METHODS.botsMemoryDelete,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    saveBotRule: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:rule-save",
+      tag: WS_METHODS.botsRuleSave,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteBotRule: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:rule-delete",
+      tag: WS_METHODS.botsRuleDelete,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    saveBotRoom: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:room-save",
+      tag: WS_METHODS.botsRoomSave,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteBotRoom: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:room-delete",
+      tag: WS_METHODS.botsRoomDelete,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    postToBotRoom: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:room-post",
+      tag: WS_METHODS.botsRoomPost,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    stopBotRoom: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:room-stop",
+      tag: WS_METHODS.botsRoomStop,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

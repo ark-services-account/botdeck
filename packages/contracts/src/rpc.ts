@@ -502,6 +502,31 @@ import {
   HomeWidgetListResult,
 } from "./homeWidget.ts";
 import {
+  Bot,
+  BotCreateInput,
+  BotIdInput,
+  BotMemory,
+  BotMemoryDeleteInput,
+  BotMemoryListInput,
+  BotMemoryListResult,
+  BotMemorySaveInput,
+  BotRoom,
+  BotRoomIdInput,
+  BotRoomMessage,
+  BotRoomMessagesInput,
+  BotRoomMessagesResult,
+  BotRoomPostInput,
+  BotRoomSaveInput,
+  BotRule,
+  BotRuleDeleteInput,
+  BotRuleSaveInput,
+  BotUpdateInput,
+  BotsAck,
+  BotsError,
+  BotsSnapshot,
+  BotsSubscribeInput,
+} from "./bots.ts";
+import {
   SecretRequestAnswerInput,
   SecretRequestError,
   SecretStorePastedInput,
@@ -715,6 +740,20 @@ export const WS_METHODS = {
   workflowsDeleteDefinition: "workflows.deleteDefinition",
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
+  botsSubscribe: "bots.subscribe",
+  botsCreate: "bots.create",
+  botsUpdate: "bots.update",
+  botsDelete: "bots.delete",
+  botsMemorySubscribe: "bots.memory.subscribe",
+  botsMemorySave: "bots.memory.save",
+  botsMemoryDelete: "bots.memory.delete",
+  botsRuleSave: "bots.rule.save",
+  botsRuleDelete: "bots.rule.delete",
+  botsRoomSave: "bots.room.save",
+  botsRoomDelete: "bots.room.delete",
+  botsRoomMessagesSubscribe: "bots.room.messages",
+  botsRoomPost: "bots.room.post",
+  botsRoomStop: "bots.room.stop",
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
@@ -2692,6 +2731,93 @@ const WsScheduledTasksRotateWebhookTokenRpc = Rpc.make(
   },
 );
 
+const WsBotsSubscribeRpc = Rpc.make(WS_METHODS.botsSubscribe, {
+  payload: BotsSubscribeInput,
+  success: BotsSnapshot,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsBotsCreateRpc = Rpc.make(WS_METHODS.botsCreate, {
+  payload: BotCreateInput,
+  success: Bot,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsUpdateRpc = Rpc.make(WS_METHODS.botsUpdate, {
+  payload: BotUpdateInput,
+  success: Bot,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsDeleteRpc = Rpc.make(WS_METHODS.botsDelete, {
+  payload: BotIdInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemorySubscribeRpc = Rpc.make(WS_METHODS.botsMemorySubscribe, {
+  payload: BotMemoryListInput,
+  success: BotMemoryListResult,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsBotsMemorySaveRpc = Rpc.make(WS_METHODS.botsMemorySave, {
+  payload: BotMemorySaveInput,
+  success: BotMemory,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryDeleteRpc = Rpc.make(WS_METHODS.botsMemoryDelete, {
+  payload: BotMemoryDeleteInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsRuleSaveRpc = Rpc.make(WS_METHODS.botsRuleSave, {
+  payload: BotRuleSaveInput,
+  success: BotRule,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsRuleDeleteRpc = Rpc.make(WS_METHODS.botsRuleDelete, {
+  payload: BotRuleDeleteInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsRoomSaveRpc = Rpc.make(WS_METHODS.botsRoomSave, {
+  payload: BotRoomSaveInput,
+  success: BotRoom,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsRoomDeleteRpc = Rpc.make(WS_METHODS.botsRoomDelete, {
+  payload: BotRoomIdInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsRoomMessagesSubscribeRpc = Rpc.make(WS_METHODS.botsRoomMessagesSubscribe, {
+  payload: BotRoomMessagesInput,
+  success: BotRoomMessagesResult,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsBotsRoomPostRpc = Rpc.make(WS_METHODS.botsRoomPost, {
+  payload: BotRoomPostInput,
+  success: BotRoomMessage,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsRoomStopRpc = Rpc.make(WS_METHODS.botsRoomStop, {
+  payload: BotRoomIdInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
 const WsHomeWidgetsSubscribeRpc = Rpc.make(WS_METHODS.homeWidgetsSubscribe, {
   payload: HomeWidgetListInput,
   success: HomeWidgetListResult,
@@ -2871,6 +2997,20 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkflowsSaveDefinitionRpc,
   WsWorkflowsDeleteDefinitionRpc,
   WsScheduledTasksSubscribeRpc,
+  WsBotsSubscribeRpc,
+  WsBotsCreateRpc,
+  WsBotsUpdateRpc,
+  WsBotsDeleteRpc,
+  WsBotsMemorySubscribeRpc,
+  WsBotsMemorySaveRpc,
+  WsBotsMemoryDeleteRpc,
+  WsBotsRuleSaveRpc,
+  WsBotsRuleDeleteRpc,
+  WsBotsRoomSaveRpc,
+  WsBotsRoomDeleteRpc,
+  WsBotsRoomMessagesSubscribeRpc,
+  WsBotsRoomPostRpc,
+  WsBotsRoomStopRpc,
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,

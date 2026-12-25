@@ -1,0 +1,260 @@
+import * as Schema from "effect/Schema";
+
+import {
+  ForwardCompatibleArray,
+  IsoDateTime,
+  ProjectId,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
+import { ModelSelection } from "./modelSelection.ts";
+import { RuntimeMode } from "./providerPolicy.ts";
+
+// Bots are durable, named teammates. Each owns one home thread, a role, a brief and a memory, and
+// every bot works on the same computer (one project, one browser profile). See docs/bots/DESIGN.md.
+
+export const BotId = TrimmedNonEmptyString.pipe(Schema.brand("BotId"));
+export type BotId = typeof BotId.Type;
+export const BotRoomId = TrimmedNonEmptyString.pipe(Schema.brand("BotRoomId"));
+export type BotRoomId = typeof BotRoomId.Type;
+export const BotMemoryId = TrimmedNonEmptyString.pipe(Schema.brand("BotMemoryId"));
+export type BotMemoryId = typeof BotMemoryId.Type;
+export const BotRuleId = TrimmedNonEmptyString.pipe(Schema.brand("BotRuleId"));
+export type BotRuleId = typeof BotRuleId.Type;
+export const BotRoomMessageId = TrimmedNonEmptyString.pipe(Schema.brand("BotRoomMessageId"));
+export type BotRoomMessageId = typeof BotRoomMessageId.Type;
+
+export const BOT_NAME_MAX = 40;
+export const BOT_BRIEF_MAX = 12_000;
+export const BOT_MEMORY_MAX = 2_000;
+export const BOT_FALLBACKS_MAX = 4;
+export const BOTS_MAX = 50;
+
+/** One word or phrase, unique per server ignoring case, so `@name` always means one bot. */
+export const BotName = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(BOT_NAME_MAX),
+  Schema.isPattern(/^[^@\n\r]+$/),
+);
+
+export const BotAvatar = Schema.Struct({
+  emoji: TrimmedNonEmptyString.check(Schema.isMaxLength(16)),
+  /** Index into the client's avatar palette. */
+  color: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 11 })),
+});
+export type BotAvatar = typeof BotAvatar.Type;
+
+const BotBrief = Schema.String.check(Schema.isMaxLength(BOT_BRIEF_MAX));
+const BotTitle = Schema.String.check(Schema.isMaxLength(120));
+const BotFallbacks = Schema.Array(ModelSelection).check(Schema.isMaxLength(BOT_FALLBACKS_MAX));
+
+export const BotFallbackState = Schema.Struct({
+  /** Position in `fallbacks` now in use; the bot's own model is used when this state is absent. */
+  index: Schema.Int,
+  reason: Schema.String,
+  since: IsoDateTime,
+  /** When the bot tries its own model again. */
+  retryAt: Schema.NullOr(IsoDateTime),
+});
+export type BotFallbackState = typeof BotFallbackState.Type;
+
+export const Bot = Schema.Struct({
+  id: BotId,
+  name: Schema.String,
+  title: Schema.String,
+  brief: Schema.String,
+  avatar: BotAvatar,
+  modelSelection: ModelSelection,
+  fallbacks: Schema.Array(ModelSelection),
+  fallbackState: Schema.NullOr(BotFallbackState),
+  runtimeMode: RuntimeMode,
+  paused: Schema.Boolean,
+  projectId: ProjectId,
+  threadId: ThreadId,
+  sortOrder: Schema.Int,
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type Bot = typeof Bot.Type;
+
+export const BotCreateInput = Schema.Struct({
+  name: BotName,
+  title: Schema.optionalKey(BotTitle),
+  brief: Schema.optionalKey(BotBrief),
+  avatar: Schema.optionalKey(BotAvatar),
+  modelSelection: ModelSelection,
+  fallbacks: Schema.optionalKey(BotFallbacks),
+  runtimeMode: Schema.optionalKey(RuntimeMode),
+});
+export type BotCreateInput = typeof BotCreateInput.Type;
+
+export const BotUpdateInput = Schema.Struct({
+  id: BotId,
+  name: Schema.optionalKey(BotName),
+  title: Schema.optionalKey(BotTitle),
+  brief: Schema.optionalKey(BotBrief),
+  avatar: Schema.optionalKey(BotAvatar),
+  modelSelection: Schema.optionalKey(ModelSelection),
+  fallbacks: Schema.optionalKey(BotFallbacks),
+  runtimeMode: Schema.optionalKey(RuntimeMode),
+  /** Pausing stops routines and messages from bots; the person can still write to the bot. */
+  paused: Schema.optionalKey(Schema.Boolean),
+  sortOrder: Schema.optionalKey(Schema.Int),
+});
+export type BotUpdateInput = typeof BotUpdateInput.Type;
+
+export const BotIdInput = Schema.Struct({ id: BotId });
+export type BotIdInput = typeof BotIdInput.Type;
+
+export const BotMemory = Schema.Struct({
+  id: BotMemoryId,
+  /** Null for a fact every bot shares about the person. */
+  botId: Schema.NullOr(BotId),
+  text: Schema.String,
+  source: Schema.Literals(["person", "bot"]),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type BotMemory = typeof BotMemory.Type;
+
+export const BotMemoryListInput = Schema.Struct({ botId: BotId });
+export type BotMemoryListInput = typeof BotMemoryListInput.Type;
+export const BotMemoryListResult = Schema.Struct({ memories: Schema.Array(BotMemory) });
+export type BotMemoryListResult = typeof BotMemoryListResult.Type;
+export const BotMemorySaveInput = Schema.Struct({
+  id: Schema.optionalKey(BotMemoryId),
+  botId: Schema.NullOr(BotId),
+  text: TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_MEMORY_MAX)),
+});
+export type BotMemorySaveInput = typeof BotMemorySaveInput.Type;
+export const BotMemoryDeleteInput = Schema.Struct({ id: BotMemoryId });
+export type BotMemoryDeleteInput = typeof BotMemoryDeleteInput.Type;
+
+export const BotRule = Schema.Struct({
+  id: BotRuleId,
+  /** Null applies to every bot. */
+  botId: Schema.NullOr(BotId),
+  effect: Schema.Literals(["ask", "allow"]),
+  /** Case-insensitive glob over the request's command, tool name or description. `ask` wins. */
+  pattern: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+  createdAt: IsoDateTime,
+});
+export type BotRule = typeof BotRule.Type;
+export const BotRuleSaveInput = Schema.Struct({
+  botId: Schema.NullOr(BotId),
+  effect: Schema.Literals(["ask", "allow"]),
+  pattern: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+});
+export type BotRuleSaveInput = typeof BotRuleSaveInput.Type;
+export const BotRuleDeleteInput = Schema.Struct({ id: BotRuleId });
+export type BotRuleDeleteInput = typeof BotRuleDeleteInput.Type;
+
+export const BotRoom = Schema.Struct({
+  id: BotRoomId,
+  name: Schema.String,
+  /** Answers messages that name nobody. Always one of `memberIds`. */
+  leadBotId: BotId,
+  memberIds: Schema.Array(BotId),
+  lastMessageAt: Schema.NullOr(IsoDateTime),
+  lastMessagePreview: Schema.String,
+  /** Members with work in progress for this room. */
+  workingBotIds: Schema.Array(BotId),
+  createdAt: IsoDateTime,
+});
+export type BotRoom = typeof BotRoom.Type;
+
+const BotRoomName = TrimmedNonEmptyString.check(Schema.isMaxLength(80));
+const BotRoomMembers = Schema.Array(BotId).check(Schema.isMinLength(1), Schema.isMaxLength(12));
+export const BotRoomSaveInput = Schema.Struct({
+  id: Schema.optionalKey(BotRoomId),
+  name: BotRoomName,
+  leadBotId: BotId,
+  memberIds: BotRoomMembers,
+});
+export type BotRoomSaveInput = typeof BotRoomSaveInput.Type;
+export const BotRoomIdInput = Schema.Struct({ id: BotRoomId });
+export type BotRoomIdInput = typeof BotRoomIdInput.Type;
+
+export const BotRoomMessage = Schema.Struct({
+  id: BotRoomMessageId,
+  roomId: BotRoomId,
+  /** `notice` is written by the server, for example when the hand-off limit stops a chain. */
+  author: Schema.Union([
+    Schema.Struct({ type: Schema.Literal("person") }),
+    Schema.Struct({ type: Schema.Literal("bot"), botId: BotId }),
+    Schema.Struct({ type: Schema.Literal("notice") }),
+  ]),
+  text: Schema.String,
+  /** The work behind a bot's message, so a client can open it. */
+  threadId: Schema.NullOr(ThreadId),
+  runId: Schema.NullOr(RunId),
+  createdAt: IsoDateTime,
+});
+export type BotRoomMessage = typeof BotRoomMessage.Type;
+
+export const BotRoomMessagesInput = Schema.Struct({ roomId: BotRoomId });
+export type BotRoomMessagesInput = typeof BotRoomMessagesInput.Type;
+/** The newest 200 messages, oldest first. */
+export const BotRoomMessagesResult = Schema.Struct({ messages: Schema.Array(BotRoomMessage) });
+export type BotRoomMessagesResult = typeof BotRoomMessagesResult.Type;
+export const BotRoomPostInput = Schema.Struct({
+  roomId: BotRoomId,
+  /** Makes a retry idempotent. */
+  clientMessageId: BotRoomMessageId,
+  text: TrimmedNonEmptyString.check(Schema.isMaxLength(50_000)),
+});
+export type BotRoomPostInput = typeof BotRoomPostInput.Type;
+
+/** Something waiting for the person, from any bot. Answer it in the thread it came from. */
+export const BotInboxItem = Schema.Struct({
+  requestId: RuntimeRequestId,
+  botId: BotId,
+  threadId: ThreadId,
+  kind: Schema.Literals(["approval", "question"]),
+  summary: Schema.String,
+  createdAt: IsoDateTime,
+});
+export type BotInboxItem = typeof BotInboxItem.Type;
+
+/** Why something was or was not done without the person, newest first. */
+export const BotActivity = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  botId: BotId,
+  type: Schema.Literals([
+    "message-sent",
+    "message-stopped",
+    "fallback",
+    "fallback-ended",
+    "rule-allowed",
+  ]),
+  text: Schema.String,
+  createdAt: IsoDateTime,
+});
+export type BotActivity = typeof BotActivity.Type;
+
+export const BotsSubscribeInput = Schema.Struct({});
+export type BotsSubscribeInput = typeof BotsSubscribeInput.Type;
+/** The whole bot workspace apart from room messages and memories. Small enough to resend. */
+export const BotsSnapshot = Schema.Struct({
+  bots: ForwardCompatibleArray(Bot),
+  rooms: ForwardCompatibleArray(BotRoom),
+  rules: ForwardCompatibleArray(BotRule),
+  inbox: ForwardCompatibleArray(BotInboxItem),
+  /** The newest 100. */
+  activity: ForwardCompatibleArray(BotActivity),
+  /** Bots' shared project, which clients keep out of ordinary project lists. */
+  computerProjectId: Schema.NullOr(ProjectId),
+  /** Room threads, which clients keep out of ordinary thread lists. */
+  roomThreadIds: Schema.Array(ThreadId),
+});
+export type BotsSnapshot = typeof BotsSnapshot.Type;
+
+export const BotsAck = Schema.Struct({ ok: Schema.Literal(true) });
+export type BotsAck = typeof BotsAck.Type;
+
+export class BotsError extends Schema.TaggedError<BotsError>()("BotsError", {
+  code: Schema.Literals(["not_found", "name_taken", "limit", "invalid", "internal"]),
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
