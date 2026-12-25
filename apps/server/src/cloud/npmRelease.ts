@@ -16,6 +16,7 @@ import * as Semaphore from "effect/Semaphore";
 import { HttpClient } from "effect/http";
 
 import * as ProcessRunner from "../processRunner.ts";
+import { UPSTREAM_RELEASES_OFF, upstreamServicesEnabled } from "../upstreamServices.ts"; // bots:
 
 const Version = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/));
 const Manifest = Schema.Struct({ version: Version, t3code: Schema.optionalKey(Schema.Unknown) });
@@ -123,6 +124,10 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
           () => new ServerNpmReleaseError({ reason: "Invalid release version or track." }),
         ),
       );
+      // bots:
+      if (!upstreamServicesEnabled()) {
+        return yield* new ServerNpmReleaseError({ reason: UPSTREAM_RELEASES_OFF });
+      }
       return yield* Cache.get(cache, spec);
     }),
   });

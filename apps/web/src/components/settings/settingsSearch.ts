@@ -1147,12 +1147,6 @@ const SETTINGS_SEARCH_ITEMS = [
     desktopOnly: true,
   },
   {
-    id: "mobile-app",
-    title: msg("Mobile app"),
-    to: "/settings/about",
-    searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],
-  },
-  {
     id: "welcome-page",
     title: msg("Welcome page"),
     to: "/settings/about",
@@ -1160,10 +1154,10 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
   },
   {
-    id: "privacy-policy",
-    title: msg("Privacy policy"),
+    id: "about-fork",
+    title: msg("About this fork"),
     to: "/settings/about",
-    searchTerms: [msg("Legal"), msg("telemetry analytics usage data tracking legal opt out")],
+    searchTerms: [msg("Legal"), msg("privacy telemetry analytics usage data original project")],
   },
   {
     id: "telemetry-export",

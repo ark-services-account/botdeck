@@ -37,6 +37,7 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { managedUpdateMirror, managedUpdateRefusal } from "../policy/managedUpdates.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { forkParked } from "../serverActivation.ts";
+import { upstreamServicesEnabled } from "../upstreamServices.ts"; // bots:
 import {
   ensurePinnedRuntimeInstalled,
   isUnpublishedRelease,
@@ -56,6 +57,7 @@ export function resolveServerSelfUpdateCapability(input: {
   readonly desktopManaged: boolean;
   readonly launcherManaged: boolean;
 }): ServerSelfUpdateCapability | null {
+  if (!upstreamServicesEnabled()) return null; // bots: an update would replace the fork
   if (input.desktopManaged) return "desktop-managed" as const;
   return input.launcherManaged ? ("boot-service" as const) : null;
 }

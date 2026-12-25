@@ -1,0 +1,70 @@
+/**
+ * The product's name and look, and the only place to change them. After an edit run
+ * `node scripts/render-brand-assets.ts`, which writes the web manifest and icons from here.
+ */
+export const BRAND = {
+  /** Placeholder until the owner picks a name. */
+  name: "BotDeck",
+  shortName: "BotDeck",
+  description: "Your own team of AI bots, on your own computer and subscriptions.",
+  /** The no-break space keeps the web build from putting our name in place of theirs. */
+  attribution: "An unofficial fork of T3\u00a0Code. Not affiliated with T3 Tools, Inc.",
+  upstreamUrl: "https://github.com/pingdotgg/t3code",
+  colors: {
+    /** Icon plate, and the installed app's title bar and launch screen. */
+    ink: "#12262b",
+    backCard: "#3f7f86",
+    frontCard: "#f6b24a",
+  },
+  /** Push services must be given a contact for the sender (RFC 8292). Set a real one before going public. */
+  pushContact: "mailto:push@example.com",
+} as const;
+
+/** Upstream's name as it stands in inherited source text, which the web build swaps for ours. */
+export const UPSTREAM_NAME = "T3 Code";
+
+/** Two cards of a deck, the front one looking back at you. Drawn in a 64 unit square. */
+export const BRAND_MARK = {
+  backCard: { x: 21, y: 11, width: 31, height: 34, rx: 8 },
+  frontCard: { x: 12, y: 19, width: 35, height: 34, rx: 8 },
+  eyes: [
+    { x: 21, y: 31, width: 5, height: 9, rx: 2.5 },
+    { x: 33, y: 31, width: 5, height: 9, rx: 2.5 },
+  ],
+} as const;
+
+interface MarkRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly rx: number;
+}
+
+const rect = ({ x, y, width, height, rx }: MarkRect, fill: string) =>
+  `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${rx}" fill="${fill}"/>`;
+
+/**
+ * The mark as SVG. `plate` is the background: `rounded` for a tab or launcher icon, `full` where
+ * the system cuts its own shape (iOS, Android), `none` on a page.
+ */
+export function brandMarkSvg(plate: "none" | "rounded" | "full" = "none"): string {
+  const { ink, backCard, frontCard } = BRAND.colors;
+  const background =
+    plate === "none"
+      ? ""
+      : rect({ x: 0, y: 0, width: 64, height: 64, rx: plate === "full" ? 0 : 14 }, ink);
+  // Android keeps only the middle 80% of a full-bleed icon.
+  const scale = plate === "full" ? ' transform="translate(6.4 6.4) scale(.8)"' : "";
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">`,
+    background,
+    `<g${scale}>`,
+    rect(BRAND_MARK.backCard, backCard),
+    // The ink edge separates the cards on any background.
+    `<rect x="10" y="17" width="39" height="38" rx="10" fill="${ink}"/>`,
+    rect(BRAND_MARK.frontCard, frontCard),
+    ...BRAND_MARK.eyes.map((eye) => rect(eye, ink)),
+    `</g></svg>`,
+  ].join("");
+}

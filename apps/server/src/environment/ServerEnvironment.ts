@@ -29,6 +29,7 @@ import { databaseMigrationHead } from "../persistence/databaseMigrationHead.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { isSpeechPlatformSupported } from "../speech/platform.ts";
+import { upstreamServicesEnabled } from "../upstreamServices.ts"; // bots:
 import { opensWindowsDrivePaths } from "../workspace/hostDrivePath.ts";
 import { resolveServerEnvironmentLabel } from "./ServerEnvironmentLabel.ts";
 import { detectServerEnvironmentMachineKind } from "./ServerEnvironmentMachine.ts";
@@ -294,7 +295,7 @@ export const make = Effect.gen(function* () {
       ignoredFileListing: true,
       ignoredFileSearch: true,
       windowsDrivePaths,
-      triage: true,
+      ...(upstreamServicesEnabled() ? { triage: true } : {}), // bots:
       oneTimeSchedules: true,
       freshContext: true,
       scheduledTaskThreadModes: true,
@@ -328,7 +329,7 @@ export const make = Effect.gen(function* () {
       shellThreadFamilies: true,
       shellOlderSettled: true,
       htmlPreviewTheme: true,
-      agentFeedback: true,
+      ...(upstreamServicesEnabled() ? { agentFeedback: true } : {}), // bots:
       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
     },
   };

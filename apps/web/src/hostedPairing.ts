@@ -11,8 +11,19 @@ export interface HostedPairingRequest {
 export type HostedAppChannel = "latest" | "nightly";
 
 export function configuredHostedAppUrl(): string {
-  return import.meta.env.VITE_HOSTED_APP_URL?.trim() || DEFAULT_HOSTED_APP_URL;
+  // bots: links point at this server. Upstream's hosted app only opens when a build names it.
+  return (
+    explicitHostedAppUrl() ||
+    (typeof window === "undefined" ? undefined : window.location?.origin) ||
+    DEFAULT_HOSTED_APP_URL
+  );
 }
+
+function explicitHostedAppUrl(): string | undefined {
+  return import.meta.env.VITE_HOSTED_APP_URL?.trim();
+}
+
+export const hasHostedApp = (): boolean => Boolean(explicitHostedAppUrl());
 
 function configuredBackendUrl(): string {
   return import.meta.env.VITE_HTTP_URL?.trim() || import.meta.env.VITE_WS_URL?.trim() || "";
@@ -39,6 +50,8 @@ export function isHostedStaticApp(url?: URL): boolean {
   if (configuredHostedAppChannel()) {
     return true;
   }
+
+  if (!hasHostedApp()) return false; // bots:
 
   if (url === undefined && (typeof window === "undefined" || window.location === undefined)) {
     return false;

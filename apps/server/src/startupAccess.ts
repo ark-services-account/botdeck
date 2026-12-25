@@ -10,6 +10,7 @@ import {
   isSharedAddressSpaceHost,
   isWildcardHost,
 } from "@t3tools/shared/hostClassification";
+import { BRAND } from "@t3tools/shared/branding"; // bots:
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { QrCode } from "@t3tools/shared/qrCode";
 import { buildPairingAppLink } from "@t3tools/shared/remote";
@@ -267,7 +268,7 @@ export const renderTerminalQrCode = (value: string, margin = 2): string => {
 
 const formatHeadlessServeOutput = (accessInfo: HeadlessServeAccessInfo): string =>
   [
-    "T3 Code server is ready.",
+    `${BRAND.name} server is ready.`, // bots:
     `Connection string: ${accessInfo.connectionString}`,
     `Token: ${accessInfo.token}`,
     `Pairing URL: ${accessInfo.pairingUrl}`,
@@ -364,7 +365,7 @@ export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* (o
       ? "t3 pair"
       : `t3 pair --base-dir ${hostShellWord(yield* HostProcess.Platform, baseDir)}`;
   return [
-    "T3 Code server is ready.",
+    `${BRAND.name} server is ready.`, // bots:
     `Connection string: ${yield* resolveServeConnectionString}`,
     `Run \`${pairCommand}\` on this machine to connect a device.`,
     "",

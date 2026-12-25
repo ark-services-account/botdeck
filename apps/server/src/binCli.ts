@@ -23,6 +23,7 @@ import type { doctorCommand } from "./cli/doctor.ts";
 import type { environmentCommand } from "./cli/environment.ts";
 import type { feedbackCommand } from "./cli/feedback.ts";
 import type { installCommand } from "./cli/install.ts";
+import type { ownerLoginCommand } from "./cli/ownerLogin.ts"; // bots:
 import type { pairCommand } from "./cli/pair.ts";
 import type { policyCommand } from "./cli/policy.ts";
 import type { projectCommand } from "./cli/project.ts";
@@ -119,6 +120,7 @@ type LoadedCliSubcommand =
   | typeof appCommand
   | typeof pairCommand
   | typeof authCommand
+  | typeof ownerLoginCommand // bots:
   | typeof environmentCommand
   | typeof mcpCommand
   | typeof browserCommand
@@ -199,6 +201,12 @@ function makeSubcommandEntries(
       name: "auth",
       description: "Manage the local auth control plane for headless deployments.",
       load: () => import("./cli/auth.ts").then((m) => m.authCommand),
+    },
+    // bots:
+    {
+      name: "owner-login",
+      description: "Turn the owner's password sign-in on or off, or reset it.",
+      load: () => import("./cli/ownerLogin.ts").then((m) => m.ownerLoginCommand),
     },
     {
       name: "environment",

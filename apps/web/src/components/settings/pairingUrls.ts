@@ -1,4 +1,4 @@
-import { buildHostedPairingUrl } from "../../hostedPairing";
+import { buildHostedPairingUrl, hasHostedApp } from "../../hostedPairing";
 import { setPairingTokenOnUrl } from "@t3tools/shared/remote";
 
 export function resolveDesktopPairingUrl(endpointUrl: string, credential: string): string {
@@ -9,7 +9,8 @@ export function resolveDesktopPairingUrl(endpointUrl: string, credential: string
 
 export function resolveHostedPairingUrl(endpointUrl: string, credential: string): string | null {
   const url = new URL(endpointUrl);
-  if (url.protocol !== "https:") {
+  // bots: never send a pairing token through upstream's hosted app.
+  if (url.protocol !== "https:" || !hasHostedApp()) {
     return null;
   }
 

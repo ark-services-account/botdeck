@@ -150,6 +150,32 @@ Each environment hashes the value into its own database record and keeps indepen
 signing keys, and revocation state. Normal credentials always take precedence: a rejected normal
 credential never falls back to the reusable dev credential.
 
+## Owner login
+
+This fork can sign the owner in with a password and a TOTP code, for browsers that cannot be paired from the host. It is off until someone runs `owner-login set` on the host, and only that command can set or reset it. The code is in [`auth/ownerLogin`](../../apps/server/src/auth/ownerLogin).
+
+- **Off means absent.** Both routes are `POST` and fail with the router's own "route not found", so a probe sees the same answer as for any unknown path. The pairing page does not change.
+- **No new kind of session.** A successful login creates a pairing link and spends it at once. The browser gets the session, scopes, listing and revocation every paired browser gets.
+- **One answer for every failure.** A wrong password, a wrong or used code, a wait and a foreign origin all return the same `401`. The server log records the address, never what was typed.
+- **Codes work once.** The last accepted TOTP step is stored, so that code and older ones are refused, also after a restart. Recovery codes are stored as salted hashes.
+- **Storage.** `ServerSecretStore` holds two entries. The CLI writes `owner-login` (scrypt hash, TOTP secret and recovery hashes), and the server writes `owner-login-state` (used codes and failures).
+
+Failures count before the password is checked, and they survive a restart. Each limit has a few free tries and then a doubling wait:
+
+| Counted for                              | Free tries | Longest wait |
+| ---------------------------------------- | ---------- | ------------ |
+| One address (an IPv6 /64 is one address) | 5          | 15 minutes   |
+| Everyone together                        | 20         | 30 seconds   |
+| Right password with a wrong code         | 5          | 1 hour       |
+
+The limits only cover this login. Paired devices keep working and pairing links still work, so nobody can lock the owner out of either. Someone who keeps guessing can still slow a password login down.
+
+### Client addresses behind a proxy
+
+`X-Forwarded-For` counts only when the connection comes from loopback, and then only its last entry, which is the one the proxy added. That is correct for Tailscale Serve and for `cloudflared` when either runs on the same machine as the server. `CF-Connecting-IP` is never read, because any client can send it.
+
+A proxy anywhere else, including Docker's port forwarding, gives every visitor the same address. The server then skips the per-address limit and uses only the shared one, so a stranger cannot hold the owner to a 15 minute wait. The proxy must pass on the browser's `Host`, and must send `X-Forwarded-Proto: https` when it ends TLS. Without them the same-origin check refuses the login.
+
 ## The environment is the filesystem boundary
 
 Projects are organizational boundaries, not filesystem sandboxes. `filesystem:read` permits reading
