@@ -194,10 +194,25 @@ const CreateBotTables = Effect.gen(function* () {
   yield* sql`CREATE INDEX bot_deliveries_open ON bot_deliveries (status, created_at)`;
 });
 
+/**
+ * What a delivery says, kept so a message accepted just before a crash still goes out. NULL for a
+ * room turn, which is written from the room's messages when it goes out. `seen_from` is how far the
+ * member had read before that turn, so a turn that never starts can give those messages back.
+ */
+const AddDeliveryText = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE bot_deliveries ADD COLUMN text TEXT`;
+  yield* sql`ALTER TABLE bot_deliveries ADD COLUMN seen_from INTEGER`;
+  yield* sql`CREATE INDEX bot_deliveries_room ON bot_deliveries (room_id, status)`;
+});
+
 const run = Migrator.make({});
 
 export const runBotMigrations = run({
-  loader: Migrator.fromRecord({ "1_CreateBotTables": CreateBotTables }),
+  loader: Migrator.fromRecord({
+    "1_CreateBotTables": CreateBotTables,
+    "2_AddDeliveryText": AddDeliveryText,
+  }),
   table: "bot_migrations",
 }).pipe(Effect.withSpan("runBotMigrations"));
 

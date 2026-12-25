@@ -90,6 +90,8 @@ import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
 import * as BotStore from "../bots/BotStore.ts"; // bots:
 import * as BotHandlers from "./toolkits/bots/handlers.ts"; // bots:
+import * as BotMessagingTools from "./toolkits/bots/messagingTools.ts"; // bots:
+import { BotMessagingToolkit } from "./toolkits/bots/messagingTools.ts"; // bots:
 import { BotToolkit } from "./toolkits/bots/tools.ts"; // bots:
 import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
 import * as HomeWidgetHandlers from "./toolkits/homeWidgets/handlers.ts";
@@ -337,10 +339,8 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       ? Effect.succeed(false)
       : bots.value.findByThread(threadId).pipe(
           Effect.map((bot) => bot !== null),
-          Effect.catch((cause) =>
-            Effect.logWarning("Could not tell whether a thread is a bot's.", cause).pipe(
-              Effect.as(false),
-            ),
+          Effect.mapError(
+            ({ message }) => new OrchestratorMcpFailure({ code: "orchestration_error", message }),
           ),
         );
   const serverSettings = yield* ServerSettings.ServerSettingsService;
@@ -493,7 +493,15 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     const forge =
       limited.thread === undefined ? undefined : yield* lookupForge(limited.thread.threadId);
     // bots: read per request, as a thread becomes a bot's after it is made.
-    const bot = limited.thread !== undefined && (yield* isBotThread(limited.thread.threadId));
+    const bot =
+      limited.thread !== undefined &&
+      (yield* isBotThread(limited.thread.threadId).pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("Could not tell whether a thread is a bot's.", cause).pipe(
+            Effect.as(false),
+          ),
+        ),
+      ));
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
     return {
       ...limited,
@@ -508,6 +516,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       origin,
       ...(forge === undefined ? {} : { forge }),
       ...(bot ? { bot } : {}), // bots:
+      isBotThread, // bots:
       ...(toolExposure === undefined ? {} : { toolExposure }),
     };
   });
@@ -1682,7 +1691,10 @@ const layerHomeWidgetToolkit = Layer.unwrap(
 );
 
 // bots: its tools are listed only to bots' threads.
-const layerBotToolkit = servedToolkitRegistration(BotToolkit, BotHandlers.layer);
+const layerBotToolkit = Layer.mergeAll(
+  servedToolkitRegistration(BotToolkit, BotHandlers.layer),
+  servedToolkitRegistration(BotMessagingToolkit, BotMessagingTools.layer),
+);
 
 export const layerProjectRegistration = servedToolkitRegistration(
   ProjectToolkit,

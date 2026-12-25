@@ -38,6 +38,8 @@ function threadMessageReference(message: PromptMessage): string {
 function isThreadMessage(message: PromptMessage, opensThread: boolean) {
   return (
     !opensThread &&
+    // bots: already says who wrote it, and to a bot it is the whole request.
+    !("messageId" in message ? message.messageId : message.id).startsWith("bot-message:") &&
     // t3_thread_read returns the stored text without attached composer records.
     !message.context?.records.length &&
     message.createdBy === "agent" &&

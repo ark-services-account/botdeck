@@ -27,6 +27,7 @@ import {
   unavailable,
 } from "../../threadAccess.ts";
 import { providerOptionDescriptors, refuseAgentModePick } from "../../delegatedTaskModes.ts";
+import { assertNotABotsChat, assertNotWakingItself } from "../../botThreadGuard.ts"; // bots:
 import { firstLineTitle } from "../../firstLineTitle.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import type * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
@@ -200,6 +201,11 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     Effect.gen(function* () {
       const scheduler = yield* ScheduledTasks.ScheduledTaskService;
       const { tasks } = yield* scheduler.list().pipe(Effect.mapError(unavailable));
+      // bots:
+      const boundTo = tasks.find((task) => task.id === input.taskId)?.threadId;
+      const caller = yield* McpInvocationContext.McpInvocationContext;
+      yield* assertNotABotsChat(caller, boundTo);
+      yield* assertNotWakingItself(caller, boundTo);
       if (!tasks.some((task) => task.id === input.taskId))
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",

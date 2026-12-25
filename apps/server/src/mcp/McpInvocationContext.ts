@@ -184,6 +184,8 @@ export interface McpInvocationScope {
   readonly forge?: boolean;
   /** bots: true when the calling thread is a bot's; `/mcp` reads it per request. */
   readonly bot?: boolean;
+  /** bots: whether a thread is a bot's. Unset where nothing serves bots. */
+  readonly isBotThread?: (threadId: ThreadId) => Effect.Effect<boolean, OrchestratorMcpFailure>;
   /** Set from `t3-tool-exposure` when an ACP client defers optional T3 MCP tools. */
   readonly toolExposure?: McpToolExposureMode | undefined;
 }

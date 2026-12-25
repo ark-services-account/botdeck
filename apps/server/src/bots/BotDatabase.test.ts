@@ -13,10 +13,11 @@ it.effect("migrates the bot tables once, on a track of their own", () =>
     const upstreamBefore = yield* upstream;
     assert.isAbove(upstreamBefore.length, 0);
 
-    assert.lengthOf(yield* BotDatabase.runBotMigrations, 1);
+    const applied = yield* BotDatabase.runBotMigrations;
+    assert.isAbove(applied.length, 0);
     const track = yield* sql`SELECT * FROM bot_migrations`;
     const schemaAfterFirst = yield* schema;
-    assert.lengthOf(track, 1);
+    assert.lengthOf(track, applied.length);
 
     assert.deepEqual(yield* BotDatabase.runBotMigrations, []);
     assert.deepEqual(yield* sql`SELECT * FROM bot_migrations`, track);
