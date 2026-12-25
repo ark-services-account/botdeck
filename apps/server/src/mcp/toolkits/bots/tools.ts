@@ -59,7 +59,7 @@ const RememberTool = Tool.make("bot_remember", {
     shared: Schema.optionalKey(
       Schema.Boolean.annotate({
         description:
-          "True for a fact about the person that every bot should know. They approve it first. Omit for your own memory.",
+          "True for a fact about the person that every bot should know. The app asks them to approve it, so do not ask in chat first. Omit for your own memory.",
       }),
     ),
     id: Schema.optionalKey(BotMemoryId.annotate({ description: "Replace this memory." })),

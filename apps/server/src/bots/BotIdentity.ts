@@ -134,7 +134,7 @@ ${memory.others.join("\n")}`
       }${memory.left === 0 ? "" : `\n\n${memory.left} older memories are left out here. Read them with bot_memories.`}`
 }
 
-Save lasting facts, preferences and decisions with bot_remember as soon as you learn them, and remove what is no longer true with bot_forget. Do not save secrets or passing details. A fact for every bot (\`shared\`) goes to the person for approval first, and only the person changes what they wrote.`,
+Save lasting facts, preferences and decisions with bot_remember as soon as you learn them, and remove what is no longer true with bot_forget. Do not save secrets or passing details. For a fact every bot should know, call it with \`shared\` straight away: ${BRAND.name} then shows the person the text and waits for their yes, so do not ask in chat as well. Only the person changes what they wrote.`,
 
     `# When to ask first
 
