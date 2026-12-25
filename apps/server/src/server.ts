@@ -145,6 +145,12 @@ import * as PreviewBrowser from "./preview/PreviewBrowser.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import * as GitManager from "./git/GitManager.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
+// bots:
+import * as BotContributions from "./bots/BotContributions.ts";
+import * as BotIdentity from "./bots/BotIdentity.ts";
+import * as BotMemory from "./bots/BotMemory.ts";
+import * as BotService from "./bots/BotService.ts";
+import * as BotStore from "./bots/BotStore.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
@@ -795,7 +801,23 @@ const layerServerRestart = Layer.effect(
   }),
 );
 
+// bots: what a bot is and knows, below the runtime policy that tells an agent.
+const layerBotKnowledge = Layer.mergeAll(BotIdentity.layer, BotMemory.layer).pipe(
+  Layer.provideMerge(BotStore.layer),
+);
+// bots: what bots do, above the orchestration they do it with.
+const layerBots = BotService.layer.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      BotContributions.layerNoRooms,
+      BotContributions.layerNoInbox,
+      BotContributions.layerNoRules,
+    ),
+  ),
+);
+
 const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
+  layerBots, // bots:
   AgentAwarenessRelay.layer,
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
   HeldHooksWaker.layer,
@@ -883,7 +905,8 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),
   // Above the settings it writes when a theme is applied.
-  Layer.provideMerge(Layer.merge(EnvironmentTheme.layer, HomeWidgets.layer)),
+  // bots: layerBotKnowledge
+  Layer.provideMerge(Layer.mergeAll(EnvironmentTheme.layer, HomeWidgets.layer, layerBotKnowledge)),
   Layer.provideMerge(layerServerSettings),
   Layer.provideMerge(layerSourceControlProviderRegistry),
   Layer.provideMerge(layerGit),
