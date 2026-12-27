@@ -2,7 +2,9 @@ import type { BotId, EnvironmentId, ModelSelection, ProjectId, ThreadId } from "
 import { expect, it } from "vite-plus/test";
 
 import {
+  addressedBot,
   buildHiddenBotScope,
+  dayPart,
   hasBackupForSignIn,
   mentionAtCaret,
   splitMentions,
@@ -102,4 +104,24 @@ it("lets a message go to a signed-out provider only when the bot has a backup mo
   expect(hasBackupForSignIn({ fallbacks: [backup] }, provider("unauthenticated", false))).toBe(
     false,
   );
+});
+
+it.each([
+  [4, "evening"],
+  [5, "morning"],
+  [11, "morning"],
+  [12, "afternoon"],
+  [17, "afternoon"],
+  [18, "evening"],
+  [0, "evening"],
+])("greets at %i o'clock with the right part of the day", (hour, part) => {
+  expect(dayPart(hour)).toBe(part);
+});
+
+it("addresses the last bot picked, else the first within reach", () => {
+  const bots = ["juno", "otis"].map((id) => ({ bot: { id } }));
+  expect(addressedBot(bots, "otis", () => false)).toBe(bots[1]);
+  expect(addressedBot(bots, "deleted", ({ bot }) => bot.id === "otis")).toBe(bots[1]);
+  expect(addressedBot(bots, "", () => false)).toBe(bots[0]);
+  expect(addressedBot([], "juno", () => true)).toBeNull();
 });

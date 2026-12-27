@@ -55,6 +55,8 @@ export function ComposerControlsBar(props: {
   promptUltrathink: PromptUltrathink;
   onPromptEdit: (edit: (prompt: string) => string) => void;
   effortDisplay: EffortDisplay;
+  /** bots: the trigger names only the model; how hard it thinks stays inside the picker. */
+  hideEffort: boolean;
   /** The strip under a new thread names the permissions, so the row does not repeat them. */
   permissionsShownInStrip: boolean;
   compatibleRuntimeMode: RuntimeMode;
@@ -221,8 +223,8 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
-      triggerSuffix={effort.suffix}
-      triggerDetail={effort.detail}
+      triggerSuffix={props.hideEffort ? null : effort.suffix}
+      triggerDetail={props.hideEffort ? null : effort.detail}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
       }

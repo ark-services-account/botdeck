@@ -39,7 +39,7 @@ export function BotChatHeader({
 }) {
   return (
     // Clear of the panel buttons that lie over the end of the header, as in `ChatHeader`.
-    <div className={cn("flex min-w-0 flex-1", rightPanelOpen ? "pr-7" : "pr-18")}>
+    <div className={cn("flex min-w-0 flex-1", rightPanelOpen ? "pr-7" : "pr-9")}>
       {entry ? (
         <HomeHeader entry={entry} />
       ) : (

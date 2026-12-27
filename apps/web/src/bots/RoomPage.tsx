@@ -172,7 +172,7 @@ function RoomView({ entry }: { entry: RoomEntry }) {
         </>
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col" data-bot-reading>
         <div className="min-h-0 flex-1">
           {live.data === null ? (
             live.error ? (
@@ -195,7 +195,7 @@ function RoomView({ entry }: { entry: RoomEntry }) {
               data={rows}
               keyExtractor={(row) => (row.kind === "message" ? row.message.id : row.pending.id)}
               renderItem={({ item }) => (
-                <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+                <div className="mx-auto w-full max-w-(--chat-content-max-width) px-4 sm:px-0">
                   {item.kind === "message" ? (
                     <RoomMessage
                       environmentId={environmentId}
@@ -224,8 +224,8 @@ function RoomView({ entry }: { entry: RoomEntry }) {
             />
           )}
         </div>
-        <div className="pb-safe mx-auto w-full max-w-3xl">
-          <div className="flex flex-col gap-1.5 px-3 pb-3 sm:px-6 sm:pb-5">
+        <div className="pb-safe mx-auto w-full max-w-[calc(var(--chat-content-max-width)+1.5rem)]">
+          <div className="flex flex-col gap-1.5 px-3 pb-3 sm:pb-5">
             <div role="status" className="flex min-h-7 items-center gap-2 px-1">
               {working.length > 0 ? (
                 <>
@@ -311,7 +311,7 @@ function RoomMenu({ entry }: { entry: RoomEntry }) {
 
 function PersonBubble({ text, members }: { text: string; members: ReadonlyArray<Bot> }) {
   return (
-    <div className="max-w-[85%] rounded-2xl bg-message px-3.5 py-2 text-sm whitespace-pre-wrap text-message-foreground wrap-anywhere">
+    <div className="max-w-[85%] rounded-3xl bg-message px-4 py-2.5 text-sm whitespace-pre-wrap text-message-foreground wrap-anywhere">
       {splitMentions(text, [...members, EVERYONE]).map((segment, index) =>
         segment.type === "text" ? (
           segment.text
@@ -390,17 +390,20 @@ function RoomMessage({
   }
   const bot = bots.find(({ id }) => id === author.botId);
   const name = bot?.name ?? gt`Deleted bot`;
+  const avatar = bot?.avatar ?? { emoji: "🤖", color: 11 };
   const { threadId } = message;
   return (
     <article aria-label={name} className={cn("flex gap-3", continued ? "pt-1.5" : "pt-5")}>
-      <div className="w-9 shrink-0">
-        {continued ? null : (
-          <BotAvatar avatar={bot?.avatar ?? { emoji: "🤖", color: 11 }} size="md" dimmed={!bot} />
-        )}
+      <div className="w-9 shrink-0 max-sm:hidden">
+        {continued ? null : <BotAvatar avatar={avatar} size="md" dimmed={!bot} />}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {continued ? null : (
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {/* A phone has no room for a column of pictures. */}
+            <span className="flex sm:hidden">
+              <BotAvatar avatar={avatar} size="sm" dimmed={!bot} />
+            </span>
             <span className="truncate text-sm font-medium">{name}</span>
             <span className="shrink-0 text-xs text-muted-foreground">
               <RelativeTime timestamp={message.createdAt} />

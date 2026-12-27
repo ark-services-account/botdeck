@@ -14,7 +14,8 @@ import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { textDirection } from "~/textDirection";
 
-export interface SidebarThreadHeaderProps {
+// bots: the project filter and New thread sit beside "Projects and threads", not beside Search
+export interface SidebarThreadActionsProps {
   hasProjects: boolean;
   projectScope: ReactNode;
   onNewThread: (event: ReactMouseEvent) => void;
@@ -22,6 +23,9 @@ export interface SidebarThreadHeaderProps {
   newThreadShortcutLabel: string | null | undefined;
   newThreadInProjectShortcutLabel: string | null | undefined;
   showNewThreadInProjectHint: boolean;
+}
+
+export interface SidebarThreadHeaderProps {
   searchInputRef: RefObject<HTMLInputElement | null>;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
@@ -34,13 +38,6 @@ export interface SidebarThreadHeaderProps {
 }
 
 export function SidebarThreadHeader({
-  hasProjects,
-  projectScope,
-  onNewThread,
-  newThreadDisabled,
-  newThreadShortcutLabel,
-  newThreadInProjectShortcutLabel,
-  showNewThreadInProjectHint,
   searchInputRef,
   searchQuery,
   onSearchQueryChange,
@@ -56,13 +53,10 @@ export function SidebarThreadHeader({
   // Shrinking results can remove the active option; never leave aria-activedescendant pointing at it.
   const activeResultExists =
     activeSearchResultIndex >= 0 && activeSearchResultIndex < searchResultCount;
-  const newThreadLabel = newThreadShortcutLabel
-    ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
-    : gt`New thread`;
 
   return (
     <div className="isolate flex items-center gap-1">
-      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
         <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
         <SidebarInput
           ref={searchInputRef}
@@ -102,6 +96,27 @@ export function SidebarThreadHeader({
           </Button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+// bots: split from SidebarThreadHeader
+export function SidebarThreadActions({
+  hasProjects,
+  projectScope,
+  onNewThread,
+  newThreadDisabled,
+  newThreadShortcutLabel,
+  newThreadInProjectShortcutLabel,
+  showNewThreadInProjectHint,
+}: SidebarThreadActionsProps) {
+  const gt = useGT();
+  const newThreadLabel = newThreadShortcutLabel
+    ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
+    : gt`New thread`;
+  return (
+    // Above the rows below, which would otherwise take the lower half of the touch targets.
+    <div className="relative isolate z-1 flex shrink-0 items-center">
       <div className="flex shrink-0 items-center">
         {hasProjects ? projectScope : null}
         <SidebarHeaderIconButton

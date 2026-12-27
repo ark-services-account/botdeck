@@ -4,7 +4,7 @@ import { msg } from "gt-react";
 
 import { useQuietThreadShell } from "../state/entities";
 import { type BotStatus, resolveBotStatus } from "./bots.logic";
-import { type BotEntry, useBotEnvironments, useBotRequest } from "./state";
+import { type BotEntry, botLastActiveAt, useBotEnvironments, useBotRequest } from "./state";
 
 export const BOT_STATUS_LABELS: Record<BotStatus, string> = {
   "needs-you": msg("Needs you"),
@@ -48,7 +48,7 @@ export function useBotPresence({ environmentId, bot }: BotEntry): BotPresence {
     }),
     unread: shell !== null && hasUnseenCompletion(shell),
     request,
-    lastActiveAt: shell?.latestRun?.completedAt ?? shell?.latestRun?.requestedAt ?? null,
+    lastActiveAt: botLastActiveAt(shell),
     error: shell?.runtime?.lastError ?? null,
   };
 }

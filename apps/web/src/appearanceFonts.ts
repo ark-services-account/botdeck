@@ -78,6 +78,7 @@ export function applyAppearanceFontVariables(
     ["--font-sans", preferences.sans, DEFAULT_SANS_FONT_STACK],
     ["--font-mono", preferences.code, DEFAULT_CODE_FONT_STACK],
     ["--font-composer", preferences.separate ? preferences.composer : "", "var(--font-sans)"],
+    ["--font-reading", preferences.sans, DEFAULT_SANS_FONT_STACK], // bots: a chosen font wins
   ];
   for (const [variable, custom, fallback] of families) {
     const list = cssFontFamilies(custom);

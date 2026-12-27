@@ -223,3 +223,14 @@ export const hasBackupForSignIn = (
   bot.fallbacks.length > 0 &&
   provider?.installed === true &&
   provider.auth.status === "unauthenticated";
+
+export const dayPart = (hour: number): "morning" | "afternoon" | "evening" =>
+  hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
+
+/** Who the home screen writes to: the last bot picked, else the first whose computer is there. */
+export const addressedBot = <E extends { readonly bot: { readonly id: string } }>(
+  bots: ReadonlyArray<E>,
+  lastBotId: string,
+  isConnected: (entry: E) => boolean,
+): E | null =>
+  bots.find(({ bot }) => bot.id === lastBotId) ?? bots.find(isConnected) ?? bots[0] ?? null;

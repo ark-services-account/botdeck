@@ -12,8 +12,9 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (() => {
-        const LIGHT_BACKGROUND = "#ffffff";
-        const DARK_BACKGROUND = "#000000";
+        // bots: the canvas and accent of src/bots/look.css, so the page does not flash as it loads.
+        const LIGHT_BACKGROUND = "#fcf9f4";
+        const DARK_BACKGROUND = "#201e1a";
         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
         const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
         const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
@@ -21,14 +22,14 @@
         const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
         const SPLASH_COLORS = {
           light: {
-            background: "#ffffff",
-            foreground: "#262626",
-            accent: "#4f46e5",
+            background: "#fcf9f4",
+            foreground: "#23211d",
+            accent: "#32666d",
           },
           dark: {
-            background: "#000000",
-            foreground: "#f5f5f5",
-            accent: "#818cf8",
+            background: "#201e1a",
+            foreground: "#efebe3",
+            accent: "#90b5b9",
           },
         };
         // These are the runtime defaults used to complete a custom palette
@@ -402,15 +403,15 @@
       }
 
       body {
-        background: #ffffff;
-        color: #262626;
+        background: #fcf9f4;
+        color: #23211d;
         font-family:
           -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
       }
 
       html.dark body {
-        background: #000000;
-        color: #f5f5f5;
+        background: #201e1a;
+        color: #efebe3;
       }
 
       #boot-shell {
@@ -507,8 +508,8 @@
       }
 
       #boot-error {
-        --boot-error-fg: #262626;
-        --boot-error-bg: #ffffff;
+        --boot-error-fg: #23211d;
+        --boot-error-bg: #fcf9f4;
         --boot-error-line: color-mix(in srgb, currentColor 12%, transparent);
         display: flex;
         flex-direction: column;
@@ -521,8 +522,8 @@
       }
 
       html.dark #boot-error {
-        --boot-error-fg: #f5f5f5;
-        --boot-error-bg: #000000;
+        --boot-error-fg: #efebe3;
+        --boot-error-bg: #201e1a;
       }
 
       html[data-theme-selected="true"] #boot-error {

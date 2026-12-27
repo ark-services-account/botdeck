@@ -22,6 +22,7 @@ import { environmentAtomList, environmentIdsKey } from "../state/environmentAtom
 import { environmentPresentations } from "../state/presentation";
 import { environmentProjects } from "../state/projects";
 import { serverEnvironment } from "../state/server";
+import { environmentThreadShells } from "../state/threads";
 import { setBotThreadLookup } from "./botThreads";
 import {
   buildHiddenBotScope,
@@ -105,6 +106,45 @@ export const roomEntriesAtom = held("rooms", (get): ReadonlyArray<RoomEntry> =>
   get(environmentBotsAtom).flatMap(({ environmentId, snapshot }) =>
     [...(snapshot?.rooms ?? [])].sort(byLastMessage).map((room) => ({ environmentId, room })),
   ),
+);
+
+export type RecentChat =
+  | { readonly kind: "bot"; readonly entry: BotEntry; readonly at: string }
+  | { readonly kind: "room"; readonly entry: RoomEntry; readonly at: string };
+
+const RECENT_CHATS = 6;
+
+type ActiveShell = {
+  readonly latestRun: {
+    readonly completedAt: string | null;
+    readonly requestedAt: string | null;
+  } | null;
+};
+
+/** When a bot last did something, or null when nobody has written to it yet. */
+export const botLastActiveAt = (shell: ActiveShell | null) =>
+  shell?.latestRun?.completedAt ?? shell?.latestRun?.requestedAt ?? null;
+
+/** Bot chats and rooms together, newest first. Quiet shells, so a streaming reply moves nothing. */
+const recentChatsAtom = held("recent", (get): ReadonlyArray<RecentChat> =>
+  [
+    ...get(botEntriesAtom).flatMap((entry): ReadonlyArray<RecentChat> => {
+      const at = botLastActiveAt(
+        get(
+          environmentThreadShells.quietThreadShellAtom({
+            environmentId: entry.environmentId,
+            threadId: entry.bot.threadId,
+          }),
+        ),
+      );
+      return at === null ? [] : [{ kind: "bot", entry, at }];
+    }),
+    ...get(roomEntriesAtom).flatMap((entry): ReadonlyArray<RecentChat> =>
+      entry.room.lastMessageAt ? [{ kind: "room", entry, at: entry.room.lastMessageAt }] : [],
+    ),
+  ]
+    .sort((left, right) => right.at.localeCompare(left.at))
+    .slice(0, RECENT_CHATS),
 );
 
 const inboxEntriesAtom = held("inbox", (get): ReadonlyArray<InboxEntry> =>
@@ -227,6 +267,7 @@ setBotThreadLookup((botId) => appAtomRegistry.get(botThreadAtom(botId)));
 export const useBotEnvironments = () => useAtomValue(botEnvironmentsAtom);
 export const useBotEntries = () => useAtomValue(botEntriesAtom);
 export const useRoomEntries = () => useAtomValue(roomEntriesAtom);
+export const useRecentChats = () => useAtomValue(recentChatsAtom);
 export const useInboxEntries = () => useAtomValue(inboxEntriesAtom);
 export const useInboxCount = () => useAtomValue(inboxCountAtom);
 export const useBotsLoadState = () => useAtomValue(loadStateAtom);
@@ -242,6 +283,15 @@ export function useBotEntry(botId: string | null | undefined): BotEntry | null {
 
 export function useBotThreadRef(botId: string | null | undefined): ScopedThreadRef | null {
   return useAtomValue(botId ? botThreadAtom(botId) : EMPTY_ENTRY_ATOM);
+}
+
+export function useRoomMembers({ environmentId, room }: RoomEntry): ReadonlyArray<Bot> {
+  const bots = useBotEntries();
+  return room.memberIds.flatMap((id) =>
+    bots.flatMap((item) =>
+      item.environmentId === environmentId && item.bot.id === id ? [item.bot] : [],
+    ),
+  );
 }
 
 export function useRoomEntry(roomId: string): RoomEntry | null {

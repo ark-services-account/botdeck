@@ -1,10 +1,7 @@
 import { useGT } from "gt-react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import type { CSSProperties } from "react";
-import {
-  STANDARD_THEME_PREVIEW_COLORS as SHARED_STANDARD_THEME_PREVIEW_COLORS,
-  THEME_PREVIEW_RENDER_SPECS,
-} from "@t3tools/shared/themePreview";
+import { THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared/themePreview";
 import { cn } from "../../lib/utils";
 import {
   getThemeColorsForMode,
@@ -36,23 +33,28 @@ export type ThemeCardDefinition = {
 export type ThemeMode = ThemeAppearance | "system";
 export type ThemeCardPreviewColors = ThemeCardPreview["colors"];
 
+// bots: the look in src/bots/look.css, in place of the shared colours, which the mobile app draws.
 const STANDARD_THEME_PREVIEW_COLORS: Record<
   ThemeAppearance,
   Readonly<Record<ThemePreviewRole, string>>
 > = {
   light: {
-    sidebar: "#fafafa",
-    surface: "#ffffff",
-    accentSurface: "#f4f4f5",
-    messageSurface: "#e4e4e7",
-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.light,
+    canvas: "#fcf9f4",
+    sidebar: "#f5f0e7",
+    surface: "#fffefc",
+    accent: "#e6decf",
+    accentSurface: "#f0eadf",
+    messageSurface: "#f0eadf",
+    messageAction: "#32666d",
   },
   dark: {
-    sidebar: "#0f0f10",
-    surface: "#121212",
-    accentSurface: "#27272a",
-    messageSurface: "#27272a",
-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.dark,
+    canvas: "#201e1a",
+    sidebar: "#191714",
+    surface: "#2a2723",
+    accent: "#312d27",
+    accentSurface: "#35312b",
+    messageSurface: "#35312b",
+    messageAction: "#90b5b9",
   },
 };
 

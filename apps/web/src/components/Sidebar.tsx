@@ -114,7 +114,7 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
-import { BotSidebar, useSidebarSection } from "../bots/BotSidebar";
+import { BotSidebar, NewChatLink, useSidebarSection } from "../bots/BotSidebar";
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
@@ -273,7 +273,7 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
-import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarThreadActions, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -3762,7 +3762,34 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               if (showRecentSearches) setSearchHighlightKey(null);
             }}
           >
+            <NewChatLink /> {/* bots: */}
             <SidebarThreadHeader
+              searchInputRef={threadSearchInputRef}
+              searchQuery={threadSearchQuery}
+              onSearchQueryChange={changeThreadSearch}
+              onSearchFocus={() => setSearchFocused(true)}
+              onSearchKeyDown={handleThreadSearchKeyDown}
+              isSearching={isSearchingThreads}
+              searchResultCount={searchResultKeys.length}
+              activeSearchResultIndex={activeSearchResultIndex}
+              onClearSearch={clearThreadSearch}
+            />
+          </SidebarGroup>
+        }
+      >
+        <SidebarGroup className="flex-1" role="presentation">
+          {/* bots: inbox, bots and rooms, with the project threads folded under their own header */}
+          <BotSidebar query={threadSearchQuery} excludedEnvironmentIds={excludedEnvironmentIds} />
+          <div className="flex items-center gap-1">
+            <div className="min-w-0 flex-1">
+              <CollapsibleSectionHeader
+                expanded={!showThreadList || threadSectionOpen}
+                onClick={() => setThreadSectionOpen(!threadSectionOpen)}
+              >
+                <T>Projects and threads</T>
+              </CollapsibleSectionHeader>
+            </div>
+            <SidebarThreadActions
               hasProjects={projects.length > 0 || excludedIds.length > 0}
               projectScope={
                 <SidebarProjectScopeMenu
@@ -3787,30 +3814,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               newThreadShortcutLabel={newThreadShortcutLabel}
               newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
               showNewThreadInProjectHint={!canReuseCurrentProject}
-              searchInputRef={threadSearchInputRef}
-              searchQuery={threadSearchQuery}
-              onSearchQueryChange={changeThreadSearch}
-              onSearchFocus={() => setSearchFocused(true)}
-              onSearchKeyDown={handleThreadSearchKeyDown}
-              isSearching={isSearchingThreads}
-              searchResultCount={searchResultKeys.length}
-              activeSearchResultIndex={activeSearchResultIndex}
-              onClearSearch={clearThreadSearch}
             />
-          </SidebarGroup>
-        }
-      >
-        <SidebarGroup className="flex-1" role="presentation">
-          {/* bots: inbox, bots and rooms, with the project threads folded under their own header */}
-          <BotSidebar query={threadSearchQuery} excludedEnvironmentIds={excludedEnvironmentIds} />
-          {showThreadList ? (
-            <CollapsibleSectionHeader
-              expanded={threadSectionOpen}
-              onClick={() => setThreadSectionOpen(!threadSectionOpen)}
-            >
-              <T>Projects and threads</T>
-            </CollapsibleSectionHeader>
-          ) : null}
+          </div>
           {showRecentSearches ? (
             <>
               <ul

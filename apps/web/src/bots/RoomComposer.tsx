@@ -112,7 +112,7 @@ export function RoomComposer({
           ))}
         </ul>
       ) : null}
-      <div className="flex items-end gap-2 rounded-2xl border border-input bg-card p-2 shadow-xs/5 focus-within:border-ring">
+      <div className="flex items-end gap-2 rounded-3xl border border-input bg-card p-2.5 shadow-composer focus-within:border-ring dark:shadow-none">
         <textarea
           ref={inputRef}
           role="combobox"

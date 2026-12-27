@@ -91,7 +91,7 @@ function InboxRow({
   const navigate = useNavigate();
   const { environmentId, item, bot } = entry;
   return (
-    <li className="overflow-hidden rounded-xl border border-border/60">
+    <li className="overflow-hidden rounded-2xl border border-border bg-card">
       <button
         type="button"
         aria-expanded={open}

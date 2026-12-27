@@ -17,16 +17,18 @@ import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import type { BotsLoadState } from "./state";
 
-/** The header and scrolling body shared by the bot pages. `fixed` leaves the body to do its own scrolling. */
+/** The header and scrolling body shared by the bot pages. `fixed` leaves the body to do its own scrolling; `plain` drops the line under the header. */
 export function BotPageFrame({
   area,
   header,
   fixed = false,
+  plain = false,
   children,
 }: {
   area: string;
   header: ReactNode;
   fixed?: boolean;
+  plain?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -35,7 +37,10 @@ export function BotPageFrame({
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-        <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
+        <WorkspacePageHeader
+          electron={isElectron}
+          className={plain ? "" : "border-b border-border/60"}
+        >
           {header}
         </WorkspacePageHeader>
         {fixed ? children : <ScrollArea className="min-h-0 flex-1">{children}</ScrollArea>}

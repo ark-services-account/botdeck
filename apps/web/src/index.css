@@ -189,6 +189,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono:
     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  /* bots: what a bot writes. Fonts already on the device, so nothing is downloaded. */
+  --font-reading:
+    ui-serif, "Iowan Old Style", Charter, "Sitka Text", "Source Serif 4", "Noto Serif",
+    "BotDeck Reading", Cambria, Georgia, serif;
 }
 
 @theme inline {

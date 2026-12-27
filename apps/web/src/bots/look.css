@@ -1,0 +1,201 @@
+/* bots: BotDeck's own look: warm paper in light mode, warm charcoal in dark, teal for actions and
+   a serif for what the bots write. It only recolours the default look, so every selector stops at
+   a chosen theme. The brand colours are BRAND.colors, and look.test.ts holds the two together and
+   checks the contrast of every pair of text and surface. */
+
+:root {
+  --brand-ink: #12262b;
+  --brand-teal: #3f7f86;
+}
+
+/* Many Linux desktops carry Noto's serif only inside its Chinese, Japanese and Korean files, whose
+   Latin letters are Source Serif. Nothing is downloaded. */
+@font-face {
+  font-family: "BotDeck Reading";
+  src: local("Noto Serif CJK JP"), local("NotoSerifCJKjp-Regular"), local("Noto Serif CJK SC");
+  font-weight: 400;
+  unicode-range: U+0020-024F, U+2010-2027, U+2030-205E, U+20A0-20BF, U+2122;
+}
+@font-face {
+  font-family: "BotDeck Reading";
+  src:
+    local("Noto Serif CJK JP Bold"), local("NotoSerifCJKjp-Bold"), local("Noto Serif CJK SC Bold");
+  font-weight: 600 700;
+  unicode-range: U+0020-024F, U+2010-2027, U+2030-205E, U+20A0-20BF, U+2122;
+}
+
+html:not([data-theme-id]) {
+  --background: #fcf9f4;
+  --foreground: #23211d;
+  --card: #fffefc;
+  --card-foreground: var(--foreground);
+  --popover: #fffefc;
+  --popover-foreground: var(--foreground);
+  --primary: color-mix(in srgb, var(--brand-teal) 72%, var(--brand-ink));
+  --primary-foreground: #fff;
+  --secondary: #f5f0e7;
+  --secondary-foreground: #37332c;
+  --muted: #f6f1e9;
+  --muted-foreground: #686257;
+  --accent: #f0eadf;
+  --accent-foreground: var(--foreground);
+  --message-surface: #f0eadf;
+  --border: #e6dfd2;
+  --input: #d8cfbf;
+  --surface-raised: var(--card);
+  --code-background: #f8f4ec;
+  --sidebar: #f5f0e7;
+  --sidebar-control-surface: #ebe4d7;
+  --sidebar-row-hover: #ede6da;
+  --sidebar-row-active: #e6decf;
+  --sidebar-row-selected: #e6decf;
+  --terminal-cursor: var(--primary);
+  --terminal-selection-background: color-mix(in srgb, var(--brand-teal) 24%, transparent);
+}
+
+html.dark:not([data-theme-id]) {
+  --background: #201e1a;
+  --foreground: #efebe3;
+  --card: #2a2723;
+  --card-foreground: var(--foreground);
+  --surface-raised: var(--card);
+  --popover: #2d2a25;
+  --popover-foreground: var(--foreground);
+  --primary: color-mix(in srgb, var(--brand-teal) 58%, #fff);
+  --primary-foreground: var(--brand-ink);
+  --secondary: #2a2723;
+  --secondary-foreground: #e6e1d7;
+  --muted: #272420;
+  --muted-foreground: #aca598;
+  --accent: #35312b;
+  --accent-foreground: var(--foreground);
+  --message-surface: #35312b;
+  --border: #3a362f;
+  --input: #4b463d;
+  --code-background: #1a1815;
+  --sidebar: #191714;
+  --sidebar-control-surface: #26231f;
+  --sidebar-row-hover: #25221e;
+  --sidebar-row-active: #312d27;
+  --sidebar-row-selected: #312d27;
+  --terminal-selection-background: color-mix(in srgb, var(--brand-teal) 45%, transparent);
+}
+
+/* The app sidebar carries its own copy of the palette, so it needs its own warm one. */
+html:not([data-theme-id]) [data-app-sidebar] {
+  --background: #f5f0e7;
+  --foreground: #23211d;
+  --card: #fffefc;
+  --card-foreground: var(--foreground);
+  --accent: #ebe4d7;
+  --accent-foreground: var(--foreground);
+  --muted: #f0eadf;
+  --muted-foreground: #686257;
+  --secondary-label: var(--muted-foreground);
+  --border: #e3dbcc;
+  --input: #d3cab9;
+  --sidebar: #f5f0e7;
+  --sidebar-foreground: var(--foreground);
+  /* Darker than the page's, because sidebar rows draw it at 80%. */
+  --sidebar-muted-foreground: #4f4a40;
+  --sidebar-control-surface: #ebe4d7;
+  --sidebar-row-hover: #ede6da;
+  --sidebar-row-active: #e6decf;
+  --sidebar-row-selected: #e6decf;
+  --sidebar-border: var(--border);
+}
+
+html.dark:not([data-theme-id]) [data-app-sidebar] {
+  --background: #191714;
+  --foreground: #e9e5dc;
+  --card: #191714;
+  --accent: #2b2823;
+  --muted: #211f1b;
+  --muted-foreground: #a49d90;
+  --sidebar-muted-foreground: var(--muted-foreground);
+  --border: #2f2b26;
+  --input: #453f37;
+  --sidebar: #191714;
+  --sidebar-control-surface: #26231f;
+  --sidebar-row-hover: #25221e;
+  --sidebar-row-active: #312d27;
+  --sidebar-row-selected: #312d27;
+}
+
+/* The utility rebuilds this colour in oklch, where Chrome drops the hue of a near-grey and turns
+   warm charcoal pink. */
+html:not([data-theme-id]) .dropdown-glass {
+  --dropdown-glass-surface: var(--popover);
+}
+
+/* What a bot writes is for reading, so it gets the serif, more size and more air. Its tables, code
+   and controls keep the interface fonts. The person's own words stay in the interface font. */
+[data-bot-reading] .chat-markdown:not(.user-message-markdown) {
+  font-family: var(--font-reading);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+
+  & :is(p, ul, ol, blockquote, .chat-markdown-codeblock, .chat-markdown-table-container) {
+    margin-block: 0.9rem;
+  }
+
+  & > :first-child {
+    margin-top: 0;
+  }
+
+  & > :last-child {
+    margin-bottom: 0;
+  }
+
+  & li > :is(p, ul, ol) {
+    margin-block: 0.35rem;
+  }
+
+  & :is(h1, h2, h3) {
+    margin: 1.75rem 0 0.6rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  & h1 {
+    font-size: 1.5rem;
+  }
+
+  & h2 {
+    font-size: 1.3125rem;
+  }
+
+  & h3 {
+    font-size: 1.125rem;
+  }
+
+  & :is(h1, h2, h3):first-child {
+    margin-top: 0;
+  }
+
+  & .chat-markdown-table-container {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  & .chat-markdown-codeblock-header {
+    font-family: var(--font-sans);
+  }
+}
+
+html:not([data-theme-id]) [data-bot-reading] .chat-markdown {
+  --info-foreground: var(--primary);
+}
+
+/* One softly rounded message box, the same on the home screen, in a chat and in a room. */
+[data-bot-reading] {
+  --chat-content-max-width: 45rem;
+
+  & [data-slot="composer-shell"]::before,
+  & [data-slot="composer-host"],
+  & [data-slot="composer-host"]::before,
+  & [data-chat-composer-main-surface] {
+    border-radius: 1.25rem;
+  }
+}

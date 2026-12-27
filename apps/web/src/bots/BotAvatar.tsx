@@ -65,7 +65,10 @@ export function BotAvatar({
       {status ? (
         <span
           className={cn(
-            "absolute -end-px -bottom-px size-2.5 rounded-full border-2 border-background",
+            "absolute rounded-full border-2 border-background",
+            size === "lg" || size === "xl"
+              ? "end-0 bottom-0 size-3"
+              : "-end-px -bottom-px size-2.5",
             STATUS_DOTS[status],
           )}
         />

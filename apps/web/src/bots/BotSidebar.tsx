@@ -1,6 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
-import { CircleAlertIcon, InboxIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, InboxIcon, MessageCirclePlusIcon, PlusIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import * as Schema from "effect/Schema";
 import type { ReactNode } from "react";
@@ -20,6 +20,7 @@ import { cn } from "../lib/utils";
 import { BotAvatar, BotAvatarStack } from "./BotAvatar";
 import { openBotDialog } from "./botDialogs";
 import { previewLine } from "./bots.logic";
+import { focusHomeComposer } from "./HomeComposer";
 import {
   type BotEntry,
   type RoomEntry,
@@ -27,6 +28,7 @@ import {
   useBotEnvironments,
   useInboxCount,
   useRoomEntries,
+  useRoomMembers,
   useBotsLoadState,
 } from "./state";
 import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
@@ -179,6 +181,35 @@ function useCloseMobileSidebar() {
   };
 }
 
+/** The top row of the sidebar: the home screen, with its message box ready to type in. */
+export function NewChatLink() {
+  const close = useCloseMobileSidebar();
+  const active = useRouterState({ select: (state) => state.location.pathname === "/bots" });
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          isActive={active}
+          render={
+            <Link
+              to="/bots"
+              onClick={() => {
+                close();
+                focusHomeComposer();
+              }}
+            />
+          }
+        >
+          <MessageCirclePlusIcon />
+          <span className="flex-1 truncate">
+            <T>New chat</T>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
 function InboxLink() {
   const gt = useGT();
   const count = useInboxCount();
@@ -268,14 +299,9 @@ function TwoLines({ title, line, strong }: { title: string; line: string; strong
 function RoomRow({ entry }: { entry: RoomEntry }) {
   const gt = useGT();
   const close = useCloseMobileSidebar();
-  const { environmentId, room } = entry;
+  const { room } = entry;
   const roomId = useParams({ strict: false, select: (params) => params.roomId });
-  const bots = useBotEntries();
-  const members = room.memberIds.flatMap((id) =>
-    bots.flatMap((item) =>
-      item.environmentId === environmentId && item.bot.id === id ? [item.bot] : [],
-    ),
-  );
+  const members = useRoomMembers(entry);
   const line =
     room.workingBotIds.length > 0
       ? gt`Working`
