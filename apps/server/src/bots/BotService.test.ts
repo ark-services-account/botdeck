@@ -450,12 +450,16 @@ it.effect("takes the person's approval for one change to a shared memory only", 
     assert.include(yield* refusal(memory.save(replace, { bot: leo })), "approve");
     assert.include(yield* refusal(memory.save(takeBack, { bot: leo })), "approve");
     assert.include(yield* refusal(memory.delete({ id: shared.id }, { bot: leo })), "approve");
+    assert.deepEqual((yield* memory.list({ botId: null })).memories, [shared]);
+    const expected = { botId: null, text: shared.text, updatedAt: shared.updatedAt };
     const mayReplace = yield* approved({ type: "save", ...replace }, leo);
     const mayDelete = yield* approved({ type: "delete", id: shared.id }, leo);
 
     // The person rewrites it while they are being asked. Their words stay.
     yield* TestClock.adjust("1 minute");
     yield* memory.save({ id: shared.id, botId: null, text: "Invoices go to Cat." });
+    assert.include(yield* refusal(memory.save({ ...replace, expected })), "changed");
+    assert.include(yield* refusal(memory.delete({ id: shared.id, expected })), "changed");
     assert.include(yield* refusal(memory.save(replace, mayReplace)), "The person wrote this");
     assert.include(
       yield* refusal(memory.delete({ id: shared.id }, mayDelete)),

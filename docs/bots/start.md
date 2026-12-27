@@ -30,9 +30,17 @@ The usage bar shows the first reported subscription window. Open it for the othe
 
 ## Shared brain
 
-Open **Shared brain** and choose the Markdown folder you already sync with your other tools. Find notes by file name or folder. Reopen the folder after a reload or to see new files. Browsers without a folder picker may require a computer. This viewer does not run a sync service.
+Open **Shared brain** to view, add, edit or forget memories shared with every bot on that computer. Changes appear on connected devices. **Add to chat** quotes a memory in a draft without sending it. If a memory changed while you were editing it, copy your draft, cancel and review the latest version before saving.
 
-Review an excerpt and remove sensitive content. **Add to chat** appends a quotation to the general chat draft for you to check before sending. To give all bots a fact, choose **Share with every bot**. This saves a copy in their shared memory on the selected computer. Later changes to the note do not change that copy. A bot's **Memory** section lets you edit or forget it. Use **Download as markdown** on a memory to save it back into your synced folder. General chats do not automatically receive private notes.
+**On this device** opens a local Markdown folder. Review an excerpt before sharing a copy. The folder picker alone does not synchronise files. A separate sync client can use the shared memory API to keep a designated set of notes in sync. General chats do not automatically receive private notes.
+
+### Upgrading from 0.1.0
+
+If **Shared brain** only offers **Open brain folder**, update the computer that runs BotDeck and reload the client. The Windows app loads the interface from that computer. You can keep the existing Windows installation.
+
+| Folder viewer in 0.1.0                         | Shared memory on the updated computer                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------ |
+| ![Folder picker](screenshots/brain-folder.png) | ![Shared memories with a separate local folder picker](screenshots/brain-shared.png) |
 
 ## Switch from Grokbot
 

@@ -69,6 +69,19 @@ export class BotMemory extends Context.Service<
 
 const noMemory = () => new BotsError({ code: "not_found", message: "That memory does not exist." });
 
+const checkVersion = (previous: BotMemoryEntry | null, expected: BotMemorySaveInput["expected"]) =>
+  expected &&
+  (previous?.botId !== expected.botId ||
+    previous.updatedAt !== expected.updatedAt ||
+    previous.text !== expected.text)
+    ? Effect.fail(
+        new BotsError({
+          code: "invalid",
+          message: "This memory changed. Check the latest version before trying again.",
+        }),
+      )
+    : Effect.void;
+
 const stateOf = (change: BotMemoryChange, previous: BotMemoryEntry | null, botId: BotId) =>
   JSON.stringify([
     botId,
@@ -148,6 +161,7 @@ const make = Effect.gen(function* () {
     }
     yield* mustBeApproved({ type: "save", ...input }, as);
     const previous = input.id === undefined ? null : yield* editable(input.id, as?.bot.id);
+    yield* checkVersion(previous, input.expected);
     const now = DateTime.formatIso(yield* DateTime.now);
     const written = {
       botId: input.botId,
@@ -186,11 +200,11 @@ const make = Effect.gen(function* () {
   }, saving.withPermit);
 
   const remove: BotMemory["Service"]["delete"] = Effect.fn("BotMemory.delete")(function* (
-    { id },
+    { id, expected },
     as,
   ) {
     yield* mustBeApproved({ type: "delete", id }, as);
-    yield* editable(id, as?.bot.id);
+    yield* checkVersion(yield* editable(id, as?.bot.id), expected);
     yield* store.deleteMemory(id);
     return { ok: true } as const;
   }, saving.withPermit);

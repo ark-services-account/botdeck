@@ -120,17 +120,25 @@ export const BotMemory = Schema.Struct({
 });
 export type BotMemory = typeof BotMemory.Type;
 
-export const BotMemoryListInput = Schema.Struct({ botId: BotId });
+export const BotMemoryListInput = Schema.Struct({ botId: Schema.NullOr(BotId) });
 export type BotMemoryListInput = typeof BotMemoryListInput.Type;
 export const BotMemoryListResult = Schema.Struct({ memories: Schema.Array(BotMemory) });
 export type BotMemoryListResult = typeof BotMemoryListResult.Type;
+const expectedMemory = Schema.optionalKey(
+  Schema.Struct({
+    botId: Schema.NullOr(BotId),
+    updatedAt: IsoDateTime,
+    text: Schema.String,
+  }),
+);
 export const BotMemorySaveInput = Schema.Struct({
+  expected: expectedMemory,
   id: Schema.optionalKey(BotMemoryId),
   botId: Schema.NullOr(BotId),
   text: TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_MEMORY_MAX)),
 });
 export type BotMemorySaveInput = typeof BotMemorySaveInput.Type;
-export const BotMemoryDeleteInput = Schema.Struct({ id: BotMemoryId });
+export const BotMemoryDeleteInput = Schema.Struct({ id: BotMemoryId, expected: expectedMemory });
 export type BotMemoryDeleteInput = typeof BotMemoryDeleteInput.Type;
 
 export const BotRule = Schema.Struct({

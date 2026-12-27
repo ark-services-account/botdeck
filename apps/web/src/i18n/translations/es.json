@@ -10520,7 +10520,7 @@
   "219336fd69a402e9": "Abrir carpeta de memoria",
   "1257bafa549ab909": "Buscar nota",
   "93206e867db430ec": "Compartido con todos los bots",
-  "ac1ff51238f3ccde": "Abre la carpeta Markdown sincronizada en este dispositivo. Las notas son locales hasta que las compartas.",
+  "1e35b39c4e9cd969": "Los recuerdos compartidos se actualizan en todos tus dispositivos. Las notas locales son privadas hasta que las compartas.",
   "b810beed61070c6d": "Pide a un bot o al chat general que guarde el trabajo en shared/. Todos en este equipo podrán usarlo.",
   "ba8174370b4bca10": "Archivos no disponibles en este equipo.",
   "26138075430fb558": ["Descartar el error del proveedor ", ["provider"]],
