@@ -144,7 +144,16 @@ export const ClaudeSdkFrames = {
   },
 
   assistantError: (
-    error: "authentication_failed" | "invalid_request" | "rate_limit" | "server_error" | undefined,
+    error:
+      | "account_on_hold"
+      | "authentication_failed"
+      | "billing_error"
+      | "invalid_request"
+      | "oauth_org_not_allowed"
+      | "rate_limit"
+      | "server_error"
+      | "verification_required"
+      | undefined,
     o: {
       readonly uuid?: string;
       readonly text?: string;

@@ -5808,6 +5808,29 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
+  // bots: a bot moves to its next model when the account itself is turned down
+  it.effect.each([
+    "oauth_org_not_allowed",
+    "account_on_hold",
+    "verification_required",
+    "billing_error",
+  ] as const)("marks the account as out of reach on %s and keeps Claude's text", (error) =>
+    Effect.gen(function* () {
+      const text = "Claude Code can't use your Claude subscription";
+      const h = yield* makeClaudeHarness();
+      yield* h.startTurn("Continue.");
+      yield* h.claude.emitAll([
+        F.assistantError(error, { text }),
+        F.result({ result: text, isError: true, terminalReason: "api_error", apiErrorStatus: 403 }),
+      ]);
+      const terminal = yield* h.awaitTerminal(1);
+      assert.equal(terminal.status, "failed");
+      if (terminal.status !== "failed") return;
+      assert.isTrue(terminal.failure.signedOut);
+      assert.equal(terminal.failure.message, text);
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   it.effect("names an expired Claude login instead of the terminal API error", () =>
     Effect.gen(function* () {
       const configDir = "/synthetic/Claude config";
