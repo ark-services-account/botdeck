@@ -637,6 +637,11 @@ export interface AcpAdapterFlavor {
         ) => EffectAcpSchema.RequestPermissionResponse | undefined;
       }
     | undefined;
+  /**
+   * For an agent that hands on what T3 Code's own tool asks as another permission request for that
+   * tool, without the question: whether this request is for one of T3 Code's tools.
+   */
+  readonly isT3McpPermission?: (request: EffectAcpSchema.RequestPermissionRequest) => boolean;
   /** Grok Auto asks only about classifier refusals; T3 policy must not auto-approve them. */
   readonly permissionDisposition?: (
     policy: ProviderAdapter.ProviderAdapterRuntimePolicy,
@@ -2799,6 +2804,9 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
   yield* mcpSessions.recoversToolResultImages(options.instanceId);
   const { flavor, selfInvocation: self } = options;
+  if (flavor.isT3McpPermission !== undefined) {
+    yield* mcpSessions.showsApprovalRequests(options.instanceId);
+  }
   const callLauncher = yield* writeAcpMcpCallLauncher(host.paths.stateDir);
   const resolveExecutable = yield* SpawnExecutableResolution;
   const hostPlatform = yield* HostProcess.Platform;
@@ -8937,6 +8945,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           params: EffectAcpSchema.RequestPermissionRequest,
           generation: number,
           transportRequestId: string,
+          ownRequest?: McpProviderSessions.T3ApprovalRequest,
         ) {
           yield* closeTextStreams(context);
           const parsed = parsePermissionRequest(params);
@@ -8944,7 +8953,10 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             params.sessionId === (yield* Ref.get(activeSessionId))
               ? context.tools.get(params.toolCall.toolCallId)
               : undefined;
-          const presentation = flavor.approvalPresentation?.(params, parsed, tracked);
+          const presentation =
+            ownRequest === undefined
+              ? flavor.approvalPresentation?.(params, parsed, tracked)
+              : { requestKind: "mcp-elicitation" as const, prompt: ownRequest.message };
           const approvalOptions = flavor.approvalOptions?.(params);
           const nativeRequestId = params.toolCall.toolCallId;
           const requestId = yield* idAllocator.allocate.runtimeRequest({
@@ -8966,7 +8978,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const nodeId = idAllocator.derive.approvalNode({ requestId });
           const requestKind = presentation?.requestKind ?? providerRequestKind(parsed.kind);
           const prompt = presentation?.prompt ?? parsed.detail;
-          const subject = acpApprovalSubject(params, prompt); // bots:
+          const subject = ownRequest === undefined ? acpApprovalSubject(params, prompt) : undefined; // bots:
           const nativeItemRef = { driver, nativeId: nativeRequestId, strength: "weak" as const };
           const ordinal = yield* resolveItemOrdinal(
             context,
@@ -9024,6 +9036,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             ...(prompt === undefined ? {} : { prompt }),
             ...(subject === undefined ? {} : { subject }), // bots:
             ...(approvalOptions === undefined ? {} : { options: approvalOptions }),
+            ...(ownRequest?.pushHooks === undefined ? {} : { pushHooks: ownRequest.pushHooks }),
           };
           yield* Ref.update(pendingRuntimeRequests, (current) => {
             const updated = new Map(current);
@@ -10020,6 +10033,12 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                     )
                   : nativeParams;
               const transportRequestId = requestContext.requestId;
+              // T3 Code asks only when a person has to answer, so its own question is shown with
+              // its text and never answered here, whatever the runtime mode.
+              const ownRequest =
+                flavor.isT3McpPermission?.(params) === true
+                  ? yield* mcpSessions.nextApprovalRequest(input.threadId)
+                  : undefined;
               const permissionQuestion = flavor.extractPermissionQuestion?.(params);
               if (permissionQuestion !== undefined) {
                 const userInput = yield* requestUserInputWithAdmission(
@@ -10092,7 +10111,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                         : undefined,
                     ),
                   );
-                  if (disposition === "allow") {
+                  if (disposition === "allow" && ownRequest === undefined) {
                     const optionId = selectAutoApprovedPermissionOption(answerableParams);
                     return {
                       _tag: "Immediate" as const,
@@ -10123,6 +10142,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                       params,
                       handlerGeneration,
                       transportRequestId,
+                      ownRequest,
                     ),
                   };
                 }),
@@ -10178,7 +10198,14 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 !offeredOptions.some((option) => option.decision === "acceptForSession")
                   ? "accept"
                   : answered;
-              if (decision === "accept" || decision === "acceptForSession") {
+              if (ownRequest !== undefined) {
+                // Left before the agent carries the reply back: T3 Code goes by this answer.
+                yield* mcpSessions.answerApprovalRequests(
+                  input.threadId,
+                  ownRequest.message,
+                  decision === "accept" || decision === "acceptForSession",
+                );
+              } else if (decision === "accept" || decision === "acceptForSession") {
                 clientPolicyGrants.recordApproval({
                   toolKind: parsedPermission.kind,
                   scope: decision === "acceptForSession" ? "session" : "turn",

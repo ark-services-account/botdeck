@@ -1800,6 +1800,73 @@ describe("AntigravityAdapter html_render pages", () => {
   );
 });
 
+describe("AntigravityAdapter T3 Code's own questions", () => {
+  const message = "Mia wants to save this where every bot reads it:\n\n> The hill is Pendle.";
+  const permission = (toolCallId: string, title: string, rawInput: object) => ({
+    sessionId: SESSION_ID,
+    toolCall: { toolCallId, title, kind: "execute" as const, rawInput },
+    options: [
+      { optionId: "allow", name: "Allow", kind: "allow_once" as const },
+      { optionId: "deny", name: "Deny", kind: "reject_once" as const },
+    ],
+  });
+
+  it.effect.each([
+    { decision: "accept" as const, approved: true, optionId: "allow" },
+    { decision: "decline" as const, approved: false, optionId: "deny" },
+  ])("shows the question even with full access and keeps a $decision", (expected) =>
+    Effect.gen(function* () {
+      const threadId = ThreadId.make("thread-own-question");
+      const instanceId = ProviderInstanceId.make("antigravity-test");
+      const sessions = yield* McpProviderSessions.McpProviderSessions;
+      const outcomes: Array<EffectAcpSchema.RequestPermissionResponse> = [];
+      const remember = permission("call_remember", "Run mcp_t3-code_bot_remember?", {
+        text: "The hill is Pendle.",
+        shared: true,
+      });
+      let id = "";
+      const agy = yield* openAgyHarness({
+        threadId,
+        instanceId,
+        runtimeMode: "full-access",
+        runtime: () => ({
+          onPrompt: (_prompt, _options, controller) =>
+            Effect.gen(function* () {
+              // Before the tool runs there is no question yet, so full access lets it run.
+              outcomes.push(yield* controller.requestPermission(remember));
+              id = yield* sessions.recordApprovalRequest(threadId, { message, state: "pendle" });
+              // Another call meanwhile is not answered with the question's text.
+              outcomes.push(
+                yield* controller.requestPermission(
+                  permission("call_ls", "ls", { CommandLine: "ls" }),
+                ),
+              );
+              outcomes.push(yield* controller.requestPermission(remember));
+              return END_TURN;
+            }),
+        }),
+      });
+      assert.isTrue(yield* sessions.areApprovalRequestsShown(instanceId));
+      const turn = yield* agy.thread.startTurn("remember this");
+      const request = yield* turn.awaitRequest();
+      assert.equal(request.kind, "mcp-elicitation");
+      yield* turn.respond({ requestId: request.id, decision: expected.decision });
+      assert.equal((yield* turn.awaitTerminal()).status, "completed");
+      const cards = agy.harness.turnItems(turn).filter((item) => item.type === "approval_request");
+      assert.deepEqual(
+        cards.map((item) => item.type === "approval_request" && item.prompt),
+        [message],
+      );
+      assert.deepEqual(
+        outcomes.map(({ outcome }) => outcome.outcome === "selected" && outcome.optionId),
+        ["allow", "allow", expected.optionId],
+      );
+      const kept = yield* sessions.takeApprovalRequest(threadId, id);
+      assert.equal(kept?.approved, expected.approved);
+    }).pipe(Effect.provide(layerSession)),
+  );
+});
+
 describe("AntigravityAdapter work after the prompt ends", () => {
   it.effect("continues in one run when a finished daemon wakes the agent", () =>
     Effect.gen(function* () {

@@ -145,6 +145,10 @@ export class McpProviderSessions extends Context.Service<
       threadId: ThreadId,
       message: string,
     ) => Effect.Effect<KeptApprovalRequest | undefined>;
+    /** The oldest request the person has not answered, for a client that hands on no message. */
+    readonly nextApprovalRequest: (
+      threadId: ThreadId,
+    ) => Effect.Effect<KeptApprovalRequest | undefined>;
     readonly forgetApprovalRequest: (threadId: ThreadId, id: string) => Effect.Effect<void>;
     // An adapter that shows T3's own requests says so for its provider instance and passes on
     // each answer the person gave in the app. It is handed the message and no id, so the answer
@@ -517,6 +521,13 @@ const make = Effect.gen(function* () {
         );
       },
     ),
+    nextApprovalRequest: Effect.fn("McpProviderSessions.nextApprovalRequest")(function (threadId) {
+      return Ref.get(store).pipe(
+        Effect.map((current) =>
+          current.approvalRequests.get(threadId)?.find((kept) => kept.approved === undefined),
+        ),
+      );
+    }),
     forgetApprovalRequest: Effect.fn("McpProviderSessions.forgetApprovalRequest")(
       function (threadId, id) {
         return Effect.asVoid(takeApprovalRequest(threadId, id));

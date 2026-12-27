@@ -38,7 +38,11 @@ const approvalFor = Effect.fnUntraced(function* (
   const memory = yield* BotMemory.BotMemory;
   const review = yield* memory.review(change, bot).pipe(Effect.mapError(toFailure));
   if (review === null) return {};
-  const answer = yield* McpClientInput.askApproval({ key: "bot-shared-memory", ...review });
+  const answer = yield* McpClientInput.askApproval({
+    key: "bot-shared-memory",
+    inAppOnly: true,
+    ...review,
+  });
   if (answer === "accepted") return { approved: review.state };
   return yield* refused(
     answer === "asked"
@@ -107,6 +111,7 @@ export const layer = McpToolAccess.toLayer(BotToolkit, {
       if (Object.keys(changes).length === 0) return { title: bot.title, brief: bot.brief };
       const answer = yield* McpClientInput.askApproval({
         key: "bot-update-self",
+        inAppOnly: true,
         // The whole change, so an approval counts only for the text the person read.
         state: `${bot.id}\ntitle: ${changes.title ?? "same"}\nbrief: ${changes.brief ?? "same"}`,
         message: [

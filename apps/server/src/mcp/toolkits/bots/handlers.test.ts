@@ -2,6 +2,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -47,6 +48,7 @@ const serve = Effect.gen(function* () {
   const botContext = yield* Layer.build(layerBotsTest);
   const registryContext = yield* Layer.build(layerSessionRegistry);
   const registry = Context.get(registryContext, McpSessionRegistry.McpSessionRegistry);
+  const sessionsContext = yield* Layer.build(McpProviderSessions.layer);
   yield* HttpRouter.serve(
     McpHttpServer.layerMcpTransport(
       McpHttpServer.toolkitRegistration(BotToolkit, BotHandlers.layer),
@@ -58,7 +60,7 @@ const serve = Effect.gen(function* () {
           Context.pick(BotStore.BotStore, BotService.BotService, BotMemory.BotMemory)(botContext),
         ),
       ),
-      Layer.provide(Layer.succeedContext(registryContext)),
+      Layer.provide(Layer.succeedContext(Context.merge(registryContext, sessionsContext))),
     ),
     { disableListenLog: true, disableLogger: true },
   ).pipe(Layer.build);
@@ -146,6 +148,7 @@ const serve = Effect.gen(function* () {
     bots: Context.get(botContext, BotService.BotService),
     identity: Context.get(botContext, BotIdentity.BotIdentity),
     memory: Context.get(botContext, BotMemory.BotMemory),
+    sessions: Context.get(sessionsContext, McpProviderSessions.McpProviderSessions),
   };
 });
 
@@ -203,19 +206,26 @@ it.effect("lets a bot keep its own memories, know its team and not rewrite itsel
 
 it.effect("asks the person before a bot changes what every bot reads", () =>
   Effect.gen(function* () {
-    const { agentIn, bots, memory } = yield* serve;
+    const { agentIn, bots, memory, sessions } = yield* serve;
     const mia = yield* bots.create({ name: "Mia", modelSelection });
     const leo = yield* bots.create({ name: "Leo", modelSelection });
     const agent = yield* agentIn(mia.threadId);
     const everyones = Effect.map(memory.list({ botId: leo.id }), ({ memories }) => memories);
     /** The whole exchange, with the message the person saw. */
-    const asked = Effect.fnUntraced(function* (name: string, args: object, action: string) {
+    const asked = Effect.fnUntraced(function* (
+      name: string,
+      args: object,
+      action: string,
+      inApp = action === "accept",
+    ) {
       const question = yield* agent.callAsking(name, args);
+      const message = question.inputRequests?.["bot-shared-memory"]?.params.message;
+      if (inApp) yield* sessions.answerApprovalRequests(mia.threadId, message ?? "", true);
       const reply = yield* agent.callAsking(name, args, {
         inputResponses: { "bot-shared-memory": { action } },
         requestState: question.requestState,
       });
-      return { message: question.inputRequests?.["bot-shared-memory"]?.params.message, reply };
+      return { message, reply };
     });
     const fact = { text: "Prefers short replies.", shared: true };
 
@@ -223,6 +233,14 @@ it.effect("asks the person before a bot changes what every bot reads", () =>
     const unable = yield* agent.call("bot_remember", fact);
     assert.isTrue(unable.isError);
     assert.include(JSON.stringify(unable), "Tell them in your reply");
+    // Nor does one that cannot show T3 Code's question to the person.
+    const blind = yield* agent.callAsking("bot_remember", fact);
+    assert.isTrue(blind.isError);
+    assert.isUndefined(blind.inputRequests);
+    yield* sessions.showsApprovalRequests(ProviderInstanceId.make("codex"));
+    // The agent's word that the person agreed is not the person's answer.
+    assert.isTrue((yield* asked("bot_remember", fact, "accept", false)).reply.isError);
+    assert.deepEqual(yield* everyones, []);
     const declined = yield* asked("bot_remember", fact, "decline");
     assert.isTrue(declined.reply.isError);
     assert.deepEqual(yield* everyones, []);
