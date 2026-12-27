@@ -202,7 +202,7 @@ const botRequestAtom = Atom.family((botId: string) =>
 const NO_RULES: ReadonlyArray<BotRule> = Object.freeze([]);
 const NO_ACTIVITY: ReadonlyArray<BotActivity> = Object.freeze([]);
 
-const snapshotAtom = Atom.family((environmentId: EnvironmentId) =>
+export const snapshotAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => AsyncResult.getOrElse(get(liveAtom(environmentId)), () => null)).pipe(
     Atom.withLabel(`web-bots:snapshot:${environmentId}`),
   ),

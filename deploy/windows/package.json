@@ -1,0 +1,36 @@
+{
+  "name": "botdeck-windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chat with your bots on a private computer",
+  "author": "BotDeck",
+  "main": "main.cjs",
+  "build": {
+    "appId": "app.botdeck.client",
+    "productName": "BotDeck",
+    "electronVersion": "44.12.2",
+    "files": [
+      "main.cjs",
+      "connect.html",
+      "connect.js",
+      "icon.png"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icon.png",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerSidebar": "sidebar.bmp",
+      "uninstallerSidebar": "sidebar.bmp",
+      "artifactName": "BotDeck-Setup-${version}-x64.exe",
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

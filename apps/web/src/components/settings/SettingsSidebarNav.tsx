@@ -1,3 +1,4 @@
+import { BotSettings, showSetting } from "../../bots/SwitchBots"; // bots:
 import {
   lazy,
   Suspense,
@@ -161,10 +162,16 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const [scrollActiveResult, setScrollActiveResult] = useState(true);
   const mcpIssues = useAtomValue(mcpFailuresByEnvironmentAtom);
   const searchableItems = useAvailableSettingsSearchItems();
+  const [advanced, setAdvanced] = useState(false); // bots:
   const navGroups = settingsNavGroups(
     useHasSecretProvidersEnvironment(),
     useHasMcpGatewayEnvironment(),
-  );
+  )
+    .map((group) => ({
+      ...group,
+      paths: group.paths.filter((to) => showSetting(to, activePath, advanced)),
+    }))
+    .filter((group) => group.paths.length > 0); // bots:
   const results = searchSettings(query, searchableItems, m);
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;
@@ -511,6 +518,8 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                       </SidebarMenu>
                     );
                   })}
+                  <BotSettings advanced={advanced} onToggle={() => setAdvanced(!advanced)} />{" "}
+                  {/* bots: */}
                   {navGroups.map((group, index) => (
                     <div
                       key={group.heading}

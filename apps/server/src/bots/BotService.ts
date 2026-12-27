@@ -563,6 +563,8 @@ const make = Effect.gen(function* () {
     Effect.catchCause((cause) => Effect.logWarning(message, cause));
   yield* forkParked(
     Effect.gen(function* () {
+      // General chats share the computer even before the first bot exists.
+      yield* ensureComputer().pipe(exclusively, logged("Could not prepare the chat computer."));
       yield* store
         .reserved()
         .pipe(

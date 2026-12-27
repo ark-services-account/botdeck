@@ -381,6 +381,7 @@ import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
+import { ChatStatus } from "../bots/ComputerStatus"; // bots:
 import { BotChatHeader } from "../bots/BotChatHeader";
 import { BotDetailsPanel } from "../bots/BotDetailsPanel";
 import { useBotForThread, useIsBotThread } from "../bots/state";
@@ -4179,6 +4180,25 @@ export default function ChatView(props: ChatViewProps) {
         inert={rightPanelMaximized}
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
+        {/* bots: live usage and compaction controls */}
+        {!embedded && activeThreadRef && (
+          <ChatStatus
+            thread={activeThreadRef}
+            contextWindow={activeContextWindow}
+            providerInstanceId={activeProviderInstanceId}
+            model={activeUsageModel}
+            sources={serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES}
+            available={manualCompactionProviderAvailable && canOperateThread}
+            idle={
+              !compactDisabled &&
+              !pendingHandoff &&
+              !freshSessionPending &&
+              !hasHeldQueuedRuns &&
+              multipleModelSelections === null
+            }
+            compact={onComposerCompactContextStable}
+          />
+        )}
         {embedded ? null : (
           <header
             ref={threadPanelPopoverAnchorRef}

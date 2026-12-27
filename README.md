@@ -4,9 +4,9 @@
 
 <h1 align="center">BotDeck</h1>
 
-BotDeck gives you a few named AI bots that work on your own computer. Each bot has its own chat, brief and memory. They share one folder and one browser, can message each other, and ask before they do anything you have told them to check first.
+Start a general chat or give a task to a named bot on your own computer. Each bot has its own chat, brief and memory. They share one folder and one browser, can message each other, and ask before they do anything you have told them to check first.
 
-The bots run on subscriptions you already pay for: ChatGPT, Claude or Gemini. You use it in a browser, or install it on your phone from the browser.
+The bots run on subscriptions you already pay for: ChatGPT, Claude or Gemini. Use it on Windows, in a browser or as a web app on your phone.
 
 **This is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). It is not affiliated with T3 Tools, Inc.** Most of the code here is theirs.
 
@@ -18,7 +18,7 @@ The bots run on subscriptions you already pay for: ChatGPT, Claude or Gemini. Yo
 
 ## Where it stands
 
-BotDeck is early. Expect bugs, and expect things to change. There are no releases: you run the latest commit. It is made for one person on their own machine, so there are no teams or user accounts, and nobody hosts it for you.
+BotDeck is early. Expect bugs, and expect things to change. [Download the Windows client and Linux computer installer](https://github.com/ark-services-account/botdeck/releases/latest). See [getting started](docs/bots/start.md) for pairing, shared notes and importing a team. It is made for one person on their own machine, so there are no teams or user accounts, and nobody hosts it for you.
 
 What bots can do today:
 

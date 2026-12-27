@@ -44,7 +44,7 @@ export function useBotModelLabel(environmentId: EnvironmentId, selection: ModelS
   return model ? getTriggerDisplayModelName(model, entry?.driverKind) : selection.model;
 }
 
-function ModelPicker({
+export function ModelPicker({
   environmentId,
   models,
   selection,
