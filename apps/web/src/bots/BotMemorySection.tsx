@@ -1,4 +1,10 @@
-import { BOT_MEMORY_MAX, type BotMemory, type BotMemorySaveInput } from "@t3tools/contracts";
+import {
+  BOT_MEMORY_MAX,
+  type BotId,
+  type EnvironmentId,
+  type BotMemory,
+  type BotMemorySaveInput,
+} from "@t3tools/contracts";
 import { DownloadIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
@@ -17,13 +23,26 @@ import { SectionNote, SectionSkeleton } from "./BotSectionParts";
 import type { BotEntry } from "./state";
 
 export function BotMemorySection({ entry }: { entry: BotEntry }) {
+  return <Memories environmentId={entry.environmentId} botId={entry.bot.id} />;
+}
+
+function version({ botId, updatedAt, text }: BotMemory) {
+  return { botId, updatedAt, text };
+}
+
+type Target = { environmentId: EnvironmentId; botId: BotId | null };
+
+export function Memories({
+  environmentId,
+  botId,
+  onAdd,
+}: Target & { onAdd?: (text: string) => void }) {
   const gt = useGT();
-  const { environmentId, bot } = entry;
   const canManage = useCanManageBots(environmentId);
   const live = useEnvironmentQuery(
-    serverEnvironment.botMemoriesLive({ environmentId, input: { botId: bot.id } }),
+    serverEnvironment.botMemoriesLive({ environmentId, input: { botId } }),
   );
-  const [editing, setEditing] = useState<BotMemory["id"] | "new" | null>(null);
+  const [editing, setEditing] = useState<BotMemory | "new" | null>(null);
   const remove = useAtomCommand(serverEnvironment.deleteBotMemory, { reportFailure: false });
   const act = useBotAction();
   const forget = async (memory: BotMemory) => {
@@ -32,7 +51,10 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
       (await requestConfirmDialog(message, { variant: "destructive" })) ?? window.confirm(message)
     ))
       return;
-    await act(gt`Could not forget that`, remove({ environmentId, input: { id: memory.id } }));
+    await act(
+      gt`Could not forget that`,
+      remove({ environmentId, input: { id: memory.id, expected: version(memory) } }),
+    );
   };
   if (live.data === null) {
     return live.error ? <SectionNote>{live.error}</SectionNote> : <SectionSkeleton />;
@@ -41,7 +63,11 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
   return (
     <div className="flex flex-col gap-3">
       <SectionNote>
-        <T>What it knows in every chat. It adds to this as you talk.</T>
+        {botId === null ? (
+          <T>Shared with every bot</T>
+        ) : (
+          <T>What it knows in every chat. It adds to this as you talk.</T>
+        )}
       </SectionNote>
       {memories.length === 0 && editing !== "new" ? (
         <SectionNote>
@@ -50,33 +76,44 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
       ) : (
         <ul className="flex flex-col divide-y divide-border/60">
           {memories.map((memory) =>
-            editing === memory.id ? (
+            editing && editing !== "new" && editing.id === memory.id ? (
               <li key={memory.id} className="py-2">
-                <MemoryForm entry={entry} memory={memory} onClose={() => setEditing(null)} />
+                <MemoryForm
+                  environmentId={environmentId}
+                  botId={botId}
+                  memory={editing}
+                  onClose={() => setEditing(null)}
+                />
               </li>
             ) : (
               <li key={memory.id} className="group/memory flex items-start gap-1 py-2">
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <p className="text-sm whitespace-pre-wrap wrap-anywhere">{memory.text}</p>
-                  <Button
-                    variant="ghost-muted"
-                    size="xs"
-                    onClick={() =>
-                      downloadPlanAsTextFile(
-                        "botdeck-" + memory.id.replace(/[^a-z0-9-]/gi, "-") + ".md",
-                        memory.text + "\n",
-                      )
-                    }
-                  >
-                    <DownloadIcon />
-                    <T>Download as markdown</T>
-                  </Button>
-                  {memory.botId === null ? (
+                  {onAdd ? (
+                    <Button size="xs" variant="ghost-muted" onClick={() => onAdd(memory.text)}>
+                      <T>Add to chat</T>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="ghost-muted"
+                      size="xs"
+                      onClick={() =>
+                        downloadPlanAsTextFile(
+                          "botdeck-" + memory.id.replace(/[^a-z0-9-]/gi, "-") + ".md",
+                          memory.text + "\n",
+                        )
+                      }
+                    >
+                      <DownloadIcon />
+                      <T>Download as markdown</T>
+                    </Button>
+                  )}
+                  {botId !== null && memory.botId === null ? (
                     <Badge size="sm" variant="secondary">
                       <T>Shared with every bot</T>
                     </Badge>
                   ) : null}
-                  {memory.author && memory.author.botId !== bot.id ? (
+                  {memory.author && memory.author.botId !== botId ? (
                     <span className="text-xs text-muted-foreground">
                       <T>
                         Saved by <Var>{memory.author.name}</Var>
@@ -90,7 +127,7 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
                       size="icon-xs"
                       variant="ghost-muted"
                       aria-label={gt`Edit memory`}
-                      onClick={() => setEditing(memory.id)}
+                      onClick={() => setEditing(memory)}
                     >
                       <PencilIcon />
                     </Button>
@@ -109,8 +146,13 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
           )}
         </ul>
       )}
-      {!canManage ? null : editing === "new" ? (
-        <MemoryForm entry={entry} memory={null} onClose={() => setEditing(null)} />
+      {!canManage || (editing && editing !== "new") ? null : editing === "new" ? (
+        <MemoryForm
+          environmentId={environmentId}
+          botId={botId}
+          memory={null}
+          onClose={() => setEditing(null)}
+        />
       ) : (
         <div>
           <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
@@ -123,11 +165,11 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
 }
 
 function MemoryForm({
-  entry,
+  environmentId,
+  botId,
   memory,
   onClose,
-}: {
-  entry: BotEntry;
+}: Target & {
   memory: BotMemory | null;
   onClose: () => void;
 }) {
@@ -142,11 +184,11 @@ function MemoryForm({
     if (saving || text.trim() === "") return;
     setSaving(true);
     const input: BotMemorySaveInput = {
-      ...(memory ? { id: memory.id } : {}),
-      botId: shared ? null : entry.bot.id,
+      ...(memory ? { id: memory.id, expected: version(memory) } : {}),
+      botId: shared ? null : botId,
       text: text.trim(),
     };
-    const result = await save({ environmentId: entry.environmentId, input });
+    const result = await save({ environmentId, input });
     setError(failureOf(result)?.message ?? null);
     setSaving(false);
     if (result._tag === "Success") onClose();
@@ -170,10 +212,12 @@ function MemoryForm({
         disabled={saving}
         onChange={(event) => setText(event.target.value)}
       />
-      <label className="flex cursor-pointer items-center gap-2 text-xs">
-        <Checkbox checked={shared} disabled={saving} onCheckedChange={setShared} />
-        <T>Share with every bot</T>
-      </label>
+      {botId !== null && (
+        <label className="flex cursor-pointer items-center gap-2 text-xs">
+          <Checkbox checked={shared} disabled={saving} onCheckedChange={setShared} />
+          <T>Share with every bot</T>
+        </label>
+      )}
       {error ? (
         <p role="alert" className="text-xs text-destructive-foreground">
           {error}

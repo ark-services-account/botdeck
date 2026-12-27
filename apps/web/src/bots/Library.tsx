@@ -17,6 +17,7 @@ import { serverEnvironment } from "../state/server";
 import { useEnvironmentScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useBotFailure, useCanManageBots } from "./botCommands";
+import { Memories } from "./BotMemorySection";
 import { closeBotDialog } from "./botDialogs";
 import { generalDraftAtom } from "./HomeComposer";
 import { ComputerChoice } from "./GeneralComposer";
@@ -30,7 +31,8 @@ export function Library({ brain }: { brain: boolean }) {
         <DialogDescription>
           {brain ? (
             <T>
-              Open your synced Markdown folder on this device. Notes stay local until you share one.
+              Shared memories update on all your devices. Local notes stay private until you share
+              them.
             </T>
           ) : (
             <T>
@@ -42,7 +44,7 @@ export function Library({ brain }: { brain: boolean }) {
       </DialogHeader>
       <DialogPanel>
         {brain ? (
-          <Brain />
+          <SharedBrain />
         ) : (
           <ComputerChoice>{(id) => <Artifacts key={id} environmentId={id} />}</ComputerChoice>
         )}
@@ -194,6 +196,34 @@ async function readNote(file: File) {
   return file.text();
 }
 
+function useAddToChat() {
+  const addToDraft = useAtomSet(generalDraftAtom);
+  const navigate = useNavigate();
+  return (text: string) => {
+    const quote = text.trim().replace(/^/gm, "> ");
+    addToDraft((previous) => [previous.trimEnd(), quote].filter(Boolean).join("\n\n") + "\n\n");
+    closeBotDialog();
+    void navigate({ to: "/bots" });
+  };
+}
+
+function SharedBrain() {
+  const add = useAddToChat();
+  return (
+    <div className="flex flex-col gap-4">
+      <ComputerChoice>
+        {(id) => <Memories key={id} environmentId={id} botId={null} onAdd={add} />}
+      </ComputerChoice>
+      <div className="flex flex-col gap-2 border-t pt-4">
+        <h3 className="text-sm font-medium">
+          <T>On this device</T>
+        </h3>
+        <Brain />
+      </div>
+    </div>
+  );
+}
+
 function Brain() {
   const gt = useGT();
   const [notes, setNotes] = useAtom(notesAtom);
@@ -326,16 +356,8 @@ function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
   const gt = useGT();
   const save = useAtomCommand(serverEnvironment.saveBotMemory, { reportFailure: false });
   const failureOf = useBotFailure();
-  const addToDraft = useAtomSet(generalDraftAtom);
-  const navigate = useNavigate();
+  const add = useAddToChat();
   if (!canManage) return null;
-  const add = () => {
-    if (!draft?.trim()) return;
-    const quote = draft.trim().replace(/^/gm, "> ");
-    addToDraft((previous) => [previous.trimEnd(), quote].filter(Boolean).join("\n\n") + "\n\n");
-    closeBotDialog();
-    void navigate({ to: "/bots" });
-  };
   async function share() {
     if (!draft || saving) return;
     setSaving(true);
@@ -373,7 +395,7 @@ function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
             onChange={(e) => setDraft(e.target.value)}
           />
           <div className="flex flex-wrap gap-2">
-            <Button disabled={saving || !draft.trim()} onClick={add}>
+            <Button disabled={saving || !draft.trim()} onClick={() => add(draft)}>
               <T>Add to chat</T>
             </Button>
             {bots?.length ? (
