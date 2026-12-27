@@ -21,7 +21,7 @@ import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 /** Kept while the person looks elsewhere in the app, so a half-written message is still here. */
 const draftAtom = Atom.make("").pipe(Atom.keepAlive, Atom.withLabel("web-bots:home-draft"));
 
-const generalDraftAtom = Atom.make("").pipe(
+export const generalDraftAtom = Atom.make("").pipe(
   Atom.keepAlive,
   Atom.withLabel("web-bots:general-draft"),
 );

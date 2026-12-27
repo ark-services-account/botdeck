@@ -1235,7 +1235,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
-  const [threadSectionOpen, setThreadSectionOpen] = useSidebarSection("threads"); // bots:
+  const [threadSectionOpen, setThreadSectionOpen] = useSidebarSection(
+    "threads",
+    projects.length > 0,
+  ); // bots:
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const threads =
     excludedEnvironmentIds.size === 0

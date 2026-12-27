@@ -32,7 +32,7 @@ The usage bar shows the first reported subscription window. Open it for the othe
 
 Open **Shared brain** and choose the Markdown folder you already sync with your other tools. Find notes by file name or folder. Reopen the folder after a reload or to see new files. Browsers without a folder picker may require a computer. This viewer does not run a sync service.
 
-To give bots a fact, review the excerpt, remove sensitive content and choose **Share with every bot**. This saves a copy in their shared memory on the selected computer. Later changes to the note do not change that copy. A bot's **Memory** section lets you edit or forget it. General chats do not automatically receive private notes.
+Review an excerpt and remove sensitive content. **Add to chat** appends a quotation to the general chat draft for you to check before sending. To give all bots a fact, choose **Share with every bot**. This saves a copy in their shared memory on the selected computer. Later changes to the note do not change that copy. A bot's **Memory** section lets you edit or forget it. Use **Download as markdown** on a memory to save it back into your synced folder. General chats do not automatically receive private notes.
 
 ## Switch from Grokbot
 

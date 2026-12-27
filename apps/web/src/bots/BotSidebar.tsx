@@ -43,8 +43,8 @@ import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 
 const Expanded = Schema.Boolean;
 
-export const useSidebarSection = (section: "bots" | "rooms" | "threads") =>
-  useLocalStorage(`t3code:sidebar-section:${section}:v1`, section !== "threads", Expanded);
+export const useSidebarSection = (section: "bots" | "rooms" | "threads", expanded = true) =>
+  useLocalStorage(`t3code:sidebar-section:${section}:v1`, expanded, Expanded);
 
 /** Inbox, bots and rooms above the project threads. While the sidebar is searched it lists only matches. */
 export function BotSidebar({

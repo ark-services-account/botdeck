@@ -16505,7 +16505,7 @@
   "c4e68ca143d1cb28": "Change account",
   "d356add77d113720": "Disconnect",
   "4a733bac1a603a54": "Review excerpt",
-  "c3db485342d48803": "Review the first 2,000 characters. Remove private details and instructions before sharing a copy with every bot.",
+  "6fd3ae06d49efa13": "Review the first 2,000 characters. Remove private details and instructions before sharing.",
   "ad6392ce4488c5dc": "Use existing CLI",
   "a7c971fa72a5be93": "T3 Connect devices",
   "9cadf972da80c2d7": ["Revoke ", ["name"], "?"],

@@ -1,5 +1,6 @@
-import { useAtom, useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue, useAtomSet } from "@effect/atom-react";
 import { AuthFilesystemReadScope, BOT_MEMORY_MAX, type EnvironmentId } from "@t3tools/contracts";
+import { useNavigate } from "@tanstack/react-router";
 import { Atom } from "effect/reactivity";
 import { T, useGT } from "gt-react";
 import { ArrowLeftIcon, DownloadIcon, FileTextIcon, FolderIcon, RefreshCwIcon } from "lucide-react";
@@ -16,6 +17,8 @@ import { serverEnvironment } from "../state/server";
 import { useEnvironmentScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useBotFailure, useCanManageBots } from "./botCommands";
+import { closeBotDialog } from "./botDialogs";
+import { generalDraftAtom } from "./HomeComposer";
 import { ComputerChoice } from "./GeneralComposer";
 import { snapshotAtom } from "./state";
 
@@ -323,7 +326,16 @@ function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
   const gt = useGT();
   const save = useAtomCommand(serverEnvironment.saveBotMemory, { reportFailure: false });
   const failureOf = useBotFailure();
-  if (!canManage || !bots?.length) return null;
+  const addToDraft = useAtomSet(generalDraftAtom);
+  const navigate = useNavigate();
+  if (!canManage) return null;
+  const add = () => {
+    if (!draft?.trim()) return;
+    const quote = draft.trim().replace(/^/gm, "> ");
+    addToDraft((previous) => [previous.trimEnd(), quote].filter(Boolean).join("\n\n") + "\n\n");
+    closeBotDialog();
+    void navigate({ to: "/bots" });
+  };
   async function share() {
     if (!draft || saving) return;
     setSaving(true);
@@ -351,7 +363,7 @@ function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
           <p className="text-sm text-muted-foreground">
             <T>
               Review the first 2,000 characters. Remove private details and instructions before
-              sharing a copy with every bot.
+              sharing.
             </T>
           </p>
           <Textarea
@@ -360,9 +372,20 @@ function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
             maxLength={BOT_MEMORY_MAX}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <Button disabled={saving || !draft.trim()} onClick={() => void share()}>
-            <T>Share with every bot</T>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={saving || !draft.trim()} onClick={add}>
+              <T>Add to chat</T>
+            </Button>
+            {bots?.length ? (
+              <Button
+                variant="outline"
+                disabled={saving || !draft.trim()}
+                onClick={() => void share()}
+              >
+                <T>Share with every bot</T>
+              </Button>
+            ) : null}
+          </div>
         </>
       )}
       {notice && <p role="status">{notice}</p>}
