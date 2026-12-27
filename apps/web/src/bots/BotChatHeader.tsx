@@ -151,7 +151,7 @@ function WorkHeader({ threadRef, title }: { threadRef: ScopedThreadRef; title: s
       <Button
         size="icon-sm"
         variant="ghost"
-        aria-label={roomId ? gt`Back to the room` : gt`All bots`}
+        aria-label={roomId ? gt`Back to the room` : gt`New chat`}
         render={roomId ? <Link to="/rooms/$roomId" params={{ roomId }} /> : <Link to="/bots" />}
       >
         <ArrowLeftIcon />

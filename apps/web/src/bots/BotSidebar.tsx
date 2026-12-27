@@ -1,6 +1,13 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
-import { CircleAlertIcon, HouseIcon, InboxIcon, PlusIcon } from "lucide-react";
+import {
+  BrainIcon,
+  PanelsTopLeftIcon,
+  CircleAlertIcon,
+  SquarePenIcon,
+  InboxIcon,
+  PlusIcon,
+} from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import * as Schema from "effect/Schema";
 import type { ReactNode } from "react";
@@ -20,6 +27,7 @@ import { cn } from "../lib/utils";
 import { BotAvatar, BotAvatarStack } from "./BotAvatar";
 import { openBotDialog } from "./botDialogs";
 import { previewLine } from "./bots.logic";
+import { GeneralHistory } from "./GeneralComposer";
 import { focusHomeComposer } from "./HomeComposer";
 import {
   type BotEntry,
@@ -35,8 +43,8 @@ import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 
 const Expanded = Schema.Boolean;
 
-export const useSidebarSection = (section: "bots" | "rooms" | "threads") =>
-  useLocalStorage(`t3code:sidebar-section:${section}:v1`, true, Expanded);
+export const useSidebarSection = (section: "bots" | "rooms" | "threads", expanded = true) =>
+  useLocalStorage(`t3code:sidebar-section:${section}:v1`, expanded, Expanded);
 
 /** Inbox, bots and rooms above the project threads. While the sidebar is searched it lists only matches. */
 export function BotSidebar({
@@ -60,10 +68,16 @@ export function BotSidebar({
   const gt = useGT();
   const searching = search !== "";
   const loadState = useBotsLoadState();
-  if (searching && bots.length === 0 && rooms.length === 0) return null;
+
   return (
     <div className="flex flex-col gap-1 pb-2">
-      {searching ? null : <InboxLink />}
+      {searching ? null : (
+        <>
+          <LibraryLinks />
+          <InboxLink />
+        </>
+      )}
+      <GeneralHistory query={search} excluded={excludedEnvironmentIds} />
       {searching && bots.length === 0 ? null : (
         <Section
           title={<T>Bots</T>}
@@ -74,7 +88,7 @@ export function BotSidebar({
         >
           {bots.length === 0 && loadState === "loading" ? null : bots.length === 0 ? (
             <SidebarMenuItem>
-              <SidebarMenuButton render={<Link to="/bots" />}>
+              <SidebarMenuButton onClick={() => openBotDialog({ kind: "create-bot" })}>
                 {loadState === "ready" ? <PlusIcon /> : <CircleAlertIcon />}
                 <span>
                   {loadState === "ready" ? (
@@ -200,12 +214,33 @@ export function HomeLink() {
             />
           }
         >
-          <HouseIcon />
+          <SquarePenIcon />
           <span className="flex-1 truncate">
-            <T>Home</T>
+            <T>New chat</T>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+function LibraryLinks() {
+  const close = useCloseMobileSidebar();
+  return (
+    <SidebarMenu>
+      {[false, true].map((brain) => (
+        <SidebarMenuItem key={String(brain)}>
+          <SidebarMenuButton
+            onClick={() => {
+              close();
+              openBotDialog({ kind: "library", brain });
+            }}
+          >
+            {brain ? <BrainIcon /> : <PanelsTopLeftIcon />}
+            <span>{brain ? <T>Shared brain</T> : <T>Artifacts</T>}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
     </SidebarMenu>
   );
 }

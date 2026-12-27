@@ -1,5 +1,5 @@
 import { BOT_MEMORY_MAX, type BotMemory, type BotMemorySaveInput } from "@t3tools/contracts";
-import { PencilIcon, Trash2Icon } from "lucide-react";
+import { DownloadIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
 import { Textarea } from "../components/ui/textarea";
 import { requestConfirmDialog } from "../confirmDialog";
+import { downloadPlanAsTextFile } from "../proposedPlan";
 import { useEnvironmentQuery } from "../state/query";
 import { serverEnvironment } from "../state/server";
 import { useAtomCommand } from "../state/use-atom-command";
@@ -57,6 +58,19 @@ export function BotMemorySection({ entry }: { entry: BotEntry }) {
               <li key={memory.id} className="group/memory flex items-start gap-1 py-2">
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <p className="text-sm whitespace-pre-wrap wrap-anywhere">{memory.text}</p>
+                  <Button
+                    variant="ghost-muted"
+                    size="xs"
+                    onClick={() =>
+                      downloadPlanAsTextFile(
+                        "botdeck-" + memory.id.replace(/[^a-z0-9-]/gi, "-") + ".md",
+                        memory.text + "\n",
+                      )
+                    }
+                  >
+                    <DownloadIcon />
+                    <T>Download as markdown</T>
+                  </Button>
                   {memory.botId === null ? (
                     <Badge size="sm" variant="secondary">
                       <T>Shared with every bot</T>

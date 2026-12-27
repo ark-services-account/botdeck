@@ -1,4 +1,5 @@
 import { Dialog, DialogPopup } from "../components/ui/dialog";
+import { Library } from "./Library";
 import { BotDialogForm } from "./BotDialog";
 import { closeBotDialog, useBotDialog } from "./botDialogs";
 import { RoomDialogForm } from "./RoomDialog";
@@ -10,8 +11,10 @@ export function BotDialogHost() {
   const { open, sequence, request } = useBotDialog();
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : closeBotDialog())}>
-      <DialogPopup>
-        {request === null ? null : request.kind === "create-bot" ? (
+      <DialogPopup className={request?.kind === "library" ? "max-w-3xl" : undefined}>
+        {request === null ? null : request.kind === "library" ? (
+          <Library key={sequence} brain={request.brain} />
+        ) : request.kind === "create-bot" ? (
           <BotDialogForm key={sequence} entry={null} templateId={request.templateId} />
         ) : request.kind === "edit-bot" ? (
           <BotDialogForm key={sequence} entry={request.entry} templateId={undefined} />

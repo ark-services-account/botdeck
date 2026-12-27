@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'"
+    />
+    <title>Connect to BotDeck</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse at top right, #275357, #12262b 70%);
+        color: #fff9ed;
+        font:
+          16px/1.6 "Segoe UI",
+          sans-serif;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        padding: 32px;
+      }
+      main {
+        max-width: 490px;
+      }
+      h1 {
+        font: 44px/1.1 Georgia;
+        margin: 22px 0 12px;
+      }
+      p {
+        color: #c3d6d4;
+      }
+      input,
+      button {
+        font: inherit;
+        border: 0;
+        padding: 13px 18px;
+        border-radius: 12px;
+        width: 100%;
+        margin: 6px 0;
+      }
+      button {
+        background: #ffc168;
+        color: #12262b;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #ffd797;
+      }
+      small {
+        display: block;
+        margin-top: 18px;
+        color: #c3d6d4;
+      }
+      #error {
+        color: #ffbe96;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img width="78" src="icon.png" alt="BotDeck" />
+      <h1>Meet your computer</h1>
+      <p>
+        Connect to the machine that runs your chats, bots and routines. You can close this window
+        while they work.
+      </p>
+      <form>
+        <label for="url">BotDeck address or pairing link</label
+        ><input
+          id="url"
+          type="url"
+          placeholder="https://computer.example.com"
+          autocomplete="off"
+          spellcheck="false"
+          required
+          autofocus
+        />
+        <p role="alert" hidden id="error">
+          Could not connect. Check the address and your private network. Use HTTPS unless the
+          computer is on localhost.
+        </p>
+        <button>Connect to BotDeck &rarr;</button>
+      </form>
+      <small>Only connect to a computer you trust. Press Ctrl + L to change computers.</small>
+    </main>
+    <script src="connect.js"></script>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import { parseTransfer } from "./transfer";
 import type { BotId, EnvironmentId, ModelSelection, ProjectId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 
@@ -124,4 +125,11 @@ it("addresses the last bot picked, else the first within reach", () => {
   expect(addressedBot(bots, "deleted", ({ bot }) => bot.id === "otis")).toBe(bots[1]);
   expect(addressedBot(bots, "", () => false)).toBe(bots[0]);
   expect(addressedBot([], "juno", () => true)).toBeNull();
+});
+
+it("refuses duplicate or privileged entries before importing a team", () => {
+  const bot = { name: "Mira", title: "Editor", brief: "Review my drafts." };
+  expect(parseTransfer(JSON.stringify([bot]))).toEqual([bot]);
+  expect(parseTransfer(JSON.stringify([bot, { ...bot, name: "mira" }]))).toBeNull();
+  expect(parseTransfer(JSON.stringify([{ ...bot, runtimeMode: "full-access" }]))).toBeNull();
 });

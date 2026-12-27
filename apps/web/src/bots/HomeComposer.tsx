@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { useGT, useMessages } from "gt-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "../components/ui/button";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../components/ui/menu";
@@ -21,6 +21,10 @@ import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 /** Kept while the person looks elsewhere in the app, so a half-written message is still here. */
 const draftAtom = Atom.make("").pipe(Atom.keepAlive, Atom.withLabel("web-bots:home-draft"));
 
+export const generalDraftAtom = Atom.make("").pipe(
+  Atom.keepAlive,
+  Atom.withLabel("web-bots:general-draft"),
+);
 const HOME_COMPOSER_ID = "home-composer";
 
 /** Puts the caret in the message box when the home screen is already open. */
@@ -85,23 +89,25 @@ export function HomeComposer({ bots }: { bots: ReadonlyArray<BotEntry> }) {
 
 /** The message box itself. `onSend` resolves to why the message did not go, or null when it did. */
 export function HomeMessageBox({
-  bots,
+  bots = [],
   chosen,
   onChoose,
+  controls,
   disabledReason,
   onSend,
 }: {
-  bots: ReadonlyArray<BotEntry>;
-  chosen: BotEntry;
-  onChoose: (botId: string) => void;
+  bots?: ReadonlyArray<BotEntry>;
+  chosen?: BotEntry;
+  onChoose?: (botId: string) => void;
+  controls?: ReactNode;
   disabledReason: string | null;
   onSend: (text: string) => Promise<string | null>;
 }) {
   const gt = useGT();
-  const [text, setText] = useAtom(draftAtom);
+  const [text, setText] = useAtom(chosen ? draftAtom : generalDraftAtom);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { name } = chosen.bot;
+  const name = chosen?.bot.name ?? "BotDeck";
   const canSend = disabledReason === null && !sending && text.trim() !== "";
 
   const send = async () => {
@@ -135,7 +141,11 @@ export function HomeMessageBox({
           }}
         />
         <div className="flex items-center justify-between gap-2">
-          <BotChooser bots={bots} chosen={chosen} onChoose={onChoose} />
+          {chosen && onChoose ? (
+            <BotChooser bots={bots} chosen={chosen} onChoose={onChoose} />
+          ) : (
+            controls
+          )}
           <Button
             size="icon-sm-pill"
             aria-label={gt`Send`}

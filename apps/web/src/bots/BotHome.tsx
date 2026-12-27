@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { type ReactNode, useState } from "react";
@@ -9,6 +9,7 @@ import { BotAvatar, BotAvatarStack } from "./BotAvatar";
 import { openBotDialog } from "./botDialogs";
 import { dayPart, previewLine } from "./bots.logic";
 import { BOT_TEMPLATES } from "./botTemplates";
+import { GeneralComposer } from "./GeneralComposer";
 import { HomeComposer } from "./HomeComposer";
 import { type BotEntry, type RoomEntry, useRecentChats, useRoomMembers } from "./state";
 import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
@@ -21,13 +22,34 @@ const rowClass =
 
 /** Where somebody with bots starts: say something, pick a bot, or go back to a chat. */
 export function BotHome({ bots }: { bots: ReadonlyArray<BotEntry> }) {
+  const location = useLocation();
+  const [recipient, setRecipient] = useState<typeof location | null>(null);
+  const direct = recipient === location;
   return (
     <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-10 px-4 pt-8 sm:pt-20 pb-16 sm:px-6">
       <div className="flex flex-col gap-6">
-        <Greeting />
-        <HomeComposer bots={bots} />
+        <div className="flex flex-col items-center gap-4">
+          <img src="/icon.svg" width="48" height="48" alt="BotDeck" />
+          <Greeting />
+        </div>
+        {bots.length > 0 && (
+          <div className="mx-auto flex rounded-full bg-muted p-1">
+            {[false, true].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                aria-pressed={direct === value}
+                onClick={() => setRecipient(value ? location : null)}
+                className="cursor-pointer rounded-full px-4 py-1.5 text-sm text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
+              >
+                {value ? <T>Message a bot</T> : <T>General chat</T>}
+              </button>
+            ))}
+          </div>
+        )}
+        {direct && bots.length > 0 ? <HomeComposer bots={bots} /> : <GeneralComposer />}
       </div>
-      <BotCards bots={bots} />
+      {bots.length > 0 && <BotCards bots={bots} />}
       <RecentChats />
       <MoreBots />
     </div>
@@ -199,7 +221,7 @@ function MoreBots() {
   return (
     <section className="flex flex-col gap-2.5">
       <h2 className="px-3 text-xs font-medium text-muted-foreground">
-        <T>Add another</T>
+        <T>Bot templates</T>
       </h2>
       <ul className="flex flex-wrap gap-2 px-1">
         {BOT_TEMPLATES.map((template) => (

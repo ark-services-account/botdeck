@@ -1,5 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
-import { BotIcon, InboxIcon, PlusIcon, UsersIcon } from "lucide-react";
+import {
+  BrainIcon,
+  PanelsTopLeftIcon,
+  BotIcon,
+  InboxIcon,
+  PlusIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useGT } from "gt-react";
 
 import { type CommandPaletteActionItem, ITEM_ICON_CLASS } from "../components/CommandPalette.logic";
@@ -15,6 +22,18 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
   const rooms = useRoomEntries();
   const inbox = useInboxCount();
   return [
+    ...[false, true].map((brain): CommandPaletteActionItem => ({
+      kind: "action",
+      value: brain ? "action:brain" : "action:artifacts",
+      searchTerms: brain ? ["brain", "memory", "notes"] : ["artifacts", "files", "computer"],
+      title: brain ? gt`Shared brain` : gt`Artifacts`,
+      icon: brain ? (
+        <BrainIcon className={ITEM_ICON_CLASS} />
+      ) : (
+        <PanelsTopLeftIcon className={ITEM_ICON_CLASS} />
+      ),
+      run: async () => openBotDialog({ kind: "library", brain }),
+    })),
     ...bots.map(({ bot }): CommandPaletteActionItem => ({
       kind: "action",
       value: `bot:${bot.id}`,
@@ -58,8 +77,8 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
     {
       kind: "action",
       value: "action:bots",
-      searchTerms: ["bots", "team", "teammates", "templates"],
-      title: gt`Open bots`,
+      searchTerms: ["new chat", "general", "bots", "team", "teammates", "templates"],
+      title: gt`New chat`,
       icon: <BotIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/bots" });
