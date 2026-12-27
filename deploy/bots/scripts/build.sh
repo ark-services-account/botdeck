@@ -33,13 +33,16 @@ build() {
 }
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
-if ! build; then
-  # The classic builder keeps its unfinished work as untagged images. If something else on the host
-  # runs `docker image prune` at that moment, such as an auto-updater, Docker loses a layer.
+# The classic builder keeps its unfinished work as untagged images. If something else on the host
+# runs `docker image prune` at that moment, such as an auto-updater, Docker loses a layer. On a busy
+# host that can happen more than once.
+attempt=1
+until build; do
   tail -n 5 "$log" | grep -qiE 'failed to export layer|no such image|layer does not exist' || fail "the build failed"
-  say "Something removed a layer during the build, most likely a docker image prune. Building once more"
-  build || fail "the build failed again"
-fi
+  [ "$attempt" -lt 4 ] || fail "something keeps removing layers during the build. Stop whatever runs docker image prune, then try again"
+  attempt=$((attempt + 1))
+  say "Something removed a layer during the build, most likely a docker image prune. Attempt $attempt of 4"
+done
 # The build stages are several GB. Keep them only when you are working on the image.
 [ -n "${BOTDECK_KEEP_BUILD_CACHE:-}" ] || docker image prune -f --filter label=botdeck.stage >&2
 printf '%s\n' "$tag"
