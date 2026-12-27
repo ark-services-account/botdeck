@@ -14,6 +14,8 @@ services:
     ports:
       - "127.0.0.1:${BOTDECK_PORT:-3210}:3210"
     environment:
+      # Routines run at this clock's times. install.sh takes it from the host.
+      TZ: ${BOTDECK_TIMEZONE:-Etc/UTC}
       # This container is the sandbox: Codex's own cannot start without mount rights.
       BOTDECK_EXTERNAL_SANDBOX: "1"
       # Keeps every process a bot can steer out of the server's own files. The server does not

@@ -113,6 +113,7 @@ Put these in `deploy/bots/.env`, then run `install.sh` again.
 | `BOTDECK_DNS_1`, `BOTDECK_DNS_2` | `1.1.1.1`, `9.9.9.9` | Must be public, because private ones are blocked     |
 | `BOTDECK_SUBNET`                 | `172.31.250.0/28`    | Change it only if it clashes with a network you have |
 | `BOTDECK_HOSTNAME`               | `botdeck`            | Machine name shown in the app                        |
+| `BOTDECK_TIMEZONE`               | the host's           | Clock for routines, such as `Europe/London`          |
 
 To give the bots more tools, build with
 `EXTRA_PACKAGES="ffmpeg fonts-noto-cjk" deploy/bots/scripts/install.sh`. Set it again on each update.

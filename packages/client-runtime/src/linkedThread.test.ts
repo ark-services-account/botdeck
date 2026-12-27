@@ -2,12 +2,15 @@ import {
   EnvironmentId,
   EventId,
   MessageId,
+  NodeId,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2ThreadHistoryPage,
+  type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadStreamItem,
   type OrchestrationV2TurnItem,
   type PeerLinkClientPairingResult,
   RunId,
+  RuntimeRequestId,
   TurnItemId,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
@@ -24,6 +27,7 @@ import {
   connectLinkedEnvironment,
   followLinkedThread,
   LINKED_THREAD_RETRY_MS,
+  linkedThreadPendingRequest,
   type LinkedThreadView,
 } from "./linkedThread.ts";
 import { v2Now, v2Projection } from "./state/orchestrationV2TestFixtures.ts";
@@ -391,5 +395,30 @@ describe("connectLinkedEnvironment", () => {
       label: "VM",
       host: lan,
     });
+  });
+});
+
+describe("linkedThreadPendingRequest", () => {
+  const request: OrchestrationV2ThreadProjection["runtimeRequests"][number] = {
+    id: RuntimeRequestId.make("pending-command"),
+    nodeId: NodeId.make("pending-command-node"),
+    providerTurnId: null,
+    nativeRequestRef: null,
+    kind: "command",
+    status: "pending",
+    responseCapability: { type: "message" },
+    createdAt: v2Now,
+    resolvedAt: null,
+  };
+
+  it("tells a waiting thread from a working one", () => {
+    expect(linkedThreadPendingRequest(v2Projection)).toBeNull();
+    expect(linkedThreadPendingRequest({ ...v2Projection, runtimeRequests: [request] })).toBe("");
+    expect(
+      linkedThreadPendingRequest({
+        ...v2Projection,
+        runtimeRequests: [{ ...request, status: "resolved", resolvedAt: v2Now }],
+      }),
+    ).toBeNull();
   });
 });

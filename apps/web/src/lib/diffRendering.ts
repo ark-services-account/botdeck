@@ -11,6 +11,7 @@ import type { ThemeSyntax } from "@t3tools/shared/themePalettes";
 import { type M, mSource, msg } from "gt-react";
 import { useSyncExternalStore } from "react";
 
+import { READABLE_DARK_THEME_NAME } from "../bots/readableDarkCode";
 import type { MessageResolver } from "../i18n/messages";
 import {
   getAppliedThemeSyntax,
@@ -22,7 +23,7 @@ import { READABLE_LIGHT_THEME_NAME } from "./readableSyntaxTheme";
 // Light mode uses a darker pierre-light so syntax stays readable on every code surface.
 export const DIFF_THEME_NAMES = {
   light: READABLE_LIGHT_THEME_NAME,
-  dark: "pierre-dark",
+  dark: READABLE_DARK_THEME_NAME, // bots:
 } as const;
 
 export type DiffThemeName = string;

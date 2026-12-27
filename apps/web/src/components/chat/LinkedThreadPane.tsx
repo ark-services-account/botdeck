@@ -1,7 +1,11 @@
-import { isLinkedThreadWorking, linkedThreadFailure } from "@t3tools/client-runtime/linked-thread";
+import {
+  isLinkedThreadWorking,
+  linkedThreadFailure,
+  linkedThreadPendingRequest,
+} from "@t3tools/client-runtime/linked-thread";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { EyeIcon, PlugIcon } from "lucide-react";
+import { EyeIcon, HandIcon, PlugIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { SubagentPaneHeader } from "./SideThreadPane";
 
@@ -37,6 +41,8 @@ function LinkedThreadComposer(props: {
   /** The environment that reads it. */
   readonly via: string;
   readonly working: boolean;
+  /** Whether it waits for an answer; then it is not working. */
+  readonly needsAnswer?: boolean;
   readonly action?: ReactNode;
   readonly notice?: ComposerBannerStackItem | null;
 }) {
@@ -56,9 +62,11 @@ function LinkedThreadComposer(props: {
                 </span>
               </ReadOnlyComposerLead>
               <ReadOnlyComposerStatus role="status">
-                {props.working
-                  ? gt`On ${{ label }} via ${{ via }} · Working`
-                  : gt`On ${{ label }} via ${{ via }}`}
+                {props.needsAnswer
+                  ? gt`On ${{ label }} via ${{ via }} · Needs you`
+                  : props.working
+                    ? gt`On ${{ label }} via ${{ via }} · Working`
+                    : gt`On ${{ label }} via ${{ via }}`}
               </ReadOnlyComposerStatus>
             </ReadOnlyComposerBar>
           </div>
@@ -176,6 +184,27 @@ export function LinkedThread(props: {
     </p>
   ));
   const working = projection !== null && isLinkedThreadWorking(projection);
+  // bots: a job a bot handed over may stop for an approval, which this view cannot give.
+  const pendingRequest = projection === null ? null : linkedThreadPendingRequest(projection);
+  const pendingNotice: ComposerBannerStackItem | null =
+    pendingRequest === null
+      ? null
+      : {
+          id: "needs-answer",
+          variant: "warning",
+          icon: <HandIcon />,
+          title: gt`This is waiting for your answer`,
+          description: (
+            <>
+              {pendingRequest === "" ? null : (
+                <span className="line-clamp-3 break-words text-foreground">{pendingRequest}</span>
+              )}
+              <T>
+                Answer it on <Var>{label}</Var>, or connect to it from here.
+              </T>
+            </>
+          ),
+        };
   const historyControls: MessagesTimelineHistoryControls | undefined =
     view === null || view.thread.historyCursor === null
       ? undefined
@@ -256,7 +285,8 @@ export function LinkedThread(props: {
                 label={label}
                 via={via}
                 working={working}
-                notice={connectNotice}
+                needsAnswer={pendingRequest !== null}
+                notice={connectNotice ?? pendingNotice}
                 action={connectAction}
               />
             </>

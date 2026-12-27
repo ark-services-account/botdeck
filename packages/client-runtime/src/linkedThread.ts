@@ -22,6 +22,7 @@ import {
   deriveRunlessWorkStartedAt,
   deriveThreadStructureRuntime,
 } from "./state/threadExecution.ts";
+import { derivePendingThreadRequests } from "./state/threadRequests.ts";
 import {
   EMPTY_EARLIER_HISTORY_CONTINUATION_BUDGET,
   nextEarlierHistoryContinuationBudget,
@@ -226,6 +227,20 @@ export function isLinkedThreadWorking(projection: OrchestrationV2ThreadProjectio
     WORKING_STATUSES.has(deriveThreadStructureRuntime(projection)?.status ?? "") ||
     deriveRunlessWorkStartedAt(projection) !== null
   );
+}
+
+/**
+ * What the thread waits for its owner to answer, as one line: null when nothing does, and empty
+ * when the request says nothing about itself. A read-only view cannot show the request itself.
+ */
+export function linkedThreadPendingRequest(
+  projection: OrchestrationV2ThreadProjection,
+): string | null {
+  const { approvals, userInputs } = derivePendingThreadRequests(projection);
+  const approval = approvals[0];
+  if (approval) return approval.detail ?? approval.reason ?? "";
+  const question = userInputs[0];
+  return question ? (question.questions[0]?.question ?? "") : null;
 }
 
 /** How long a view waits before asking again for a thread whose environment did not answer. */

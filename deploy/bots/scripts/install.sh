@@ -25,6 +25,10 @@ docker image inspect "$image" >/dev/null 2>&1 || fail "there is no image $image"
 
 install_netguard
 set_image "$image"
+if ! grep -q '^BOTDECK_TIMEZONE=' "$ENV_FILE"; then
+  timezone="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+  [ -z "$timezone" ] || set_env BOTDECK_TIMEZONE "$timezone"
+fi
 say "Starting $image"
 compose up -d
 if ! wait_healthy; then

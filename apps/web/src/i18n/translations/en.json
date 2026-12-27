@@ -9976,6 +9976,7 @@
   ],
   "000b0df227182d39": "Another address…",
   "02a9a9ff42e37247": "a linked environment",
+  "5622e909d4cc4006": ["On ", ["label"], " via ", ["via"], " · Needs you"],
   "4004d4b5a854dac4": ["On ", ["label"], " via ", ["via"], " · Working"],
   "bff148052d4f9ff3": ["On ", ["label"], " via ", ["via"]],
   "6e7b13e85e075f50": ["Connected to ", ["label"]],
@@ -9986,10 +9987,19 @@
   "8166890d0907697b": [["label"], " needs a pairing code"],
   "cef6c171c6d117e9": "Create one on it, then add it to this device as an environment.",
   "d5604fd43cb6d42a": ["Open this thread on ", ["label"], " to see this visual."],
+  "856fe5706e3f7fab": "This is waiting for your answer",
   "96049c45cbd5f0e5": "Could not load earlier turns. Try again.",
   "0014ce0aaf1bd68a": "Read-only",
   "10ca916def8211d4": "Enter code",
   "a446e3bda256c2b3": "Connect to interact",
+  "17d4813ff404c88f": [
+    "Answer it on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", or connect to it from here."
+  ],
   "969a58ef2619f301": [
     "Reading from ",
     {
@@ -22283,7 +22293,7 @@
   "e3db3d5d6808e70e": "Bots cannot be reached",
   "f15a46fd65bc6906": "Rooms",
   "ea5ab9b64e08f32f": "Put bots in a room together",
-  "da9ea5b042584463": "New chat",
+  "ca749b12449e9284": "Home",
   "3159c4f6f80940f4": "Inbox",
   "15803be23a4fc975": "New bot",
   "bc975d9ae412d9e4": "New message",

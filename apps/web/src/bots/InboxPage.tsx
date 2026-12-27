@@ -100,8 +100,10 @@ function InboxRow({
       >
         {bot ? <BotAvatar avatar={bot.avatar} size="md" /> : null}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-sm font-medium">{bot?.name ?? <T>A bot</T>}</span>
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="max-w-full truncate text-sm font-medium">
+              {bot?.name ?? <T>A bot</T>}
+            </span>
             <span className="shrink-0 text-xs text-muted-foreground">
               {item.kind === "approval" ? <T>wants to do something</T> : <T>has a question</T>}
             </span>
