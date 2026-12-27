@@ -112,6 +112,12 @@ text the model wrote about it. A compound command only matches `allow` if every 
 - `/bots`: home; empty state with templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`.
 - A bot's chat reuses T3's `ChatView` for its home thread, with a bot header (avatar, name, title,
   model, status) and a details panel: Brief, Memory, Routines, Rules, Computer.
+- `/bots` for someone with bots is a message box addressed to one of them, then the bots, then
+  recent chats. Coding controls stay out of bot chats: the browser, files and terminal are in the
+  details panel under Computer, and how hard a model thinks is inside the model picker.
+- The look is `apps/web/src/bots/look.css`. It covers only the default look, so a chosen theme wins.
+  Keep text at 4.5:1 or better; `look.test.ts` checks it. Bot replies use `--font-reading`, a stack
+  of serifs already on the device.
 - Works at 390 px wide, by keyboard and in light and dark.
 
 ## Not covered

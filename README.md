@@ -10,7 +10,11 @@ The bots run on subscriptions you already pay for: ChatGPT, Claude or Gemini. Yo
 
 **This is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). It is not affiliated with T3 Tools, Inc.** Most of the code here is theirs.
 
-<!-- Screenshots go here. Put the files in docs/bots/screenshots/. -->
+<p align="center">
+  <img src="./docs/bots/screenshots/home-light.webp" width="78%" alt="The home screen in light mode: a greeting, a message box addressed to a bot called Juno, four bots, and recent chats" />
+  <img src="./docs/bots/screenshots/phone.webp" width="20%" alt="The same home screen on a phone" />
+  <img src="./docs/bots/screenshots/room-dark.webp" width="99%" alt="A room in dark mode, where two bots have answered and one compares three ways to travel in a table" />
+</p>
 
 ## Where it stands
 
