@@ -250,6 +250,7 @@ it.effect("asks the person before a bot changes what every bot reads", () =>
       saved.message,
       "Mia wants to save this where every bot reads it:\n\n> Prefers short replies.",
     );
+    assert.include(JSON.stringify(saved.reply), "The person approved this");
     const [shared] = yield* everyones;
     assert.deepInclude(shared, {
       source: "bot",

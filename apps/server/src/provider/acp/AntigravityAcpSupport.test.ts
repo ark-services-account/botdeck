@@ -18,6 +18,7 @@ import {
   applyAntigravityAcpModelSelection,
   antigravityAuthMethodId,
   antigravityPermissionDisposition,
+  antigravityT3McpPresentation,
   antigravityProfileMcpPollSchedule,
   antigravityServesT3Code,
   antigravitySessionMeta,
@@ -712,4 +713,32 @@ describe("readAntigravityProfileMcpNames", () => {
       expect(yield* collectDelays).toEqual(delays);
     }),
   );
+});
+
+describe("antigravityT3McpPresentation", () => {
+  const request = (title: string, rawInput?: object) => ({
+    sessionId: "session",
+    options: [],
+    toolCall: { toolCallId: "call", title, ...(rawInput === undefined ? {} : { rawInput }) },
+  });
+
+  it("lists what T3 Code's own tool is given", () => {
+    const input = { text: "The hill is Pendle.", shared: true, toolSummary: "Saving" };
+    const prompt = "Run mcp_t3-code_bot_remember\n\ntext: The hill is Pendle.\nshared: true";
+    const title = "Run mcp_t3-code_bot_remember";
+    expect(antigravityT3McpPresentation(request(title, input))).toEqual({ prompt });
+    expect(
+      antigravityT3McpPresentation(request(title), {
+        toolCallId: "call",
+        data: { rawInput: input },
+      }),
+    ).toEqual({ prompt });
+  });
+
+  it("leaves every other request alone", () => {
+    expect(
+      antigravityT3McpPresentation(request("Run mcp_other_bot_remember", { text: "x" })),
+    ).toBeUndefined();
+    expect(antigravityT3McpPresentation(request("Run mcp_t3-code_bot_team"))).toBeUndefined();
+  });
 });

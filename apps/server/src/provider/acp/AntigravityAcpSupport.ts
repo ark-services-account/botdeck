@@ -29,6 +29,7 @@ import {
   makeAntigravityStdoutTransform,
 } from "../antigravityAuthSupport.ts";
 import * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
+import type { AcpToolCallState } from "@t3tools/provider-acp/server/runtimeModel";
 import {
   acpPermissionDisposition,
   unknownRecord,
@@ -274,6 +275,29 @@ export function isAntigravityT3McpRequest(
   if (typeof rawInput?.CommandLine === "string") return false;
   const tool = ANTIGRAVITY_T3_MCP_TITLE.exec(title)?.groups?.tool;
   return tool !== undefined && isAntigravityT3McpTool(tool, rawInput);
+}
+
+// What agy adds to every call about the call itself.
+const ANTIGRAVITY_CALL_NOTES = new Set(["toolAction", "toolSummary"]);
+
+/** "Run <tool>" says nothing about what the tool is given, so the card lists that too. */
+export function antigravityT3McpPresentation(
+  request: EffectAcpSchema.RequestPermissionRequest,
+  tracked?: AcpToolCallState,
+): { readonly prompt: string } | undefined {
+  if (!isAntigravityT3McpRequest(request)) return undefined;
+  const title = request.toolCall.title?.trim() ?? "";
+  const own = unknownRecord(request.toolCall.rawInput);
+  const input =
+    own !== undefined && Object.keys(own).length > 0 ? own : unknownRecord(tracked?.data.rawInput);
+  const given = Object.entries(
+    (ANTIGRAVITY_PROXIED_MCP_TITLE.test(title) ? unknownRecord(input?.Arguments) : input) ?? {},
+  ).filter(([name]) => !ANTIGRAVITY_CALL_NOTES.has(name));
+  if (given.length === 0) return undefined;
+  const lines = given.map(
+    ([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`,
+  );
+  return { prompt: [title, "", ...lines].join("\n") };
 }
 
 export function antigravityPermissionDisposition(

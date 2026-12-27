@@ -64,7 +64,7 @@ const RememberTool = Tool.make("bot_remember", {
     ),
     id: Schema.optionalKey(BotMemoryId.annotate({ description: "Replace this memory." })),
   }),
-  success: Schema.Struct({ memory: Memory }),
+  success: Schema.Struct({ memory: Memory, note: Schema.optionalKey(Schema.String) }),
 })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
   .annotate(Tool.Title, "Remember")

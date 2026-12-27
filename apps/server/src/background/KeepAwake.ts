@@ -12,6 +12,7 @@ import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import type { OrchestrationV2DomainEvent } from "@t3tools/contracts";
+import { isCommandMissingCause } from "@t3tools/provider-core/server/snapshotProbe";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
@@ -337,7 +338,15 @@ export const layer = Layer.effectDiscard(
         exitCode: Number(exitCode),
         stderr: (yield* Fiber.join(stderr)).trim(),
       });
-    }).pipe(Effect.scoped);
+    }).pipe(
+      Effect.scoped,
+      // A container has no such program and nothing to keep awake, so it is said once per hold.
+      Effect.catchIf(isCommandMissingCause, () =>
+        Effect.logInfo("keep-awake is not available here", { command: command.command }).pipe(
+          Effect.andThen(Effect.never),
+        ),
+      ),
+    );
     const holdOnce = Effect.gen(function* () {
       if (platform === "win32") {
         // Holds until interrupted on success; returns false when FFI is unavailable or rejected.

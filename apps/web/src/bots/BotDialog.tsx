@@ -40,6 +40,7 @@ import { BotModelFields, useBotModels } from "./BotModels";
 import { useBotFailure } from "./botCommands";
 import { closeBotDialog } from "./botDialogs";
 import { BOT_TEMPLATES } from "./botTemplates";
+import { resolveCompatibleRuntimeMode } from "../components/chat/runtimeModeConfig";
 import { PERMISSION_MODES } from "./permissionModes";
 import {
   type BotEntry,
@@ -118,7 +119,7 @@ function BotForm({
   const gt = useGT();
   const m = useMessages();
   const navigate = useNavigate();
-  const { defaultSelection } = useBotModels(environmentId);
+  const { defaultSelection, entries } = useBotModels(environmentId);
   const bots = useBotEntries();
   const [draft, setDraft] = useState<Draft>(() => {
     if (entry) {
@@ -143,6 +144,12 @@ function BotForm({
   const update = useAtomCommand(serverEnvironment.updateBot, { reportFailure: false });
   const failureOf = useBotFailure();
   const selection = draft.selection ?? defaultSelection;
+  // A mode the chosen subscription cannot run would act as another one, so it is not offered.
+  const permission = resolveCompatibleRuntimeMode(
+    draft.runtimeMode,
+    entries.find(({ instanceId }) => instanceId === selection?.instanceId)?.snapshot
+      .supportedRuntimeModes,
+  );
   const patch = (next: Partial<Draft>) => setDraft((current) => ({ ...current, ...next }));
 
   const save = async () => {
@@ -161,7 +168,7 @@ function BotForm({
       avatar: draft.avatar,
       modelSelection: selection,
       fallbacks: draft.fallbacks,
-      runtimeMode: draft.runtimeMode,
+      runtimeMode: permission.mode,
     };
     const result = entry
       ? await update({ environmentId, input: { id: entry.bot.id, ...input } })
@@ -313,19 +320,21 @@ function BotForm({
             </legend>
             <RadioGroup
               aria-label={gt`Permission`}
-              value={draft.runtimeMode}
+              value={permission.mode}
               disabled={saving}
               onValueChange={(value) => patch({ runtimeMode: value as RuntimeMode })}
             >
-              {PERMISSION_MODES.map(({ mode, label, description }) => (
-                <label key={mode} className="flex cursor-pointer items-start gap-2.5">
-                  <Radio value={mode} />
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-sm leading-4.5 sm:leading-4">{m(label)}</span>
-                    <span className="text-xs text-muted-foreground">{m(description)}</span>
-                  </span>
-                </label>
-              ))}
+              {PERMISSION_MODES.filter(({ mode }) => permission.modes.includes(mode)).map(
+                ({ mode, label, description }) => (
+                  <label key={mode} className="flex cursor-pointer items-start gap-2.5">
+                    <Radio value={mode} />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-sm leading-4.5 sm:leading-4">{m(label)}</span>
+                      <span className="text-xs text-muted-foreground">{m(description)}</span>
+                    </span>
+                  </label>
+                ),
+              )}
             </RadioGroup>
           </fieldset>
         </div>

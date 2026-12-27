@@ -75,7 +75,12 @@ export const layer = McpToolAccess.toLayer(BotToolkit, {
       const saved = yield* memory
         .save(input, { bot, ...approval })
         .pipe(Effect.mapError(toFailure));
-      return { memory: shown(saved, bot) };
+      return {
+        memory: shown(saved, bot),
+        ...(saved.botId === null
+          ? { note: "The person approved this. It is saved and every bot reads it from now on." }
+          : {}),
+      };
     }),
   ),
   bot_forget: McpToolAccess.actsAsCaller(({ id }) =>
