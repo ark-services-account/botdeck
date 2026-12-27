@@ -9,7 +9,8 @@
     <meta name="theme-color" content="#000000" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Sent with cookies, so a login gate in front (such as Cloudflare Access) lets it through. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <script>
       (() => {
         // bots: the canvas and accent of src/bots/look.css, so the page does not flash as it loads.

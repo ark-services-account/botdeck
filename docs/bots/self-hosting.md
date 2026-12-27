@@ -45,6 +45,21 @@ write the whole path.
 Do not put BotDeck on a public address without a second lock in front of it. Whoever signs in
 gets a shell and your provider accounts.
 
+### On a public address
+
+Cloudflare Tunnel with Cloudflare Access works as that second lock, and both have a free plan:
+
+1. Create the Access application for your hostname first, with a policy that allows only your email.
+2. Add the hostname to your tunnel. Point it at the HTTPS address above, or at
+   `http://127.0.0.1:3210` if `cloudflared` runs on the same machine. Under `originRequest`, set
+   `access` with `required: true`, your `teamName` and the application's `audTag`. The tunnel then
+   refuses visitors even if someone deletes the Access application.
+3. Add the DNS record last, so the address is never open without its lock.
+
+Access asks for your email and a code. After that, a new device still needs a pairing link or the
+owner login. Webhook routines and outside MCP clients cannot pass the gate, so keep those on your
+private address.
+
 `compose.yaml` sets `T3CODE_TRUSTED_GATEWAY=default-route`, which lets the login tell visitors apart.
 Keep the port on 127.0.0.1, or strangers can fake their address. If someone is guessing at your
 password, sign in from a browser or address you have used before, or make a pairing link on the host.
