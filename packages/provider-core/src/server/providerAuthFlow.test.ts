@@ -16,6 +16,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ProviderAuthFlow from "./providerAuthFlow.ts";
 
@@ -423,5 +424,17 @@ it.effect("profile import stops owned sessions and gates access until credential
       yield* controller.withAccess!(Effect.succeed("new credential process")),
       "new credential process",
     );
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+it.effect("gives a person 15 minutes to finish on another device", () =>
+  Effect.gen(function* () {
+    const { controller, phase, started } = yield* makeHarness;
+    yield* controller.start("owner");
+    yield* Deferred.await(started);
+    yield* TestClock.adjust("14 minutes");
+    assert.strictEqual((yield* phase("waiting")).phase, "waiting");
+    yield* TestClock.adjust("1 minute");
+    assert.strictEqual((yield* phase("failed")).message, "Sign-in expired. Start again.");
   }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );

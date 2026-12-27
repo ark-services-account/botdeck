@@ -293,7 +293,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AntigravityAuth"
       yield* harness.auth.controller.start(owner);
       yield* phase(harness.auth, "waiting");
 
-      yield* TestClock.adjust("300 seconds");
+      yield* TestClock.adjust("15 minutes");
       const failed = yield* phase(harness.auth, "failed");
       assert.equal(failed.message, "Google sign-in expired. Start sign-in again.");
     }),

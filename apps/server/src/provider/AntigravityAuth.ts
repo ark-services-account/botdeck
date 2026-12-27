@@ -31,7 +31,10 @@ import {
 } from "./antigravityCallback.ts";
 import type { ProviderAuthController } from "./ProviderAuthService.ts";
 
-const AUTH_TIMEOUT_MS = 300_000;
+// Long enough to finish on another device, as for the other providers.
+const AUTH_TIMEOUT_MS = 15 * 60_000;
+// An agent with no Google link by now is stuck, so it does not get the full time.
+const START_TIMEOUT_MS = 5 * 60_000;
 // Once initialized, a healthy agent shows the Google link within seconds; its bundled Python has no
 // IPv4 fallback, so broken IPv6 stalls each Google request. Startup is timed separately: the
 // one-file runtime unpacks on every launch (about a minute on Windows) before it answers initialize.
@@ -380,20 +383,22 @@ export const makeAntigravityAuth = Effect.fn("makeAntigravityAuth")(function* <
     (effect, flow, _stopSessions) =>
       effect.pipe(
         Effect.scoped,
-        Effect.timeoutOrElse({
-          duration: AUTH_TIMEOUT_MS,
-          orElse: () =>
-            Effect.fail(
-              setupError(
-                "start",
-                flow.state.phase !== "starting"
-                  ? "Google sign-in expired. Start sign-in again."
-                  : flow.initialized
-                    ? UNREACHABLE_MESSAGE
-                    : NOT_RESPONDING_MESSAGE,
-              ),
-            ),
-        }),
+        Effect.raceFirst(
+          Effect.gen(function* () {
+            yield* Effect.sleep(START_TIMEOUT_MS);
+            if (flow.state.phase !== "starting") {
+              yield* Effect.sleep(AUTH_TIMEOUT_MS - START_TIMEOUT_MS);
+            }
+            return yield* setupError(
+              "start",
+              flow.state.phase !== "starting"
+                ? "Google sign-in expired. Start sign-in again."
+                : flow.initialized
+                  ? UNREACHABLE_MESSAGE
+                  : NOT_RESPONDING_MESSAGE,
+            );
+          }),
+        ),
         Effect.exit,
         Effect.flatMap((result) => finishFlow(flow, result)),
       ),

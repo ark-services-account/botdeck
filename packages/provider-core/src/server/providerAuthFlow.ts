@@ -36,6 +36,9 @@ export interface ProviderAuthFlowContext {
   readonly verifying: Effect.Effect<void>;
 }
 
+/** Long enough to finish on another device; ChatGPT's device codes last as long. */
+const DEFAULT_TIMEOUT_MS = 15 * 60_000;
+
 const isSetupError = Schema.is(ProviderSetupError);
 
 interface Flow {
@@ -79,7 +82,7 @@ export const make = Effect.fn("ProviderAuthFlow.make")(function* (options: {
   const scope = yield* Scope.Scope;
   const random = yield* SecureRandom.SecureRandom;
   const lock = yield* Semaphore.make(1);
-  const timeoutMs = options.timeoutMs ?? 300_000;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const empty: ProviderAuthState = {
     instanceId: options.instanceId,
     phase: "idle",
