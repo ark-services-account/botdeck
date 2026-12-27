@@ -6992,7 +6992,7 @@
   "f9fb61f1dde2b1ad": "Pisz jak do współpracownika. Bot zapamięta to, co ważne, na następny raz.",
   "3765e492f5e75cd2": [["model"], " jako zapasowy"],
   "54cc409f4767ddae": ["Usunąć: ", ["name"], "?"],
-  "6f3a87415f201f3d": "Znikną też jego czat, pamięć i rutyny. Tego nie można cofnąć.",
+  "f313906823f821bd": "Pamięć i rutyny zostaną trwale usunięte. Czat trafi do archiwum, a pliki pozostaną.",
   "71a0325b1f894a27": ["Nie udało się usunąć: ", ["name"]],
   "2e2d8880065f5a95": ["Opcje: ", ["name"]],
   "43aa971b8f30d021": ["Nie udało się zmienić: ", ["name"]],
@@ -11152,7 +11152,14 @@
   "0014ce0aaf1bd68a": "Tylko do odczytu",
   "10ca916def8211d4": "Wpisz kod",
   "a446e3bda256c2b3": "Połącz się, aby wejść w interakcję",
-  "17d4813ff404c88f": ["Odpowiedz na ", { "i": 1, "v": "v" }, " albo połącz się stąd."],
+  "17d4813ff404c88f": [
+    "Odpowiedz na ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " albo połącz się stąd."
+  ],
   "969a58ef2619f301": [
     "Odczytywanie z ",
     {

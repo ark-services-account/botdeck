@@ -6305,7 +6305,7 @@
   "f9fb61f1dde2b1ad": "Écrivez comme à un collègue. Il retient ce qui compte pour la prochaine fois.",
   "3765e492f5e75cd2": [["model"], " en secours"],
   "54cc409f4767ddae": ["Supprimer ", ["name"], " ?"],
-  "6f3a87415f201f3d": "Sa discussion, sa mémoire et ses routines sont aussi supprimées. Cette action est irréversible.",
+  "f313906823f821bd": "Sa mémoire et ses routines sont supprimées définitivement. Son chat est archivé et ses fichiers restent.",
   "71a0325b1f894a27": ["Impossible de supprimer ", ["name"]],
   "2e2d8880065f5a95": ["Options pour ", ["name"]],
   "43aa971b8f30d021": ["Impossible de modifier ", ["name"]],
@@ -10216,7 +10216,14 @@
   "0014ce0aaf1bd68a": "Lecture seule",
   "10ca916def8211d4": "Saisir le code",
   "a446e3bda256c2b3": "Se connecter pour interagir",
-  "17d4813ff404c88f": ["Répondez sur ", { "i": 1, "v": "v" }, ", ou connectez-vous-y d’ici."],
+  "17d4813ff404c88f": [
+    "Répondez sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", ou connectez-vous-y d’ici."
+  ],
   "969a58ef2619f301": [
     "Lecture depuis ",
     {

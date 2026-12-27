@@ -6150,7 +6150,7 @@
   "f9fb61f1dde2b1ad": "Write as you would to a colleague. It remembers what matters for next time.",
   "3765e492f5e75cd2": [["model"], " as backup"],
   "54cc409f4767ddae": ["Delete ", ["name"], "?"],
-  "6f3a87415f201f3d": "Its chat, memory and routines go too. This cannot be undone.",
+  "f313906823f821bd": "Its memory and routines are deleted for good. Its chat moves to the archive, and its files stay.",
   "71a0325b1f894a27": ["Could not delete ", ["name"]],
   "2e2d8880065f5a95": ["Options for ", ["name"]],
   "43aa971b8f30d021": ["Could not change ", ["name"]],
