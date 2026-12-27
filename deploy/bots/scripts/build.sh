@@ -25,10 +25,21 @@ for name in CLAUDE_CODE_VERSION CODEX_VERSION EXTRA_PACKAGES BUILD_HEAP_MB; do
 done
 
 say "Building $tag (up to $memory of memory and $cpus CPUs)"
-context | DOCKER_BUILDKIT=0 nice -n 10 docker build \
-  --memory "$memory" --memory-swap "$swap" --cpu-period 100000 --cpu-quota "$((cpus * 100000))" --cpu-shares 256 \
-  --label org.opencontainers.image.revision="$revision" \
-  "${args[@]}" -t "$tag" -f deploy/bots/Dockerfile - >&2
+build() {
+  context | DOCKER_BUILDKIT=0 nice -n 10 docker build \
+    --memory "$memory" --memory-swap "$swap" --cpu-period 100000 --cpu-quota "$((cpus * 100000))" --cpu-shares 256 \
+    --label org.opencontainers.image.revision="$revision" \
+    "${args[@]}" -t "$tag" -f deploy/bots/Dockerfile - 2>&1 | tee "$log" >&2
+}
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+if ! build; then
+  # The classic builder keeps its unfinished work as untagged images. If something else on the host
+  # runs `docker image prune` at that moment, such as an auto-updater, Docker loses a layer.
+  tail -n 5 "$log" | grep -qiE 'failed to export layer|no such image|layer does not exist' || fail "the build failed"
+  say "Something removed a layer during the build, most likely a docker image prune. Building once more"
+  build || fail "the build failed again"
+fi
 # The build stages are several GB. Keep them only when you are working on the image.
 [ -n "${BOTDECK_KEEP_BUILD_CACHE:-}" ] || docker image prune -f --filter label=botdeck.stage >&2
 printf '%s\n' "$tag"
