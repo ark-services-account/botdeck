@@ -236,6 +236,11 @@ overrides:
   "@types/ws@^8": "catalog:"
   "undici@^8": "catalog:"
   "ws@^8": "catalog:"
+  # Security fixes for packages that only other packages ask for.
+  "ws@^7": ^7.5.14
+  "cross-spawn@^7": ^7.1.1
+  "http-cache-semantics@^4": ^4.3.0
+  "hono@^4": ^4.13.26
   vite: "catalog:"
   vite-plus: "catalog:"
   yaml: "catalog:"
