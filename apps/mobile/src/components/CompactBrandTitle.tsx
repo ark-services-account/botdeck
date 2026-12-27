@@ -1,4 +1,5 @@
 import { NATIVE_WORKSPACE_COLUMNS_SUPPORTED } from "../native/NativeWorkspaceColumns";
+import { BRAND } from "@t3tools/shared/branding";
 import Constants from "expo-constants";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
@@ -11,7 +12,7 @@ import { resolveMobileStageLabel } from "../lib/mobileBranding";
 import { useAndroidControlSizing } from "./ui/useAndroidControlSizing";
 
 const BRAND_MAX_FONT_SCALE = 1.4;
-const WORDMARK_SUFFIX = "Code";
+const WORDMARK_SUFFIX = BRAND.name;
 
 export function brandTitleOffset(): number {
   if (Platform.OS !== "ios") return 0;

@@ -3,7 +3,6 @@
  * `node scripts/render-brand-assets.ts`, which writes the web manifest and icons from here.
  */
 export const BRAND = {
-  /** Placeholder until the owner picks a name. */
   name: "BotDeck",
   shortName: "BotDeck",
   description: "Your own team of AI bots, on your own computer and subscriptions.",
@@ -16,8 +15,9 @@ export const BRAND = {
     backCard: "#3f7f86",
     frontCard: "#f6b24a",
   },
-  /** Push services must be given a contact for the sender (RFC 8292). Set a real one before going public. */
-  pushContact: "mailto:push@example.com",
+  repositoryUrl: "https://github.com/ark-services-account/botdeck",
+  /** Push services are told who sends to them: a `mailto:` or `https:` address (RFC 8292). */
+  pushContact: "https://github.com/ark-services-account/botdeck",
 } as const;
 
 /** Upstream's name as it stands in inherited source text, which the builds swap for ours. */
@@ -85,5 +85,21 @@ export function brandMarkSvg(plate: "none" | "rounded" | "full" = "none"): strin
     rect(BRAND_MARK.frontCard, frontCard),
     ...BRAND_MARK.eyes.map((eye) => rect(eye, ink)),
     `</g></svg>`,
+  ].join("");
+}
+
+const roundedRect = ({ x, y, width, height, rx }: MarkRect) =>
+  `M${x + rx},${y}h${width - 2 * rx}a${rx},${rx} 0 0 1 ${rx},${rx}v${height - 2 * rx}a${rx},${rx} 0 0 1 ${-rx},${rx}h${2 * rx - width}a${rx},${rx} 0 0 1 ${-rx},${-rx}v${2 * rx - height}a${rx},${rx} 0 0 1 ${rx},${-rx}z`;
+
+/**
+ * The mark in one colour, for icons the system tints. Fill it with the even-odd rule: the eyes are
+ * holes. It covers 12,11 to 52,53 of the 64 unit square.
+ */
+export function brandMarkStencilPath(): string {
+  return [
+    // What shows of the back card: a strip above the front card and one down its right side.
+    "M29,11h15a8,8 0 0 1 8,8v18a8,8 0 0 1 -3,6.24v-16.24a10,10 0 0 0 -10,-10h-17.75a8,8 0 0 1 7.75,-6z",
+    roundedRect(BRAND_MARK.frontCard),
+    ...BRAND_MARK.eyes.map(roundedRect),
   ].join("");
 }
