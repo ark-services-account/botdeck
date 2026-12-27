@@ -5,6 +5,7 @@ import {
   EnvironmentId,
   ProviderDriverKind,
   ProviderInstanceId,
+  BotId,
   RunId,
   ThreadId,
   type ServerProvider,
@@ -18,11 +19,17 @@ import { page } from "vite-plus/test/browser";
 
 const mocks = vi.hoisted(() => ({
   setModelSelection: null as ((value: unknown) => Promise<AtomCommandResult<void, unknown>>) | null,
+  updateBot: vi.fn(async (_input: unknown) => ({ _tag: "Success" })),
 }));
 
 vi.mock(import("../../state/use-orchestration-command"), async (importOriginal) => ({
   ...(await importOriginal()),
   useOrchestrationCommand: (() => (value: unknown) => mocks.setModelSelection?.(value)) as never,
+}));
+
+vi.mock(import("../../state/use-atom-command"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  useAtomCommand: (() => mocks.updateBot) as never,
 }));
 
 vi.mock(import("../../state/threads"), async (original) => {
@@ -82,8 +89,9 @@ function Picker(props: {
   settings?: UnifiedSettings;
   providers?: ReadonlyArray<ServerProvider>;
   draftTarget?: Parameters<typeof useComposerSelection>[0]["composerDraftTarget"];
+  bot?: Parameters<typeof useComposerSelection>[0]["bot"];
 }) {
-  const { onProviderModelSelectStable } = useComposerSelection({
+  const { onProviderModelSelectStable, handleRuntimeModeChangeStable } = useComposerSelection({
     environmentId,
     composerDraftTarget: props.draftTarget ?? scopeThreadRef(environmentId, props.thread.id),
     draftThread: null,
@@ -96,6 +104,7 @@ function Picker(props: {
     supportsProviderSwitchingViaHandoff: true,
     multipleModelSelections: null,
     runtimeMode: "full-access",
+    bot: props.bot ?? null,
     isLocalDraftThread: false,
     canOverrideServerThreadEnvMode: false,
     setPendingServerThreadEnvModeEntry: () => {},
@@ -103,17 +112,22 @@ function Picker(props: {
     scheduleComposerFocus: () => {},
   });
   return (
-    <button
-      type="button"
-      onClick={() =>
-        onProviderModelSelectStable(
-          props.thread.modelSelection.instanceId,
-          props.model ?? stored.model,
-        )
-      }
-    >
-      Pick the model
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          onProviderModelSelectStable(
+            props.thread.modelSelection.instanceId,
+            props.model ?? stored.model,
+          )
+        }
+      >
+        Pick the model
+      </button>
+      <button type="button" onClick={() => handleRuntimeModeChangeStable("approval-required")}>
+        Ask me first
+      </button>
+    </>
   );
 }
 
@@ -206,4 +220,30 @@ it("keeps a started thread's hidden model when its checked row is picked again",
   for (const [call] of setModelSelection.mock.calls) {
     expect(call).not.toMatchObject({ input: { modelSelection: { model: "gpt-6-astra" } } });
   }
+});
+
+it("saves a bot's permissions to the bot and leaves nothing in the browser's draft", async () => {
+  setup();
+  mocks.updateBot.mockClear();
+  const pressAskFirst = async (
+    thread: EnvironmentThreadShell,
+    bot: { id: BotId; name: string } | null,
+  ) => {
+    await using _screen = await render(
+      <AppAtomRegistryProvider>
+        <Picker thread={thread} runtime={null} bot={bot} />
+      </AppAtomRegistryProvider>,
+    );
+    await page.getByRole("button", { name: "Ask me first" }).click();
+    return useComposerDraftStore
+      .getState()
+      .getComposerDraft(scopeThreadRef(environmentId, thread.id))?.runtimeMode;
+  };
+  const id = BotId.make("bot-mia");
+  expect(await pressAskFirst(cursorThread("thread-bot"), { id, name: "Mia" })).toBeUndefined();
+  expect(mocks.updateBot.mock.calls).toEqual([
+    [{ environmentId, input: { id, runtimeMode: "approval-required" } }],
+  ]);
+  expect(await pressAskFirst(cursorThread("thread-ordinary"), null)).toBe("approval-required");
+  expect(mocks.updateBot).toHaveBeenCalledTimes(1);
 });

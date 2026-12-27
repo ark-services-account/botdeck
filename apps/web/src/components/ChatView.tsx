@@ -1277,8 +1277,13 @@ export default function ChatView(props: ChatViewProps) {
     localServerError === null && visibleThreadError === serverRuntime?.lastError;
   const defaultRuntimeMode = resolveProjectSettings(settings, activeThread?.projectId ?? null)
     .settings.defaultRuntimeMode;
+  // bots: bot threads get their own header and details, and none of the coding controls
+  const activeThreadRef = useActiveThreadRef(activeThread);
+  const activeBot = useBotForThread(activeThreadRef);
+  const isBotThread = useIsBotThread(activeThreadRef, activeThread?.projectId ?? null);
   const runtimeMode =
-    composerRuntimeMode ??
+    // bots: the mode is the bot's own setting, so what one browser remembers must not undo it
+    (isBotThread ? null : composerRuntimeMode) ??
     (isServerThread ? activeThread?.runtimeMode : undefined) ??
     defaultRuntimeMode;
   const isLocalDraftThread = !isServerThread && localDraftThread !== undefined;
@@ -1317,11 +1322,7 @@ export default function ChatView(props: ChatViewProps) {
     }
     return labels;
   })();
-  const activeThreadRef = useActiveThreadRef(activeThread);
   const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
-  // bots: bot threads get their own header and details, and none of the coding controls
-  const activeBot = useBotForThread(activeThreadRef);
-  const isBotThread = useIsBotThread(activeThreadRef, activeThread?.projectId ?? null);
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
     activeThreadRef?.environmentId ?? null,
   );
@@ -3608,6 +3609,7 @@ export default function ChatView(props: ChatViewProps) {
     supportsProviderSwitchingViaHandoff,
     multipleModelSelections,
     runtimeMode,
+    bot: activeBot?.bot ?? null, // bots:
     isLocalDraftThread,
     canOverrideServerThreadEnvMode,
     setPendingServerThreadEnvModeEntry,
