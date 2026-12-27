@@ -6223,7 +6223,7 @@
   "f9fb61f1dde2b1ad": "Skriv som till en kollega. Boten minns det som är viktigt till nästa gång.",
   "3765e492f5e75cd2": [["model"], " som reserv"],
   "54cc409f4767ddae": ["Ta bort ", ["name"], "?"],
-  "6f3a87415f201f3d": "Chatten, minnet och rutinerna försvinner också. Det går inte att ångra.",
+  "f313906823f821bd": "Minnet och rutinerna raderas för gott. Chatten flyttas till arkivet och filerna finns kvar.",
   "71a0325b1f894a27": ["Det gick inte att ta bort ", ["name"]],
   "2e2d8880065f5a95": ["Alternativ för ", ["name"]],
   "43aa971b8f30d021": ["Det gick inte att ändra ", ["name"]],
@@ -10106,7 +10106,14 @@
   "0014ce0aaf1bd68a": "Skrivskyddad",
   "10ca916def8211d4": "Ange kod",
   "a446e3bda256c2b3": "Anslut för att interagera",
-  "17d4813ff404c88f": ["Svara på ", { "i": 1, "v": "v" }, ", eller anslut härifrån."],
+  "17d4813ff404c88f": [
+    "Svara på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", eller anslut härifrån."
+  ],
   "969a58ef2619f301": [
     "Läser från ",
     {

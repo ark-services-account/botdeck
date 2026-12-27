@@ -6270,7 +6270,7 @@
   "f9fb61f1dde2b1ad": "Escreva como escreveria a um colega. Ele lembra o que importa para a próxima vez.",
   "3765e492f5e75cd2": [["model"], " como reserva"],
   "54cc409f4767ddae": ["Excluir ", ["name"], "?"],
-  "6f3a87415f201f3d": "O chat, a memória e as rotinas também são excluídos. Isso não pode ser desfeito.",
+  "f313906823f821bd": "A memória e as rotinas são excluídas para sempre. O chat vai para os arquivados e os arquivos são mantidos.",
   "71a0325b1f894a27": ["Não foi possível excluir ", ["name"]],
   "2e2d8880065f5a95": ["Opções de ", ["name"]],
   "43aa971b8f30d021": ["Não foi possível alterar ", ["name"]],
@@ -10186,7 +10186,14 @@
   "0014ce0aaf1bd68a": "Somente leitura",
   "10ca916def8211d4": "Inserir código",
   "a446e3bda256c2b3": "Conectar para interagir",
-  "17d4813ff404c88f": ["Responda em ", { "i": 1, "v": "v" }, ", ou conecte-se daqui."],
+  "17d4813ff404c88f": [
+    "Responda em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", ou conecte-se daqui."
+  ],
   "969a58ef2619f301": [
     "Lendo de ",
     {

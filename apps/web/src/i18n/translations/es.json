@@ -6270,7 +6270,7 @@
   "f9fb61f1dde2b1ad": "Escribe como lo harías a un colega. Recuerda lo importante para la próxima vez.",
   "3765e492f5e75cd2": [["model"], " como respaldo"],
   "54cc409f4767ddae": ["¿Eliminar ", ["name"], "?"],
-  "6f3a87415f201f3d": "También se eliminan su chat, su memoria y sus rutinas. Esto no se puede deshacer.",
+  "f313906823f821bd": "Su memoria y sus rutinas se eliminan para siempre. Su chat pasa al archivo y sus ficheros se conservan.",
   "71a0325b1f894a27": ["No se pudo eliminar ", ["name"]],
   "2e2d8880065f5a95": ["Opciones de ", ["name"]],
   "43aa971b8f30d021": ["No se pudo cambiar ", ["name"]],
@@ -10146,7 +10146,14 @@
   "0014ce0aaf1bd68a": "Solo lectura",
   "10ca916def8211d4": "Introducir código",
   "a446e3bda256c2b3": "Conectar para interactuar",
-  "17d4813ff404c88f": ["Responde en ", { "i": 1, "v": "v" }, ", o conéctate desde aquí."],
+  "17d4813ff404c88f": [
+    "Responde en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", o conéctate desde aquí."
+  ],
   "969a58ef2619f301": [
     "Leyendo desde ",
     {

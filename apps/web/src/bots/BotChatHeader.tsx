@@ -93,7 +93,7 @@ function HomeMenu({ entry }: { entry: BotEntry }) {
   const remove = useAtomCommand(serverEnvironment.deleteBot, { reportFailure: false });
   const act = useBotAction();
   const deleteBot = async () => {
-    const message = `${gt`Delete ${{ name: bot.name }}?`}\n${gt`Its chat, memory and routines go too. This cannot be undone.`}`;
+    const message = `${gt`Delete ${{ name: bot.name }}?`}\n${gt`Its memory and routines are deleted for good. Its chat moves to the archive, and its files stay.`}`;
     if (!(
       (await requestConfirmDialog(message, { variant: "destructive" })) ?? window.confirm(message)
     ))
