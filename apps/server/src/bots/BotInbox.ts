@@ -23,7 +23,7 @@ import * as Stream from "effect/Stream";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import { forkParked } from "../serverActivation.ts";
 import { BotInbox, BotRules } from "./BotContributions.ts";
-import { allowingRule, allowPatternProblem } from "./BotRuleMatcher.ts";
+import { allowingRule, allowPatternProblem, mayNeedAsking } from "./BotRuleMatcher.ts";
 import * as BotStore from "./BotStore.ts";
 
 const SUMMARY_MAX = 200;
@@ -69,7 +69,8 @@ function summaryOf(item: RequestItem): string {
 const canBeAnsweredByRule = (request: OrchestrationV2RuntimeRequest, item: ApprovalItem) =>
   request.responseCapability.type === "live" &&
   item.requestKind !== "permission" &&
-  item.requestKind !== "mcp-elicitation" &&
+  // With a subject it is only Codex asking to call a tool. Without one somebody wants an answer.
+  (item.requestKind !== "mcp-elicitation" || item.subject !== undefined) &&
   item.fullAccessOverride === undefined &&
   item.pushHooks === undefined &&
   (item.options === undefined || item.options.some(({ decision }) => decision === "accept"));
@@ -130,12 +131,19 @@ const make = Effect.gen(function* () {
     const rules = (yield* store.listRules()).filter(
       ({ botId }) => botId === null || botId === bot.id,
     );
-    const rule = allowingRule(rules, item);
-    if (rule === null) return false;
+    const rule = item.requestKind === "mcp-elicitation" ? null : allowingRule(rules, item);
+    // The provider only asks here because of a rule; see RuntimePolicy. An edit shows its files in
+    // the prompt. Anything else that nothing vouches for is still the person's.
+    const neverAsks =
+      rule === null &&
+      (item.subject !== undefined || item.requestKind.startsWith("file-")) &&
+      (yield* threads.getThreadShell(threadId))?.runtimeMode === "full-access" &&
+      !mayNeedAsking(rules, item);
+    if (rule === null && !neverAsks) return false;
     // Noted before answering: after a crash in between, the person answers instead of both.
     const noted = yield* sql`
       INSERT INTO bot_rule_answers (request_id, bot_id, rule_id, created_at)
-      VALUES (${request.id}, ${bot.id}, ${rule.id}, ${yield* now})
+      VALUES (${request.id}, ${bot.id}, ${rule?.id ?? "never-ask"}, ${yield* now})
       ON CONFLICT (request_id) DO NOTHING RETURNING request_id
     `;
     if (noted.length === 0) return false;
@@ -148,6 +156,7 @@ const make = Effect.gen(function* () {
       createdBy: "system",
       creationSource: "server",
     });
+    if (rule === null) return true;
     yield* store
       .recordActivity({
         botId: bot.id,

@@ -10,6 +10,7 @@ import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Option from "effect/Option";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
@@ -152,6 +153,42 @@ it.effect("keeps an interval edited during Run now", () =>
       yield* TestClock.adjust("30 seconds");
       const unchanged = yield* service.runNow({ id: task.id });
       expect(unchanged.task.nextRunAt).toBe("2026-07-01T12:07:40.000Z");
+    }).pipe(Effect.provide(layer));
+  }).pipe(Effect.provideService(ServerActivation, Effect.never)),
+);
+
+// bots:
+it.effect("finishes a Run now whose caller went away", () =>
+  Effect.gen(function* () {
+    const entered = yield* Deferred.make<void>();
+    const release = yield* Deferred.make<void>();
+    const layer = makeScheduledTaskServiceLayer({
+      decorateLaunch: (real) => ({
+        ...real,
+        launch: (request) =>
+          Deferred.succeed(entered, undefined).pipe(
+            Effect.andThen(Deferred.await(release)),
+            Effect.as(makeStubLaunchResult(ThreadId.make("thread:left"), request)),
+          ),
+        isNonGitProject: () => Effect.succeed(false),
+      }),
+    });
+    yield* Effect.gen(function* () {
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const { task } = yield* service.upsert(
+        yield* decodeInput({ ...input, schedule: { type: "interval", everyMs: 10 * 60_000 } }),
+      );
+      const page = yield* service.runNow({ id: task.id }).pipe(Effect.forkChild);
+      yield* Deferred.await(entered);
+      yield* Fiber.interrupt(page);
+      const finished = yield* service.subscribeList().pipe(
+        Stream.map(({ tasks }) => tasks[0]?.lastRunStatus),
+        Stream.filter((status) => status === "succeeded" || status === "failed"),
+        Stream.runHead,
+        Effect.forkChild({ startImmediately: true }),
+      );
+      yield* Deferred.succeed(release, undefined);
+      expect(Option.getOrNull(yield* Fiber.join(finished))).toBe("succeeded");
     }).pipe(Effect.provide(layer));
   }).pipe(Effect.provideService(ServerActivation, Effect.never)),
 );

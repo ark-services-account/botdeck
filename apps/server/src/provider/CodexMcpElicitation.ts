@@ -183,6 +183,23 @@ export function describeMcpElicitation(
   };
 }
 
+const isCodexMcpToolCall = Schema.is(
+  Schema.Struct({
+    codex_approval_kind: Schema.Literal("mcp_tool_call"),
+    tool_name: Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_-]{1,128}$/)),
+  }),
+);
+/** bots: the tool Codex wants to call, spelt as Claude does, or undefined for any other question. */
+export const codexMcpToolSubject = (
+  payload: Pick<EffectCodexSchema.McpServerElicitationRequestParams, "serverName" | "_meta">,
+) =>
+  isCodexMcpToolCall(payload._meta)
+    ? {
+        type: "tool" as const,
+        value: `mcp__${payload.serverName}__${payload._meta.tool_name}`,
+      }
+    : undefined;
+
 export function persistableCodexMcpTool(
   payload: EffectCodexSchema.McpServerElicitationRequestParams,
 ): string | undefined {

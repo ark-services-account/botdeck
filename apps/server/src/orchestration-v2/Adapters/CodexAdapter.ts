@@ -159,6 +159,7 @@ import {
 import { buildCodexBotContext } from "../../provider/CodexBotContext.ts"; // bots:
 import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstructions.ts";
 import {
+  codexMcpToolSubject, // bots:
   describeMcpElicitation,
   persistableCodexMcpTool,
   toMcpElicitationResponse,
@@ -7376,7 +7377,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               prompt: payload.message,
               // T3 Code asking is the app itself, so there is no other app to name.
               ...(ownRequest === undefined
-                ? { appName: described.appName }
+                ? { appName: described.appName, subject: codexMcpToolSubject(payload) } // bots:
                 : { pushHooks: ownRequest.pushHooks }),
               options: described.options.flatMap((option) =>
                 option.decision !== "acceptAlways" || !CODEX_T3_MCP_SERVERS.has(server)

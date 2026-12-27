@@ -324,16 +324,30 @@ export function allowingRule(
     // As the shell reads it, so no spelling hides a word from an `ask` rule.
     texts.push(...commands.map((command) => command.map(({ text }) => shown(text)).join(" ")));
   }
-  if (found === undefined) return null;
+  return found === undefined || anyAsks(rules, texts) ? null : found;
+}
+
+function anyAsks(rules: ReadonlyArray<BotRule>, texts: ReadonlyArray<string>): boolean {
   const inHome = texts.some((text) => text.includes("~"));
   return rules.some(
     ({ effect, pattern }) =>
       effect === "ask" &&
       // `~/x` and `/home/me/x` may be one file.
       (asks(pattern, texts) || (inHome && /(?:^|\s)\/\w/.test(pattern))),
-  )
-    ? null
-    : found;
+  );
+}
+
+/** Whether an `ask` rule may cover the request, for a bot that otherwise never asks. */
+export function mayNeedAsking(
+  rules: ReadonlyArray<BotRule>,
+  { subject, prompt }: RuleRequest,
+): boolean {
+  const commands = subject?.type === "command" ? readCommands(subject.value, "command") : null;
+  return anyAsks(rules, [
+    ...(subject === undefined ? [] : [subject.value]),
+    (prompt ?? "").slice(0, COMMAND_MAX),
+    ...(commands ?? []).map((command) => command.map(({ text }) => shown(text)).join(" ")),
+  ]);
 }
 
 /** Why an `allow` pattern would never work or would allow nearly everything, or null. */

@@ -2,6 +2,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
+  BotRuleId, // bots:
   EventId,
   type ManagedPolicySummary,
   type ModelSelection,
@@ -19,9 +20,11 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Layer from "effect/Layer";
+import * as SqlClient from "effect/sql/SqlClient"; // bots:
 import * as Stream from "effect/Stream";
 
 import * as BotIdentity from "../bots/BotIdentity.ts"; // bots:
+import * as BotStore from "../bots/BotStore.ts"; // bots:
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
@@ -410,3 +413,45 @@ it.effect("carries a bot's current instructions, and none for an ordinary thread
     ),
   );
 });
+
+// bots: an "always ask me" rule needs a provider that asks
+it.effect("has a bot that never asks ask while such a rule holds", () =>
+  Effect.gen(function* () {
+    const policy = yield* RuntimePolicy.RuntimePolicyV2;
+    const store = yield* BotStore.BotStore;
+    const sql = yield* SqlClient.SqlClient;
+    const own = makeThread({ now: yield* DateTime.now, worktreePath: null });
+    const thread = {
+      ...own,
+      runtimeMode: "full-access" as const,
+      lineage: { ...own.lineage, relationshipToParent: "subagent" as const },
+    };
+    yield* sql`
+      INSERT INTO bot_started_threads (thread_id, bot_id, chain_id, created_at)
+      VALUES (${thread.id}, 'mia', 'chain', '1970-01-01T00:00:00.000Z')
+    `;
+    const mode = Effect.map(
+      policy.resolve({ thread, modelSelection }),
+      ({ runtimeMode }) => runtimeMode,
+    );
+    assert.equal(yield* mode, "full-access");
+    yield* store.saveRule({
+      id: BotRuleId.make("rule"),
+      botId: null,
+      effect: "ask",
+      pattern: "touch *",
+      createdAt: "1970-01-01T00:00:00.000Z",
+    });
+    assert.equal(yield* mode, "approval-required");
+  }).pipe(
+    Effect.provide(
+      layerTest.pipe(
+        Layer.provideMerge(
+          BotStore.layer.pipe(
+            Layer.provideMerge(Layer.merge(SqlitePersistence.layerMemory, NodeCrypto.layer)),
+          ),
+        ),
+      ),
+    ),
+  ),
+);

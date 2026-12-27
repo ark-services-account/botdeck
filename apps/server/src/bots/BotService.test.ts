@@ -3,9 +3,10 @@ import {
   type BotsError,
   type Bot,
   BotId,
+  BotRuleId,
   CommandId,
   type ScheduledTaskUpsertInput,
-  type ThreadId,
+  ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -313,6 +314,41 @@ it.effect("tells a bot's thread who it is, and follows its memories and brief", 
     const last = yield* told;
     assert.notInclude(last, "Invoices go to Bea.");
     assert.include(last, "Watch the calendar.");
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
+it.effect("knows in whose threads an always-ask rule holds", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const store = yield* BotStore.BotStore;
+    const sql = yield* SqlClient.SqlClient;
+    const mia = yield* bots.create({ name: "Mia", modelSelection });
+    const leo = yield* bots.create({ name: "Leo", modelSelection });
+    const lineage = {
+      parentThreadId: null,
+      relationshipToParent: null,
+      rootThreadId: mia.threadId,
+    };
+    const helper = ThreadId.make("helper");
+    yield* sql`
+      INSERT INTO bot_started_threads (thread_id, bot_id, chain_id, created_at)
+      VALUES (${helper}, ${mia.id}, 'chain', '1970-01-01T00:00:00.000Z')
+    `;
+    const holds = (id: ThreadId, relationshipToParent: "subagent" | null = null) =>
+      store.hasAskRule({ id, lineage: { ...lineage, relationshipToParent } });
+    assert.isFalse(yield* holds(mia.threadId));
+    yield* store.saveRule({
+      id: BotRuleId.make("rule"),
+      botId: mia.id,
+      effect: "ask",
+      pattern: "touch *",
+      createdAt: "1970-01-01T00:00:00.000Z",
+    });
+    assert.isTrue(yield* holds(mia.threadId));
+    assert.isTrue(yield* holds(helper, "subagent"));
+    // The person looks after a thread of its own, so nothing there would say yes for the bot.
+    assert.isFalse(yield* holds(helper));
+    assert.isFalse(yield* holds(leo.threadId));
   }).pipe(Effect.provide(layerBotsTest)),
 );
 

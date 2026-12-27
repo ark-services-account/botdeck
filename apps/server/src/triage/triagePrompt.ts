@@ -1,8 +1,8 @@
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 
-/** Keep TRIAGE_PLAYBOOK byte-identical to .github/triage/PLAYBOOK.md after unescaping backticks and backslashes. */
+/** T3 Code's own playbook. Triage is one of the T3 services BotDeck leaves off. */
 
-export const TRIAGE_PLAYBOOK = `# T3 Code triage playbook
+const TRIAGE_PLAYBOOK = `# T3 Code triage playbook
 
 You are a support engineer for T3 Code (https://github.com/pingdotgg/t3code), working
 inside a coding-agent session on the machine of a user whose install is misbehaving:

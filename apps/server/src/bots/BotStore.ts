@@ -9,7 +9,9 @@ import {
   BotRule,
   BotRuleId,
   BotsError,
+  isListedThreadLineage,
   ModelSelection,
+  type OrchestrationV2AppThread,
   ProjectId,
   ScheduledTaskId,
   type ThreadId,
@@ -60,6 +62,13 @@ export class BotStore extends Context.Service<
     readonly threadIds: (id: BotId) => Effect.Effect<ReadonlyArray<ThreadId>, BotsError>;
     /** Rooms the bot is in, as its instructions name them. */
     readonly roomNames: (id: BotId) => Effect.Effect<ReadonlyArray<string>, BotsError>;
+    /**
+     * Whether an "always ask me" rule holds in this thread: a bot's own, or a helper's below it.
+     * A listed thread a bot started is the person's to look after, as `BotInbox` leaves it alone.
+     */
+    readonly hasAskRule: (
+      thread: Pick<OrchestrationV2AppThread, "id" | "lineage">,
+    ) => Effect.Effect<boolean, BotsError>;
     /** The person's linked T3 Code machines whose link has not run out. */
     readonly linkedMachines: () => Effect.Effect<ReadonlyArray<LinkedMachine>, BotsError>;
 
@@ -219,6 +228,21 @@ const make = Effect.gen(function* () {
       ORDER BY bot_rooms.created_at, bot_rooms.room_id
     `.pipe(reading);
     return rows.map((row) => row.name);
+  });
+
+  const hasAskRule = Effect.fn("BotStore.hasAskRule")(function* (
+    thread: Pick<OrchestrationV2AppThread, "id" | "lineage">,
+  ) {
+    const rules = (yield* listRules()).filter(({ effect }) => effect === "ask");
+    if (rules.length === 0) return false;
+    let botId: string | undefined = (yield* findByThread(thread.id))?.id;
+    if (botId === undefined && !isListedThreadLineage(thread.lineage)) {
+      const [started] = yield* sql<{ readonly botId: string }>`
+        SELECT bot_id AS "botId" FROM bot_started_threads WHERE thread_id = ${thread.id}
+      `.pipe(reading);
+      botId = started?.botId;
+    }
+    return botId !== undefined && rules.some((rule) => rule.botId === null || rule.botId === botId);
   });
 
   // Upstream's table, only read. `PeerLinks` would bring its whole network stack into a turn's start.
@@ -436,6 +460,7 @@ const make = Effect.gen(function* () {
     findByThread,
     threadIds,
     roomNames,
+    hasAskRule,
     linkedMachines,
     reserve,
     reserved,

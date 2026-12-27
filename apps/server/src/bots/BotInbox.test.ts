@@ -125,6 +125,69 @@ it.effect.each(left)("leaves an approval to the person when $why", ({ item, ask 
   ),
 );
 
+const free: ReadonlyArray<{ why: string; item: ApprovalFields; asks: boolean }> = [
+  { why: "the rule covers it", item: push, asks: true },
+  {
+    why: "the rule covers a part of it",
+    item: { subject: { type: "command", value: "cd a && git push" } },
+    asks: true,
+  },
+  {
+    why: "a file in the prompt fits the rule",
+    item: { requestKind: "file-change", prompt: "git push.md" },
+    asks: true,
+  },
+  { why: "nothing says what it is", item: { prompt: "Something" }, asks: true },
+  {
+    why: "it is a question of its own",
+    item: { requestKind: "mcp-elicitation", prompt: "Save?" },
+    asks: true,
+  },
+  {
+    why: "it widens permissions",
+    item: { ...push, subject: { type: "command", value: "ls" }, requestKind: "permission" },
+    asks: true,
+  },
+  {
+    why: "it is another command",
+    item: { subject: { type: "command", value: "npm test > out.txt" } },
+    asks: false,
+  },
+  {
+    why: "it edits another file",
+    item: { requestKind: "file-change", prompt: "notes.md" },
+    asks: false,
+  },
+  {
+    why: "it calls another tool",
+    item: {
+      requestKind: "mcp-elicitation",
+      subject: { type: "tool", value: "mcp__t3-code__preview_open" },
+    },
+    asks: false,
+  },
+];
+it.effect.each(free)("a bot that never asks: asks $asks when $why", ({ item, asks }) =>
+  withDesk(
+    (agent) => agent.askApproval("it", item),
+    (desk, bot, accounts) =>
+      Effect.gen(function* () {
+        yield* desk.bots.update({ id: bot.id, runtimeMode: "full-access" });
+        yield* desk.rules.save({ botId: bot.id, effect: "ask", pattern: "git push*" });
+        yield* desk.ask(bot, "Go");
+        if (asks) {
+          yield* waits(desk, 1);
+          assert.deepEqual(accounts.decisions, []);
+          yield* desk.answer(bot.threadId, "it", "decline");
+        }
+        yield* desk.settled(bot.threadId, 1);
+        assert.deepEqual(accounts.decisions, [{ id: "it", decision: asks ? "decline" : "accept" }]);
+        // Only what a rule of the person's allowed is worth a line.
+        assert.deepEqual(yield* desk.activity, []);
+      }),
+  ),
+);
+
 it.effect("lists what a helper asks under the bot it works for", () =>
   Effect.gen(function* () {
     const accounts = yield* makeAccounts({ codex: "codex" });

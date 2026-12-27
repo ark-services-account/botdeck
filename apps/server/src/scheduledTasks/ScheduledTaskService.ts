@@ -42,6 +42,7 @@ import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as FiberMap from "effect/FiberMap";
 import * as Duration from "effect/Duration";
 import * as Metric from "effect/Metric";
@@ -2379,6 +2380,9 @@ export const layer = Layer.effect(
             ? cause
             : taskError("Could not run schedule task.", { taskId: input.id, cause }),
         ),
+        // bots: leaving the page ends the request, which must not end the run it started.
+        Effect.forkIn(serviceScope, { startImmediately: true }),
+        Effect.flatMap(Fiber.join),
       );
     });
 

@@ -193,8 +193,26 @@ export const layerFromProjectStore: Layer.Layer<
               }),
             ),
           ));
+        // bots: a provider that never asks never reaches the person's "always ask me" rules. So it
+        // asks about everything, and BotInbox says yes to all that no such rule covers.
+        const asksByRule =
+          input.thread.runtimeMode === "full-access" &&
+          Option.isSome(botStore) &&
+          (yield* botStore.value.hasAskRule(input.thread).pipe(
+            Effect.mapError(
+              (cause) =>
+                new RuntimePolicyResolveError({
+                  projectId: input.thread.projectId,
+                  providerInstanceId: input.modelSelection.instanceId,
+                  cause,
+                }),
+            ),
+          ));
         const policy = {
-          runtimeMode: providerRuntimeMode(input.thread.runtimeMode, supportedRuntimeModes),
+          runtimeMode: providerRuntimeMode(
+            asksByRule ? "approval-required" : input.thread.runtimeMode, // bots:
+            supportedRuntimeModes,
+          ),
           interactionMode: input.thread.interactionMode,
           cwd,
           ...(maxRuntimeMode === undefined ? {} : { maxRuntimeMode }),
