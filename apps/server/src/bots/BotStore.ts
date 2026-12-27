@@ -36,6 +36,12 @@ export type BotRecord = typeof BotRecord.Type;
 
 export type BotPatch = Partial<Omit<BotRecord, "id" | "slug" | "createdAt" | "updatedAt">>;
 
+/** Another T3 Code environment the bots can work in, as `PeerLinks` stores it. */
+export interface LinkedMachine {
+  readonly label: string;
+  readonly environmentId: string;
+}
+
 export class BotStore extends Context.Service<
   BotStore,
   {
@@ -54,6 +60,8 @@ export class BotStore extends Context.Service<
     readonly threadIds: (id: BotId) => Effect.Effect<ReadonlyArray<ThreadId>, BotsError>;
     /** Rooms the bot is in, as its instructions name them. */
     readonly roomNames: (id: BotId) => Effect.Effect<ReadonlyArray<string>, BotsError>;
+    /** The person's linked T3 Code machines whose link has not run out. */
+    readonly linkedMachines: () => Effect.Effect<ReadonlyArray<LinkedMachine>, BotsError>;
 
     /** Takes the bot's name and ids before anything is made for it. `createKey` marks a retry. */
     readonly reserve: (bot: BotRecord, createKey: string) => Effect.Effect<void, BotsError>;
@@ -211,6 +219,19 @@ const make = Effect.gen(function* () {
       ORDER BY bot_rooms.created_at, bot_rooms.room_id
     `.pipe(reading);
     return rows.map((row) => row.name);
+  });
+
+  // Upstream's table, only read. `PeerLinks` would bring its whole network stack into a turn's start.
+  const linkedMachines = Effect.fn("BotStore.linkedMachines")(function* () {
+    const now = yield* DateTime.now;
+    const rows = yield* sql<LinkedMachine & { readonly expiresAt: string }>`
+      SELECT label AS "label", environment_id AS "environmentId", expires_at AS "expiresAt"
+      FROM peer_environment_links WHERE fenced = 1
+      ORDER BY label, environment_id
+    `.pipe(reading);
+    return rows
+      .filter(({ expiresAt }) => Date.parse(expiresAt) > DateTime.toEpochMillis(now))
+      .map(({ label, environmentId }) => ({ label, environmentId }));
   });
 
   const reserve = Effect.fn("BotStore.reserve")(function* (bot: BotRecord, createKey: string) {
@@ -415,6 +436,7 @@ const make = Effect.gen(function* () {
     findByThread,
     threadIds,
     roomNames,
+    linkedMachines,
     reserve,
     reserved,
     createKey,

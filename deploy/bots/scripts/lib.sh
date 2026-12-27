@@ -24,12 +24,14 @@ lock() {
 
 current_image() { [ -f "$ENV_FILE" ] && sed -n 's/^BOTDECK_IMAGE=//p' "$ENV_FILE" | tail -n 1 || true; }
 
-set_image() {
+# set_env NAME [VALUE]: without a value the line goes.
+set_env() {
   local rest=""
-  [ -f "$ENV_FILE" ] && rest="$(grep -v '^BOTDECK_IMAGE=' "$ENV_FILE" || true)"
-  { [ -z "$rest" ] || printf '%s\n' "$rest"; printf 'BOTDECK_IMAGE=%s\n' "$1"; } > "$ENV_FILE.new"
+  [ -f "$ENV_FILE" ] && rest="$(grep -v "^$1=" "$ENV_FILE" || true)"
+  { [ -z "$rest" ] || printf '%s\n' "$rest"; [ $# -lt 2 ] || printf '%s=%s\n' "$1" "$2"; } > "$ENV_FILE.new"
   mv "$ENV_FILE.new" "$ENV_FILE"
 }
+set_image() { set_env BOTDECK_IMAGE "$1"; }
 
 wait_healthy() {
   local deadline=$((SECONDS + HEALTH_TIMEOUT)) status restarts

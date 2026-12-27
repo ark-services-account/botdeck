@@ -40,6 +40,9 @@ services:
       - ${BOTDECK_DNS_2:-9.9.9.9}
     # Without this Docker copies the host's search domain, such as your tailnet's name.
     dns_search: .
+    # A linked T3 Code machine: public DNS does not know its private name. Set by scripts/link-t3.sh.
+    extra_hosts:
+      - "${BOTDECK_T3_HOST:-t3-code.invalid}:${BOTDECK_T3_IP:-127.0.0.1}"
     mem_limit: ${BOTDECK_MEMORY:-4g}
     memswap_limit: ${BOTDECK_MEMORY:-4g}
     cpus: ${BOTDECK_CPUS:-3}
