@@ -30,8 +30,9 @@ A bot can then find your projects, start a coding job in T3 Code, follow it and 
 
 A job never gets more freedom than the link allows, nor more than the bot has itself. With **Full
 access** on the link, a bot set to **Never ask** starts jobs that also never ask. A bot set to **Ask
-me first** starts jobs that wait for you. The bot's chat and the job's panel in BotDeck say so, but
-you give the answer in T3 Code. One message from you lets a bot start or message
+me first** starts jobs that wait for you. The bot's chat and the job's panel in BotDeck say so.
+Answer in T3 Code, or press **Connect to interact** in the panel and answer there. That signs this
+browser in to T3 Code, so press it only on a device you trust. One message from you lets a bot start or message
 threads at most 40 times.
 
 **Know what you are giving.** A web page or email can trick a bot. A bot that never asks, on a link
