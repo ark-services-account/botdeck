@@ -1,6 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
-import { CircleAlertIcon, InboxIcon, MessageCirclePlusIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, HouseIcon, InboxIcon, PlusIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import * as Schema from "effect/Schema";
 import type { ReactNode } from "react";
@@ -182,7 +182,7 @@ function useCloseMobileSidebar() {
 }
 
 /** The top row of the sidebar: the home screen, with its message box ready to type in. */
-export function NewChatLink() {
+export function HomeLink() {
   const close = useCloseMobileSidebar();
   const active = useRouterState({ select: (state) => state.location.pathname === "/bots" });
   return (
@@ -200,9 +200,9 @@ export function NewChatLink() {
             />
           }
         >
-          <MessageCirclePlusIcon />
+          <HouseIcon />
           <span className="flex-1 truncate">
-            <T>New chat</T>
+            <T>Home</T>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>

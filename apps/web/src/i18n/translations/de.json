@@ -10222,6 +10222,7 @@
   ],
   "000b0df227182d39": "Andere Adresse…",
   "02a9a9ff42e37247": "einer verknüpften Umgebung",
+  "5622e909d4cc4006": ["Auf ", ["label"], " über ", ["via"], " · Braucht dich"],
   "4004d4b5a854dac4": ["Auf ", ["label"], " über ", ["via"], " · Arbeitet"],
   "bff148052d4f9ff3": ["Auf ", ["label"], " über ", ["via"]],
   "6e7b13e85e075f50": ["Mit ", ["label"], " verbunden"],
@@ -10232,10 +10233,16 @@
   "8166890d0907697b": [["label"], " benötigt einen Kopplungscode"],
   "cef6c171c6d117e9": "Erstelle dort einen und füge es diesem Gerät als Umgebung hinzu.",
   "d5604fd43cb6d42a": ["Öffne diesen Thread auf ", ["label"], ", um diese Darstellung zu sehen."],
+  "856fe5706e3f7fab": "Das wartet auf deine Antwort",
   "96049c45cbd5f0e5": "Frühere Runden konnten nicht geladen werden. Versuche es erneut.",
   "0014ce0aaf1bd68a": "Schreibgeschützt",
   "10ca916def8211d4": "Code eingeben",
   "a446e3bda256c2b3": "Verbinden, um zu interagieren",
+  "17d4813ff404c88f": [
+    "Antworte auf ",
+    { "i": 1, "v": "v" },
+    ", oder verbinde dich von hier aus damit."
+  ],
   "969a58ef2619f301": [
     "Wird von ",
     {
@@ -22643,7 +22650,7 @@
   "e3db3d5d6808e70e": "Bots sind nicht erreichbar",
   "f15a46fd65bc6906": "Räume",
   "ea5ab9b64e08f32f": "Bring Bots in einem Raum zusammen",
-  "da9ea5b042584463": "Neuer Chat",
+  "ca749b12449e9284": "Startseite",
   "3159c4f6f80940f4": "Posteingang",
   "15803be23a4fc975": "Neuer Bot",
   "bc975d9ae412d9e4": "Neue Nachricht",

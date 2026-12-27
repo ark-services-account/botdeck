@@ -10086,6 +10086,7 @@
   ],
   "000b0df227182d39": "En annan adress…",
   "02a9a9ff42e37247": "en länkad miljö",
+  "5622e909d4cc4006": ["På ", ["label"], " via ", ["via"], " · Behöver dig"],
   "4004d4b5a854dac4": ["På ", ["label"], " via ", ["via"], " · Arbetar"],
   "bff148052d4f9ff3": ["På ", ["label"], " via ", ["via"]],
   "6e7b13e85e075f50": ["Ansluten till ", ["label"]],
@@ -10100,10 +10101,12 @@
     ["label"],
     " för att se den här visualiseringen."
   ],
+  "856fe5706e3f7fab": "Det här väntar på ditt svar",
   "96049c45cbd5f0e5": "Kunde inte läsa in tidigare omgångar. Försök igen.",
   "0014ce0aaf1bd68a": "Skrivskyddad",
   "10ca916def8211d4": "Ange kod",
   "a446e3bda256c2b3": "Anslut för att interagera",
+  "17d4813ff404c88f": ["Svara på ", { "i": 1, "v": "v" }, ", eller anslut härifrån."],
   "969a58ef2619f301": [
     "Läser från ",
     {
@@ -22416,7 +22419,7 @@
   "e3db3d5d6808e70e": "Botarna kan inte nås",
   "f15a46fd65bc6906": "Rum",
   "ea5ab9b64e08f32f": "Samla botar i ett rum",
-  "da9ea5b042584463": "Ny chatt",
+  "ca749b12449e9284": "Hem",
   "3159c4f6f80940f4": "Inkorg",
   "15803be23a4fc975": "Ny bot",
   "bc975d9ae412d9e4": "Nytt meddelande",

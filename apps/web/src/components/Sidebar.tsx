@@ -114,7 +114,7 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
-import { BotSidebar, NewChatLink, useSidebarSection } from "../bots/BotSidebar";
+import { BotSidebar, HomeLink, useSidebarSection } from "../bots/BotSidebar";
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
@@ -3762,7 +3762,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               if (showRecentSearches) setSearchHighlightKey(null);
             }}
           >
-            <NewChatLink /> {/* bots: */}
+            <HomeLink /> {/* bots: */}
             <SidebarThreadHeader
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
@@ -3978,7 +3978,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showEmptyState && threadSectionOpen ? (
-            <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
+            <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-sidebar-muted-foreground">
               {projects.length === 0 ? (
                 <>
                   <span>
