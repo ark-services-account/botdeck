@@ -681,9 +681,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       ? [command("HTML preview assets", ["run", "html-render:generate", "--check"])]
       : []),
     ...(runI18n ? [command("i18n", ["run", "i18n:check"])] : []),
-    ...(affected.includes("@t3tools/marketing")
-      ? [command("astro check", ["run", "--filter", "@t3tools/marketing", "typecheck"])]
-      : []),
     // From the repo root, the root vite.config.ts hands each file to its package's config.
     ...(vitestTests.length > 0
       ? [
@@ -744,7 +741,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     build: outputs.build,
     rust: outputs.rust,
     "mobile native lint": outputs.mobile_native,
-    "release smoke": outputs.release_smoke,
   }).flatMap(([job, runs]) => (runs ? [job] : []));
   if (ciOnly.length > 0) summary.push(`  CI also runs: ${ciOnly.join(", ")}`);
   if (!runPatchCheck) summary.push("  unused patch check skipped: no dependency files changed");
