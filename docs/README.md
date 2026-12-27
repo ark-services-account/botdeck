@@ -1,6 +1,16 @@
-# T3 Code docs
+# Docs
 
-## Using T3 Code
+## BotDeck
+
+- [Run it on your own server](./bots/self-hosting.md)
+- [Work with T3 Code](./bots/t3-code.md)
+- [How bots are designed](./bots/DESIGN.md)
+
+Everything below was written for T3 Code, which BotDeck is built on. It still applies to threads,
+projects, providers and settings. Parts about installing T3 Code, its desktop and mobile apps, T3
+Connect and its releases do not apply here.
+
+## Using threads, projects and providers
 
 New to T3 Code? Start with the **[User Guide & Index](./user/README.md)** for how T3 Code works, prerequisites, expectations, and the complete directory of feature guides.
 
@@ -31,10 +41,10 @@ New to T3 Code? Start with the **[User Guide & Index](./user/README.md)** for ho
 
 ---
 
-## Working on T3 Code
+## Working on the code
 
 Start with the [development runbook](./operations/00_development.md),
-[contribution policy](../CONTRIBUTING.md), and [trademark policy](../TRADEMARK.md).
+[contributing guide](../CONTRIBUTING.md), and [trademark note](../TRADEMARK.md).
 
 Internal docs preserve architectural decisions, trust boundaries, conventions, and cross-cutting
 traps that the source alone does not explain. Most code changes do not need an internal
@@ -67,6 +77,5 @@ anything.
 - [00 · Development and local builds](./operations/00_development.md)
 - [01 · Dev container](./operations/01_devcontainer.md)
 - [02 · T3 Connect setup](./operations/02_connect-setup.md)
-- [03 · Release](./operations/03_release.md)
 - [04 · Observability](./operations/04_observability.md)
 - [05 · Relay observability](./operations/05_relay-observability.md)

@@ -1,15 +1,33 @@
 # Security
 
-Report vulnerabilities to [security@t3.codes](mailto:security@t3.codes). The
-[security policy](.github/SECURITY.md) covers disclosure and safe harbor.
+Found a hole? [Report it in private](.github/SECURITY.md), not in a public issue.
 
-The rest of this file is for agents and maintainers auditing T3 Code or triaging
-reports. It defines who is trusted with what, which boundaries a real finding
-crosses, and what is intended. The reasoning behind each boundary lives in
-[environment auth](docs/internals/04_environment-auth.md),
-[T3 Connect](docs/internals/06_t3-connect.md), and
-[remote environments](docs/internals/05_remote.md); read those before reporting
-in their area.
+The rest of this file is for people and agents who audit the code or sort reports. It says who is
+trusted with what, which boundaries a real finding crosses, and what is intended. Most of it is T3
+Code's own model, which BotDeck keeps. [What BotDeck adds](#what-botdeck-adds) comes first.
+
+The reasoning behind each boundary is in [environment auth](docs/internals/04_environment-auth.md),
+[T3 Connect](docs/internals/06_t3-connect.md) and [remote environments](docs/internals/05_remote.md).
+Read those before you report in their area.
+
+## What BotDeck adds
+
+- **Password login.** An owner password plus an authenticator code can start a full-scope session. It
+  is off until someone sets it on the host. Getting in without both, guessing past the limits, or
+  staying signed in after `owner-login set`, `disable` or `rotate-keys` is a finding.
+- **The container.** From source there is no container, and bots have the OS user's powers. In the
+  container, these are findings: a bot reaching the host, the local network or the tailnet beyond a
+  link the owner made; a bot reading the server's database, keys, memory or another provider's
+  sign-in; and the server starting without its firewall rules or Landlock.
+- **Approvals.** A bot that gets past an approval its permission mode asks for, or a rule that answers
+  for a command it should not match, is a finding.
+- **Bots messaging bots.** A bot that gets round the message limits, or whose words reach another bot
+  as if the person had written them, is a finding.
+
+[The self-hosting guide](docs/bots/self-hosting.md#how-it-is-locked-down) lists what the container
+does not cover. Those limits are known: a bot can read the sign-in of the provider it runs on, bots
+are not kept apart from each other, a bot can break the server by changing file permissions, and a
+bot can send what it reads to the internet. Ideas for closing them are welcome as ordinary issues.
 
 ## The model in one paragraph
 

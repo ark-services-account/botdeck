@@ -18,7 +18,7 @@ reach your home network, your tailnet or the machine underneath.
 ## Install
 
 ```sh
-git clone <this repository> botdeck
+git clone https://github.com/ark-services-account/botdeck.git
 cd botdeck
 deploy/bots/scripts/install.sh
 ```
