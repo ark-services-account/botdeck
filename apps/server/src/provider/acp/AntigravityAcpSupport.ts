@@ -277,6 +277,28 @@ export function isAntigravityT3McpRequest(
   return tool !== undefined && isAntigravityT3McpTool(tool, rawInput);
 }
 
+/** bots: the MCP tool a request is for, spelt as Claude does. Other servers only when agy names them. */
+export function antigravityMcpToolName(
+  request: EffectAcpSchema.RequestPermissionRequest,
+): string | undefined {
+  const title = request.toolCall.title?.trim() ?? "";
+  const rawInput = unknownRecord(request.toolCall.rawInput);
+  const proxied = ANTIGRAVITY_PROXIED_MCP_TITLE.exec(title)?.groups?.tool;
+  if (proxied !== undefined) {
+    const server = rawInput?.ServerName;
+    return typeof server === "string" &&
+      /^[\w.-]+$/.test(server) &&
+      rawInput?.ToolName === proxied &&
+      (server !== "t3-code" || isAntigravityT3McpRequest(request))
+      ? `mcp__${server}__${proxied}`
+      : undefined;
+  }
+  const own = ANTIGRAVITY_T3_MCP_TITLE.exec(title)?.groups?.tool;
+  return own !== undefined && isAntigravityT3McpRequest(request)
+    ? `mcp__t3-code__${own}`
+    : undefined;
+}
+
 // What agy adds to every call about the call itself.
 const ANTIGRAVITY_CALL_NOTES = new Set(["toolAction", "toolSummary"]);
 

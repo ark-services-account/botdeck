@@ -18,6 +18,7 @@ import {
   applyAntigravityAcpModelSelection,
   antigravityAuthMethodId,
   antigravityPermissionDisposition,
+  antigravityMcpToolName,
   antigravityT3McpPresentation,
   antigravityProfileMcpPollSchedule,
   antigravityServesT3Code,
@@ -713,6 +714,26 @@ describe("readAntigravityProfileMcpNames", () => {
       expect(yield* collectDelays).toEqual(delays);
     }),
   );
+});
+
+// bots:
+describe("antigravityMcpToolName", () => {
+  const nameOf = (title: string, rawInput?: unknown) =>
+    antigravityMcpToolName({
+      sessionId: "session",
+      options: [],
+      toolCall: { toolCallId: "call", title, ...(rawInput === undefined ? {} : { rawInput }) },
+    });
+  it("names a tool only by what agy itself fills in", () => {
+    expect(nameOf("Run mcp_t3-code_bot_team")).toBe("mcp__t3-code__bot_team");
+    expect(nameOf("MCP Tool search", { ServerName: "docs", ToolName: "search" })).toBe(
+      "mcp__docs__search",
+    );
+    expect(nameOf("MCP Tool search", { ServerName: "docs", ToolName: "delete" })).toBeUndefined();
+    expect(nameOf("Run mcp_t3-code_bot_team", { CommandLine: "rm -rf x" })).toBeUndefined();
+    expect(nameOf("Run mcp_other_bot_team")).toBeUndefined();
+    expect(nameOf("rm -rf x")).toBeUndefined();
+  });
 });
 
 describe("antigravityT3McpPresentation", () => {

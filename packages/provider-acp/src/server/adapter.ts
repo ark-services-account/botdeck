@@ -656,6 +656,8 @@ export interface AcpAdapterFlavor {
     parsed: AcpPermissionRequest,
     tracked?: AcpToolCallState,
   ) => AcpApprovalPresentation | undefined;
+  /** bots: the tool a request is surely for, from fields the agent fills in, for approval rules. */
+  readonly approvalTool?: (request: EffectAcpSchema.RequestPermissionRequest) => string | undefined;
   /** Options T3 may answer with; the rest (e.g. Devin's bypass-permissions plan exit) are never sent. */
   readonly answerablePermissionOptions?: (
     request: EffectAcpSchema.RequestPermissionRequest,
@@ -8978,7 +8980,14 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const nodeId = idAllocator.derive.approvalNode({ requestId });
           const requestKind = presentation?.requestKind ?? providerRequestKind(parsed.kind);
           const prompt = presentation?.prompt ?? parsed.detail;
-          const subject = ownRequest === undefined ? acpApprovalSubject(params, prompt) : undefined; // bots:
+          // bots:
+          const tool = ownRequest === undefined ? flavor.approvalTool?.(params) : undefined;
+          const subject =
+            tool !== undefined
+              ? { type: "tool" as const, value: tool }
+              : ownRequest === undefined
+                ? acpApprovalSubject(params, prompt)
+                : undefined;
           const nativeItemRef = { driver, nativeId: nativeRequestId, strength: "weak" as const };
           const ordinal = yield* resolveItemOrdinal(
             context,

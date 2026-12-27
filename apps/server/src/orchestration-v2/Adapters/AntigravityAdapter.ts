@@ -23,6 +23,7 @@ import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSession
 import {
   antigravityAppendsSystemPrompt,
   antigravityPermissionDisposition,
+  antigravityMcpToolName, // bots:
   antigravityT3McpPresentation,
   isAntigravityT3McpRequest,
   antigravityPermissionMode,
@@ -458,6 +459,7 @@ export function makeAntigravityAcpAdapterFlavor(
     // agy asks T3 Code's own question as a second "Run <tool>?" that leaves the question out.
     isT3McpPermission: isAntigravityT3McpRequest,
     approvalOptions: antigravityApprovalOptions,
+    approvalTool: antigravityMcpToolName, // bots:
     approvalPresentation: (request, parsed, tracked) =>
       antigravityApprovalPresentation(request, parsed, tracked) ??
       antigravityT3McpPresentation(request, tracked),
