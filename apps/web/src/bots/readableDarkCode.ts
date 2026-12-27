@@ -7,8 +7,8 @@ const MIN_CONTRAST = 4.5;
 // Comments share a gray family with punctuation, so they go further to stay apart from it.
 const COMMENT_COLOR = "#737373";
 const COMMENT_MIN_CONTRAST = 5.5;
-// Luminance of the lightest plain dark surface code sits on (#272420), rounded up for margin.
-const LIGHTEST_SURFACE_LUMINANCE = 0.02;
+// Luminance of the lightest dark surface code sits on, measured in a chat, rounded up for margin.
+const LIGHTEST_SURFACE_LUMINANCE = 0.028;
 
 function channelLuminance(channel: number): number {
   const value = channel / 255;

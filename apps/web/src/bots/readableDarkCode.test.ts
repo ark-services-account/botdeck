@@ -15,8 +15,8 @@ const contrast = (foreground: string, background: string) =>
 
 describe("readableOnDarkCode", () => {
   it("brings pierre-dark's grays to 4.5:1 on every plain dark surface", () => {
-    for (const color of ["#636363", "#737373"]) {
-      for (const surface of ["#1a1815", "#211f1b", "#272420"]) {
+    for (const color of ["#636363", "#737373", "#9d6afb"]) {
+      for (const surface of ["#1a1815", "#272420", "#2e2b27"]) {
         expect(contrast(readableOnDarkCode(color), surface)).toBeGreaterThanOrEqual(4.5);
       }
     }
