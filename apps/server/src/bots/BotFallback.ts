@@ -459,7 +459,7 @@ const make = Effect.gen(function* () {
       return false;
     }
 
-    const why = trouble === "usage limit" ? "reached its usage limit" : "is signed out";
+    const why = trouble === "usage limit" ? "reached its usage limit" : "cannot use its account";
     const failedName = yield* nameOf(run.modelSelection);
     // Another of the bot's chats may have moved it already; then this one only follows.
     const current = modelAt(bot, from);

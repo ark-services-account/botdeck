@@ -5567,6 +5567,14 @@ function claudeRewrittenVersion(
     : undefined;
 }
 
+// bots: signed in, but Claude turns every request down until the person sorts the account out
+const CLAUDE_REFUSED_ACCOUNT_ERRORS: ReadonlySet<string> = new Set([
+  "oauth_org_not_allowed",
+  "account_on_hold",
+  "verification_required",
+  "billing_error",
+]);
+
 function providerFailureFromResult(
   message: SDKResultMessage,
   receivedAt: DateTime.Utc,
@@ -5892,6 +5900,7 @@ interface ActiveClaudeTurnContext {
   readonly ignoredTaskIds: Set<string>;
   readonly announcedUsageLimits: Set<string>;
   authenticationFailureMessage: string | undefined;
+  accountRefused: boolean; // bots:
   readonly rejectedRateLimitTypes: Set<string>;
   readonly rateLimitResetTimes: Map<string, string | null>;
   latestAssistantRateLimit: {
@@ -13030,6 +13039,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   };
                 }
               }
+              // bots:
+              if (message.error !== undefined && CLAUDE_REFUSED_ACCOUNT_ERRORS.has(message.error)) {
+                context.accountRefused = true;
+              }
               if (message.error === "authentication_failed") {
                 context.authenticationFailureMessage = claudeSignedOutMessage({
                   configDir: adapterOptions.environment.CLAUDE_CONFIG_DIR,
@@ -14205,8 +14218,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               resultFailure?.class === "usage_limit"
                 ? { ...resultFailure, resetAt }
                 : resultFailure !== null &&
-                    context.authenticationFailureMessage !== undefined &&
-                    !permissionDenied
+                    (context.accountRefused ||
+                      (context.authenticationFailureMessage !== undefined && !permissionDenied))
                   ? { ...resultFailure, signedOut: true as const } // bots:
                   : resultFailure;
             const status = interrupted
@@ -16108,6 +16121,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ignoredTaskIds: new Set(),
               announcedUsageLimits: new Set(),
               authenticationFailureMessage: undefined,
+              accountRefused: false, // bots:
               rejectedRateLimitTypes: new Set(),
               rateLimitResetTimes: new Map(),
               latestAssistantRateLimit: null,
