@@ -1,6 +1,7 @@
+import { getResolvedOrResolveTheme } from "@pierre/diffs";
 import { describe, expect, it } from "vite-plus/test";
 
-import { readableOnDarkCode } from "./readableDarkCode";
+import { READABLE_DARK_THEME_NAME, readableOnDarkCode } from "./readableDarkCode";
 
 function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((start) => {
@@ -25,5 +26,12 @@ describe("readableOnDarkCode", () => {
   it("keeps comments apart from punctuation, and leaves clear colors alone", () => {
     expect(readableOnDarkCode("#737373")).not.toBe(readableOnDarkCode("#636363"));
     expect(readableOnDarkCode("#5ecc71")).toBe("#5ecc71");
+  });
+});
+
+describe("the dark code theme", () => {
+  it.each(["highlights", "shiki-js"] as const)("resolves for %s", async (highlighter) => {
+    const theme = await getResolvedOrResolveTheme(READABLE_DARK_THEME_NAME, highlighter);
+    expect(theme.name).toBe(READABLE_DARK_THEME_NAME);
   });
 });
