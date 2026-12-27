@@ -120,6 +120,11 @@ catalog:
   unified: 11.0.5
 
 overrides:
+  # Keep native builds on the tar 8 API and upgrade the selector alongside domutils.
+  "node-gyp@^12": 13.2.0
+  "app-builder-lib>tar": 8.2.1
+  "parse5@^7": 8.1.1
+  "css-select@^5": 7.0.0
   # Pin every patched package, including transitive dependencies, so lockfile-free
   # release installs cannot drift past the patch. Update these with patchedDependencies.
   react-native-image-viewing: 0.2.2
