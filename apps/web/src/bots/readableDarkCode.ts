@@ -58,3 +58,28 @@ registerCustomTheme(
   },
   "zed",
 );
+
+type TextMateTheme = NonNullable<DiffsTheme["textmate"]>;
+
+function withReadableTokens(theme: TextMateTheme): TextMateTheme {
+  const settings = theme.settings.map((rule) =>
+    rule.settings.foreground
+      ? {
+          ...rule,
+          settings: { ...rule.settings, foreground: readableOnDarkCode(rule.settings.foreground) },
+        }
+      : rule,
+  );
+  return { ...theme, name: READABLE_DARK_THEME_NAME, settings, tokenColors: settings };
+}
+
+// pierre-dark comes in both kinds, so whatever falls back to Shiki needs this one as well.
+registerCustomTheme(
+  READABLE_DARK_THEME_NAME,
+  async () => {
+    const base = await getResolvedOrResolveTheme("pierre-dark", "shiki-js");
+    if (!base.textmate) throw new Error("pierre-dark has no Shiki palette");
+    return withReadableTokens(base.textmate);
+  },
+  "textmate",
+);
