@@ -125,6 +125,7 @@ const BotRow = Schema.Struct({
   fallbacks: Schema.fromJsonString(Schema.Array(ModelSelection)),
   fallbackState: Schema.NullOr(Schema.fromJsonString(BotFallbackState)),
   paused: Schema.BooleanFromBit,
+  showInPicker: Schema.optionalKey(Schema.NullOr(Schema.BooleanFromBit)),
   edited: Schema.NullOr(Schema.fromJsonString(BotEdit)),
 });
 const decodeBots = Schema.decodeUnknownEffect(Schema.Array(BotRow));
@@ -185,6 +186,7 @@ const make = Effect.gen(function* () {
     fallback_state_json AS "fallbackState", runtime_mode AS "runtimeMode", paused,
     project_id AS "projectId", thread_id AS "threadId", sort_order AS "sortOrder",
     reports_to AS "reportsTo", group_name AS "group", edited_json AS "edited",
+    show_in_picker AS "showInPicker",
     created_at AS "createdAt", updated_at AS "updatedAt"
   `);
   const first = <A>(rows: ReadonlyArray<A>): A | null => rows[0] ?? null;
@@ -271,13 +273,13 @@ const make = Effect.gen(function* () {
         INSERT INTO bots (
           bot_id, status, name, name_key, slug, title, brief, avatar_json, model_selection_json,
           fallbacks_json, fallback_state_json, runtime_mode, paused, project_id, thread_id,
-          sort_order, reports_to, group_name, edited_json, create_key, created_at, updated_at
+          sort_order, reports_to, group_name, show_in_picker, edited_json, create_key, created_at, updated_at
         ) VALUES (
           ${row.id}, 'creating', ${row.name}, ${botNameKey(row.name)}, ${row.slug}, ${row.title},
           ${row.brief}, ${row.avatar}, ${row.modelSelection}, ${row.fallbacks},
           ${row.fallbackState}, ${row.runtimeMode}, ${row.paused}, ${row.projectId},
           ${row.threadId}, ${row.sortOrder}, ${row.reportsTo ?? null}, ${row.group ?? null},
-          ${row.edited ?? null}, ${createKey}, ${row.createdAt}, ${row.updatedAt}
+          ${row.showInPicker ?? null}, ${row.edited ?? null}, ${createKey}, ${row.createdAt}, ${row.updatedAt}
         )
       `;
     }).pipe(failingWith("Could not save the bot."));
@@ -318,6 +320,7 @@ const make = Effect.gen(function* () {
               fallback_state_json = ${row.fallbackState}, runtime_mode = ${row.runtimeMode},
               paused = ${row.paused}, project_id = ${row.projectId}, thread_id = ${row.threadId},
               sort_order = ${row.sortOrder}, reports_to = ${row.reportsTo ?? null},
+              show_in_picker = ${row.showInPicker ?? null},
               group_name = ${row.group ?? null}, edited_json = ${row.edited ?? null},
               updated_at = ${updatedAt}
             WHERE bot_id = ${id}

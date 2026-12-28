@@ -1,4 +1,4 @@
-import { orgChart, possibleManagers } from "./orgChart";
+import { inBotPicker, orgChart, possibleManagers } from "./orgChart";
 import { parseTransfer, transferSteps } from "./transfer";
 import type { BotId, EnvironmentId, ModelSelection, ProjectId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
@@ -194,4 +194,7 @@ it("lists sub-bots under their lead and never offers a bot one of its own as a m
     },
   ]);
   expect(possibleManagers(team, lead)).toEqual([dave, orphan]);
+  expect([dave, lead, writer].filter(inBotPicker)).toEqual([dave, lead]);
+  expect(inBotPicker({ bot: { ...writer.bot, showInPicker: true } })).toBe(true);
+  expect(inBotPicker({ bot: { ...lead.bot, showInPicker: false } })).toBe(false);
 });

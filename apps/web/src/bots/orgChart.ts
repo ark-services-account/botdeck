@@ -10,6 +10,9 @@ export interface OrgNode<E> {
   readonly reports: ReadonlyArray<OrgNode<E>>;
 }
 
+export const inBotPicker = ({ bot }: { bot: Pick<Bot, "reportsTo" | "showInPicker"> }) =>
+  bot.showInPicker ?? bot.reportsTo === null;
+
 export interface OrgGroup<E> {
   /** Null for the bots in no group, which come first. */
   readonly name: string | null;

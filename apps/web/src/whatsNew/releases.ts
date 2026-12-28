@@ -9,6 +9,14 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.05",
+    date: "2026-12-28",
+    changes: [
+      "Drag a bot onto its new lead in the org chart. Its chat, memory and sub-bots stay with it.",
+      "Use the eye beside a bot to show or hide it in New chat. The full team stays in the sidebar.",
+    ],
+  },
+  {
     version: "1.04",
     date: "2026-12-28",
     changes: [

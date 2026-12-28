@@ -16,6 +16,7 @@ import { type CommandPaletteActionItem, ITEM_ICON_CLASS } from "../components/Co
 import { BotAvatar, BotAvatarStack } from "./BotAvatar";
 import { setWhatsNewOpen } from "../whatsNew/state";
 import { openBotDialog } from "./botDialogs";
+import { inBotPicker } from "./orgChart";
 import { useBotEntries, useInboxCount, useRoomEntries } from "./state";
 
 /** Everything about bots the command palette offers. */
@@ -38,7 +39,7 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
       ),
       run: async () => openBotDialog({ kind: "library", brain }),
     })),
-    ...bots.map(({ bot }): CommandPaletteActionItem => ({
+    ...bots.filter(inBotPicker).map(({ bot }): CommandPaletteActionItem => ({
       kind: "action",
       value: `bot:${bot.id}`,
       searchTerms: [bot.name, bot.title, "bot", "message", "chat"],

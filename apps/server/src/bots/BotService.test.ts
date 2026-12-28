@@ -197,7 +197,14 @@ it.effect("keeps the org chart free of loops, and closes the gap a deleted bot l
       assert.equal(refused.code, "invalid");
     }
 
+    yield* bots.update({ id: writer.id, showInPicker: true });
     yield* bots.update({ id: lead.id, reportsTo: dave.id });
+    const moved = yield* bots.get(writer.id);
+    assert.equal(moved.threadId, writer.threadId);
+    assert.equal(moved.reportsTo, lead.id);
+    assert.equal(moved.showInPicker, true);
+    yield* bots.update({ id: writer.id, showInPicker: false });
+    assert.equal((yield* bots.get(writer.id)).showInPicker, false);
     assert.deepEqual(yield* placeOf(lead.id), { reportsTo: dave.id, group: null });
     yield* bots.delete({ id: lead.id });
     assert.deepEqual(yield* placeOf(writer.id), { reportsTo: dave.id, group: null });

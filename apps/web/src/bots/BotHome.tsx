@@ -18,7 +18,7 @@ import {
 } from "./BotHomeView";
 import { GeneralComposer } from "./GeneralComposer";
 import { HomeComposer } from "./HomeComposer";
-import { botsBelow, orgChart } from "./orgChart";
+import { botsBelow, groupNames, inBotPicker } from "./orgChart";
 import { type BotEntry, type RoomEntry, useRecentChats, useRoomMembers } from "./state";
 import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 
@@ -27,16 +27,17 @@ export function BotHome({ bots }: { bots: ReadonlyArray<BotEntry> }) {
   const location = useLocation();
   const [recipient, setRecipient] = useState<typeof location | null>(null);
   const direct = recipient === location;
+  const choices = bots.filter(inBotPicker);
   return (
     <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-10 px-4 pt-8 sm:pt-20 pb-16 sm:px-6">
       <div className="flex flex-col gap-6">
         <HomeGreeting />
-        {bots.length > 0 && (
+        {choices.length > 0 && (
           <HomeTabs direct={direct} onChange={(value) => setRecipient(value ? location : null)} />
         )}
-        {direct && bots.length > 0 ? <HomeComposer bots={bots} /> : <GeneralComposer />}
+        {direct && choices.length > 0 ? <HomeComposer bots={choices} /> : <GeneralComposer />}
       </div>
-      {bots.length > 0 && <BotCards bots={bots} />}
+      {bots.length > 0 && <BotCards bots={bots} choices={choices} />}
       <RecentChats />
       <HomeTemplates
         onPick={(template) => openBotDialog({ kind: "create-bot", templateId: template.id })}
@@ -45,24 +46,35 @@ export function BotHome({ bots }: { bots: ReadonlyArray<BotEntry> }) {
   );
 }
 
-/** Only the bots at the top of the org chart. The rest are counted on the card of the bot above. */
-function BotCards({ bots }: { bots: ReadonlyArray<BotEntry> }) {
+function BotCards({
+  bots,
+  choices,
+}: {
+  bots: ReadonlyArray<BotEntry>;
+  choices: ReadonlyArray<BotEntry>;
+}) {
   const gt = useGT();
-  const groups = [...new Set(bots.map(({ environmentId }) => environmentId))].flatMap((id) =>
-    orgChart(bots.filter(({ environmentId }) => environmentId === id)).map((group) => ({
-      ...group,
-      key: `${id}:${group.name ?? ""}`,
-    })),
-  );
+  const groups = [...new Set(choices.map(({ environmentId }) => environmentId))].flatMap((id) => {
+    const team = choices.filter(({ environmentId }) => environmentId === id);
+    return [null, ...groupNames(team)].flatMap((name) => {
+      const entries = team.filter(({ bot }) => bot.group === name);
+      return entries.length ? [{ name, entries, key: `${id}:${name ?? ""}` }] : [];
+    });
+  });
   return (
     <section aria-label={gt`Your bots`} className="flex flex-col gap-5">
-      {groups.map(({ key, name, nodes }) => (
+      {!groups.length && (
+        <ul className="flex justify-center">
+          <HomeNewBotCard onClick={() => openBotDialog({ kind: "create-bot" })} />
+        </ul>
+      )}
+      {groups.map(({ key, name, entries }) => (
         <div key={key} className="flex flex-col gap-2.5">
           {name === null ? null : (
             <h2 className="px-3 text-xs font-medium text-muted-foreground">{name}</h2>
           )}
           <ul className="flex flex-wrap justify-center gap-2.5">
-            {nodes.map(({ entry }) => (
+            {entries.map((entry) => (
               <BotCard key={entry.bot.id} entry={entry} below={botsBelow(bots, entry).length} />
             ))}
             {key === groups.at(-1)?.key ? (
