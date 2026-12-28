@@ -349,7 +349,6 @@ function Brain() {
 
 function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
   const canManage = useCanManageBots(id);
-  const bots = useAtomValue(snapshotAtom(id))?.bots;
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -365,7 +364,7 @@ function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
     setSaving(false);
     if (result._tag === "Success") {
       setDraft(null);
-      setNotice(gt`Shared with every bot`);
+      setNotice(gt`Shared with general chat and all bots`);
     } else setNotice(failureOf(result)?.message ?? gt`Not sent.`);
   }
   return (
@@ -398,15 +397,14 @@ function ShareNote({ id, text }: { id: EnvironmentId; text: string }) {
             <Button disabled={saving || !draft.trim()} onClick={() => add(draft)}>
               <T>Add to chat</T>
             </Button>
-            {bots?.length ? (
-              <Button
-                variant="outline"
-                disabled={saving || !draft.trim()}
-                onClick={() => void share()}
-              >
-                <T>Share with every bot</T>
-              </Button>
-            ) : null}
+            <Button
+              variant="outline"
+              size="multiline"
+              disabled={saving || !draft.trim()}
+              onClick={() => void share()}
+            >
+              <T>Share with general chat and all bots</T>
+            </Button>
           </div>
         </>
       )}

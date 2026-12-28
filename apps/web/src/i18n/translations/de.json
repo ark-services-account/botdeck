@@ -10613,7 +10613,7 @@
   "d12fbcbb6b9148ca": "Prüfe den Zugriff und die Grenze von 2 MB für diese Notiz.",
   "219336fd69a402e9": "Wissensordner öffnen",
   "1257bafa549ab909": "Notiz suchen",
-  "93206e867db430ec": "Mit allen Bots geteilt",
+  "59a338312a72e186": "Mit dem allgemeinen Chat und allen Bots geteilt",
   "1e35b39c4e9cd969": "Gemeinsame Erinnerungen werden auf allen Geräten aktualisiert. Lokale Notizen bleiben privat, bis du sie teilst.",
   "b810beed61070c6d": "Bitte einen Bot oder den allgemeinen Chat, die Arbeit in shared/ zu speichern. Alle auf diesem Computer können darauf zugreifen.",
   "ba8174370b4bca10": "Dateien auf diesem Computer nicht verfügbar.",
@@ -23164,7 +23164,7 @@
   "8bffb377e2a6a7de": "ihre Version ist nicht mehr registriert",
   "f92d9132f7b85d1a": "Schritte werden geladen…",
   "6ebc59f64c761a49": "Noch nichts.",
-  "a00b09e1bd2b6799": "Mit allen Bots geteilt",
+  "ea865381fa0048e0": "Mit dem allgemeinen Chat und allen Bots geteilt",
   "4e514eae71f4c6e9": [
     "Gespeichert von ",
     {
@@ -23173,7 +23173,7 @@
     }
   ],
   "a5781ab6c2c65ceb": "Etwas hinzufügen",
-  "d176464d134ed947": "Mit allen Bots teilen",
+  "a7356bc1c3de4ffb": "Mit dem allgemeinen Chat und allen Bots teilen",
   "e3ae04e712a854da": [
     {
       "i": 1,

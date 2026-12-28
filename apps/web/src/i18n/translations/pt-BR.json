@@ -10556,7 +10556,7 @@
   "d12fbcbb6b9148ca": "Confira o acesso à nota e o limite de 2 MB.",
   "219336fd69a402e9": "Abrir pasta de memória",
   "1257bafa549ab909": "Buscar nota",
-  "93206e867db430ec": "Compartilhado com todos os bots",
+  "59a338312a72e186": "Compartilhado com o chat geral e todos os bots",
   "1e35b39c4e9cd969": "As memórias compartilhadas são atualizadas em todos os seus dispositivos. As notas locais são privadas até você compartilhá-las.",
   "b810beed61070c6d": "Peça ao bot ou à conversa geral para salvar o trabalho em shared/. Todos neste computador podem usar.",
   "ba8174370b4bca10": "Arquivos indisponíveis neste computador.",
@@ -23104,7 +23104,7 @@
   "8bffb377e2a6a7de": "sua versão não está mais registrada",
   "f92d9132f7b85d1a": "Carregando etapas…",
   "6ebc59f64c761a49": "Nada ainda.",
-  "a00b09e1bd2b6799": "Compartilhado com todos os bots",
+  "ea865381fa0048e0": "Compartilhado com o chat geral e todos os bots",
   "4e514eae71f4c6e9": [
     "Salvo por ",
     {
@@ -23113,7 +23113,7 @@
     }
   ],
   "a5781ab6c2c65ceb": "Adicionar algo",
-  "d176464d134ed947": "Compartilhar com todos os bots",
+  "a7356bc1c3de4ffb": "Compartilhar com o chat geral e todos os bots",
   "e3ae04e712a854da": [
     {
       "i": 1,

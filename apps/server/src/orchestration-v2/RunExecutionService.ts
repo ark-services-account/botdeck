@@ -44,6 +44,7 @@ import * as Stream from "effect/Stream";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
+import * as GeneralChatMemory from "../bots/GeneralChatMemory.ts"; // bots:
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CheckpointService from "./CheckpointService.ts";
@@ -811,6 +812,7 @@ export const layer: Layer.Layer<
       Effect.orElseSucceed(() => true),
     );
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
+    const generalChatMemory = yield* GeneralChatMemory.make; // bots:
     const previewAgentActivity = yield* PreviewAgentActivity.PreviewAgentActivity;
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const finalizationObserver = yield* RunFinalizationService.RunFinalizationObserver;
@@ -2624,10 +2626,15 @@ export const layer: Layer.Layer<
                 input.run.threadId,
               );
               // bots: sent again only when it changes, like an app's note.
+              const shared = yield* generalChatMemory(
+                input.run.threadId,
+                Effect.succeed(input.appThread),
+                input.message.text,
+              );
               const memoryEdits = input.runtimePolicy.bot?.memoryEdits;
               const appContext =
                 memoryEdits === undefined
-                  ? appNotes
+                  ? [...appNotes, ...shared]
                   : [...appNotes, { key: "bot_memory_list", text: memoryEdits }];
               // Ingestion can settle the run during the context read. A failed
               // ownership read fails the start below.

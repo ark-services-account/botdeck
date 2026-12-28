@@ -10359,7 +10359,7 @@
   "d12fbcbb6b9148ca": "Cannot open this note. Check access and the 2 MB limit.",
   "219336fd69a402e9": "Open brain folder",
   "1257bafa549ab909": "Find a note",
-  "93206e867db430ec": "Shared with every bot",
+  "59a338312a72e186": "Shared with general chat and all bots",
   "1e35b39c4e9cd969": "Shared memories update on all your devices. Local notes stay private until you share them.",
   "b810beed61070c6d": "Ask a bot or general chat to save its work in shared/. Everyone on this computer can use it.",
   "ba8174370b4bca10": "Files are unavailable on this computer.",
@@ -22795,7 +22795,7 @@
   "8bffb377e2a6a7de": "its version is no longer registered",
   "f92d9132f7b85d1a": "Loading steps…",
   "6ebc59f64c761a49": "Nothing yet.",
-  "a00b09e1bd2b6799": "Shared with every bot",
+  "ea865381fa0048e0": "Shared with general chat and all bots",
   "4e514eae71f4c6e9": [
     "Saved by ",
     {
@@ -22804,7 +22804,7 @@
     }
   ],
   "a5781ab6c2c65ceb": "Add something",
-  "d176464d134ed947": "Share with every bot",
+  "a7356bc1c3de4ffb": "Share with general chat and all bots",
   "e3ae04e712a854da": [
     {
       "i": 1,

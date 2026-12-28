@@ -11529,7 +11529,7 @@
   "d12fbcbb6b9148ca": "Sprawdź dostęp do notatki i limit 2 MB.",
   "219336fd69a402e9": "Otwórz folder pamięci",
   "1257bafa549ab909": "Znajdź notatkę",
-  "93206e867db430ec": "Udostępniono wszystkim botom",
+  "59a338312a72e186": "Udostępniono na czacie ogólnym i wszystkim botom",
   "1e35b39c4e9cd969": "Wspólna pamięć jest aktualizowana na wszystkich urządzeniach. Lokalne notatki pozostają prywatne, dopóki ich nie udostępnisz.",
   "b810beed61070c6d": "Poproś bota lub czat ogólny o zapis w shared/. Każdy na tym komputerze ma dostęp.",
   "ba8174370b4bca10": "Pliki niedostępne na tym komputerze.",
@@ -24754,7 +24754,7 @@
   "8bffb377e2a6a7de": "jego wersja nie jest już zarejestrowana",
   "f92d9132f7b85d1a": "Wczytywanie kroków…",
   "6ebc59f64c761a49": "Jeszcze nic.",
-  "a00b09e1bd2b6799": "Wspólne dla wszystkich botów",
+  "ea865381fa0048e0": "Udostępniono na czacie ogólnym i wszystkim botom",
   "4e514eae71f4c6e9": [
     "Zapisał: ",
     {
@@ -24763,7 +24763,7 @@
     }
   ],
   "a5781ab6c2c65ceb": "Dodaj coś",
-  "d176464d134ed947": "Udostępnij wszystkim botom",
+  "a7356bc1c3de4ffb": "Udostępnij na czacie ogólnym i wszystkim botom",
   "e3ae04e712a854da": [
     {
       "i": 1,
