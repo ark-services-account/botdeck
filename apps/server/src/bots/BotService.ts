@@ -4,6 +4,7 @@ import {
   BotCreateInput,
   BotId,
   type BotIdInput,
+  botsAbove,
   BOTS_MAX,
   type BotsAck,
   BotsError,
@@ -41,7 +42,16 @@ export class BotService extends Context.Service<
   BotService,
   {
     readonly create: (input: BotCreateInput) => Effect.Effect<Bot, BotsError>;
+    /** The person's change, or one they approved. */
     readonly update: (input: BotUpdateInput) => Effect.Effect<Bot, BotsError>;
+    /**
+     * A bot's own change to one below it in the org chart. Null, with nothing changed, when it is
+     * not above that bot, so the person has to approve the change first.
+     */
+    readonly updateBelow: (
+      by: BotId,
+      input: Pick<BotUpdateInput, "id" | "title" | "brief">,
+    ) => Effect.Effect<Bot | null, BotsError>;
     /** Stops the bot's work, deletes its routines and archives its chat. Its folder stays. */
     readonly delete: (input: BotIdInput) => Effect.Effect<BotsAck, BotsError>;
     readonly list: () => Effect.Effect<ReadonlyArray<Bot>, BotsError>;
@@ -107,6 +117,35 @@ const failingWith =
 const notFound = () => new BotsError({ code: "not_found", message: "That bot does not exist." });
 const nameTaken = (name: string) =>
   new BotsError({ code: "name_taken", message: `There is already a bot called ${name}.` });
+
+const invalid = (message: string) => new BotsError({ code: "invalid", message });
+
+type Place = Pick<Bot, "reportsTo" | "group">;
+
+/** Where a bot goes in the org chart, or why it cannot go there. `id` is null for a new bot. */
+const placeOf = Effect.fnUntraced(function* (
+  bots: ReadonlyArray<Bot>,
+  id: BotId | null,
+  current: Place,
+  wanted: { readonly reportsTo?: BotId | null; readonly group?: string | null },
+) {
+  const { reportsTo = current.reportsTo, group = current.group } = wanted;
+  if (reportsTo === null) return { reportsTo, group } satisfies Place;
+  if (wanted.group != null) {
+    return yield* invalid("A sub-bot is listed under the bot it reports to, not in a group.");
+  }
+  if (wanted.reportsTo !== undefined) {
+    const manager = bots.find((bot) => bot.id === reportsTo);
+    if (manager === undefined) {
+      return yield* invalid("The bot it should report to does not exist.");
+    }
+    if (manager.id === id) return yield* invalid("A bot cannot report to itself.");
+    if (id !== null && botsAbove(bots, manager.id).includes(id)) {
+      return yield* invalid(`${manager.name} is already below this bot in the org chart.`);
+    }
+  }
+  return { reportsTo, group: null } satisfies Place;
+});
 
 const toBot = ({ slug: _slug, ...bot }: BotStore.BotRecord): Bot => bot;
 
@@ -286,6 +325,7 @@ const make = Effect.gen(function* () {
         });
       }
 
+      const place = yield* placeOf(existing, null, { reportsTo: null, group: null }, input);
       const projectId = yield* ensureComputer();
       yield* requireProvider(projectId, input.modelSelection);
       const id = BotId.make(`bot:${yield* random.uuidV4()}`);
@@ -309,6 +349,8 @@ const make = Effect.gen(function* () {
         projectId,
         threadId: homeThreadId(id, 1),
         sortOrder,
+        ...place,
+        edited: null,
         createdAt,
         updatedAt: createdAt,
       };
@@ -432,6 +474,7 @@ const make = Effect.gen(function* () {
   const update = Effect.fn("BotService.update")(
     function* ({ id, paused, ...changes }: BotUpdateInput) {
       const bot = yield* recoverHome(yield* requireBot(id));
+      const place = yield* placeOf(yield* store.list(), id, bot, changes);
       if (changes.name !== undefined) {
         const namesake = yield* store.findByName(changes.name);
         if (namesake !== null && namesake.id !== id) return yield* nameTaken(namesake.name);
@@ -480,6 +523,9 @@ const make = Effect.gen(function* () {
       return toBot(
         yield* store.update(id, {
           ...changes,
+          ...place,
+          // The person has now written or approved this text, so it is theirs.
+          ...(changes.title === undefined && changes.brief === undefined ? {} : { edited: null }),
           ...(paused === undefined ? {} : { paused }),
           // A model the person has just chosen is the one to use, whatever the last one ran into.
           ...(endsFallback
@@ -489,6 +535,40 @@ const make = Effect.gen(function* () {
               : { fallbackState: { ...bot.fallbackState, index } }),
         }),
       );
+    },
+    failingWith("Could not change the bot."),
+    exclusively,
+  );
+
+  const updateBelow: BotService["Service"]["updateBelow"] = Effect.fn("BotService.updateBelow")(
+    function* (by, { id, title, brief }) {
+      const bot = yield* requireBot(id);
+      const team = yield* store.list();
+      const author = team.find((other) => other.id === by);
+      // Read here, under the lock, so a bot the person has just moved is no longer in reach.
+      if (author === undefined || !botsAbove(team, id).includes(by)) return null;
+      const next = { title: title ?? bot.title, brief: brief ?? bot.brief };
+      const changed = [
+        ...(next.title === bot.title ? [] : ["title"]),
+        ...(next.brief === bot.brief ? [] : ["brief"]),
+      ];
+      if (changed.length === 0) return toBot(bot);
+      const updated = yield* store.update(id, {
+        ...next,
+        edited: {
+          by: author.name,
+          at: yield* now,
+          // Kept over any number of changes: it is the person's version, not the one before.
+          title: bot.edited?.title ?? bot.title,
+          brief: bot.edited?.brief ?? bot.brief,
+        },
+      });
+      yield* store.recordActivity({
+        botId: id,
+        type: "bot-changed",
+        text: `${author.name} changed the ${changed.join(" and ")} of ${bot.name}.`,
+      });
+      return toBot(updated);
     },
     failingWith("Could not change the bot."),
     exclusively,
@@ -619,6 +699,7 @@ const make = Effect.gen(function* () {
   return BotService.of({
     create,
     update,
+    updateBelow,
     delete: remove,
     list,
     get,

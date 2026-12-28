@@ -2,6 +2,7 @@ import {
   Bot,
   BotActivity,
   BotAvatar,
+  BotEdit,
   BotFallbackState,
   BotId,
   BotMemory,
@@ -78,7 +79,10 @@ export class BotStore extends Context.Service<
     readonly createKey: (id: BotId) => Effect.Effect<string | null, BotsError>;
     readonly activate: (id: BotId) => Effect.Effect<void, BotsError>;
     readonly update: (id: BotId, patch: BotPatch) => Effect.Effect<BotRecord, BotsError>;
-    /** Also deletes the bot's memories, rules, activity and room memberships. */
+    /**
+     * Also deletes the bot's memories, rules, activity and room memberships. Bots that reported to
+     * it take its place in the org chart.
+     */
     readonly remove: (id: BotId) => Effect.Effect<void, BotsError>;
 
     readonly computerProjectId: () => Effect.Effect<ProjectId | null, BotsError>;
@@ -121,6 +125,7 @@ const BotRow = Schema.Struct({
   fallbacks: Schema.fromJsonString(Schema.Array(ModelSelection)),
   fallbackState: Schema.NullOr(Schema.fromJsonString(BotFallbackState)),
   paused: Schema.BooleanFromBit,
+  edited: Schema.NullOr(Schema.fromJsonString(BotEdit)),
 });
 const decodeBots = Schema.decodeUnknownEffect(Schema.Array(BotRow));
 const encodeBot = Schema.encodeEffect(BotRow);
@@ -179,6 +184,7 @@ const make = Effect.gen(function* () {
     model_selection_json AS "modelSelection", fallbacks_json AS "fallbacks",
     fallback_state_json AS "fallbackState", runtime_mode AS "runtimeMode", paused,
     project_id AS "projectId", thread_id AS "threadId", sort_order AS "sortOrder",
+    reports_to AS "reportsTo", group_name AS "group", edited_json AS "edited",
     created_at AS "createdAt", updated_at AS "updatedAt"
   `);
   const first = <A>(rows: ReadonlyArray<A>): A | null => rows[0] ?? null;
@@ -265,12 +271,13 @@ const make = Effect.gen(function* () {
         INSERT INTO bots (
           bot_id, status, name, name_key, slug, title, brief, avatar_json, model_selection_json,
           fallbacks_json, fallback_state_json, runtime_mode, paused, project_id, thread_id,
-          sort_order, create_key, created_at, updated_at
+          sort_order, reports_to, group_name, edited_json, create_key, created_at, updated_at
         ) VALUES (
           ${row.id}, 'creating', ${row.name}, ${botNameKey(row.name)}, ${row.slug}, ${row.title},
           ${row.brief}, ${row.avatar}, ${row.modelSelection}, ${row.fallbacks},
           ${row.fallbackState}, ${row.runtimeMode}, ${row.paused}, ${row.projectId},
-          ${row.threadId}, ${row.sortOrder}, ${createKey}, ${row.createdAt}, ${row.updatedAt}
+          ${row.threadId}, ${row.sortOrder}, ${row.reportsTo ?? null}, ${row.group ?? null},
+          ${row.edited ?? null}, ${createKey}, ${row.createdAt}, ${row.updatedAt}
         )
       `;
     }).pipe(failingWith("Could not save the bot."));
@@ -310,7 +317,9 @@ const make = Effect.gen(function* () {
               model_selection_json = ${row.modelSelection}, fallbacks_json = ${row.fallbacks},
               fallback_state_json = ${row.fallbackState}, runtime_mode = ${row.runtimeMode},
               paused = ${row.paused}, project_id = ${row.projectId}, thread_id = ${row.threadId},
-              sort_order = ${row.sortOrder}, updated_at = ${updatedAt}
+              sort_order = ${row.sortOrder}, reports_to = ${row.reportsTo ?? null},
+              group_name = ${row.group ?? null}, edited_json = ${row.edited ?? null},
+              updated_at = ${updatedAt}
             WHERE bot_id = ${id}
           `;
           return next;
@@ -319,10 +328,18 @@ const make = Effect.gen(function* () {
       .pipe(failingWith("Could not save the bot."), announced);
   });
   const remove = Effect.fn("BotStore.remove")(function* (id: BotId) {
-    yield* sql`DELETE FROM bots WHERE bot_id = ${id}`.pipe(
-      failingWith("Could not delete the bot."),
-      announced,
-    );
+    yield* sql
+      .withTransaction(
+        Effect.gen(function* () {
+          yield* sql`
+            UPDATE bots SET (reports_to, group_name) =
+              (SELECT reports_to, group_name FROM bots WHERE bot_id = ${id})
+            WHERE reports_to = ${id}
+          `;
+          yield* sql`DELETE FROM bots WHERE bot_id = ${id}`;
+        }),
+      )
+      .pipe(failingWith("Could not delete the bot."), announced);
   });
 
   const computerProjectId = Effect.fn("BotStore.computerProjectId")(function* () {

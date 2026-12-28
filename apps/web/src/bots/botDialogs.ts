@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { BotId, EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -7,7 +7,15 @@ import type { BotEntry, RoomEntry } from "./state";
 
 export type BotDialogRequest =
   | { readonly kind: "library"; readonly brain: boolean }
-  | { readonly kind: "create-bot"; readonly templateId?: string }
+  | { readonly kind: "create-bot"; readonly templateId?: string; readonly manager?: BotEntry }
+  | {
+      readonly kind: "group";
+      readonly environmentId: EnvironmentId;
+      /** The group to change, or null for a new one. */
+      readonly name: string | null;
+      /** The bot a new group starts with. */
+      readonly first?: BotId | undefined;
+    }
   | { readonly kind: "edit-bot"; readonly entry: BotEntry }
   | { readonly kind: "create-room"; readonly environmentId?: EnvironmentId }
   | { readonly kind: "edit-room"; readonly entry: RoomEntry };

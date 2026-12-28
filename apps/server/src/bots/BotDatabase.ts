@@ -240,6 +240,17 @@ const AddStartedThreads = Effect.gen(function* () {
   yield* sql`ALTER TABLE bot_chains ADD COLUMN starts_left INTEGER NOT NULL DEFAULT 40`;
 });
 
+/**
+ * The org chart, the headings bots are listed under, and the last change another bot made. No
+ * foreign key on `reports_to`: `BotStore.remove` moves a deleted bot's reports up to its place.
+ */
+const AddOrgChart = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE bots ADD COLUMN reports_to TEXT`;
+  yield* sql`ALTER TABLE bots ADD COLUMN group_name TEXT`;
+  yield* sql`ALTER TABLE bots ADD COLUMN edited_json TEXT`;
+});
+
 const run = Migrator.make({});
 
 export const runBotMigrations = run({
@@ -248,6 +259,7 @@ export const runBotMigrations = run({
     "2_AddDeliveryText": AddDeliveryText,
     "3_AddMemoryAuthor": AddMemoryAuthor,
     "4_AddStartedThreads": AddStartedThreads,
+    "5_AddOrgChart": AddOrgChart,
   }),
   table: "bot_migrations",
 }).pipe(Effect.withSpan("runBotMigrations"));

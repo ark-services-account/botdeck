@@ -2,6 +2,7 @@ import {
   BOT_BRIEF_MAX,
   BOT_NAME_MAX,
   type BotAvatar as BotAvatarValue,
+  type BotId,
   type EnvironmentId,
   type ModelSelection,
   type RuntimeMode,
@@ -39,6 +40,7 @@ import { BotField, describedBy } from "./BotField";
 import { BotModelFields, useBotModels } from "./BotModels";
 import { useBotFailure } from "./botCommands";
 import { closeBotDialog } from "./botDialogs";
+import { possibleManagers } from "./orgChart";
 import { BOT_TEMPLATES } from "./botTemplates";
 import { resolveCompatibleRuntimeMode } from "../components/chat/runtimeModeConfig";
 import { PERMISSION_MODES } from "./permissionModes";
@@ -59,23 +61,33 @@ interface Draft {
   readonly selection: ModelSelection | null | undefined;
   readonly fallbacks: ReadonlyArray<ModelSelection>;
   readonly runtimeMode: RuntimeMode;
+  readonly reportsTo: BotId | null;
 }
+
+/** Stands for "nobody" in the list of managers. No bot id is empty. */
+const NOBODY = "";
 
 export function BotDialogForm({
   entry,
   templateId,
+  manager,
 }: {
   entry: BotEntry | null;
   templateId: string | undefined;
+  /** The bot a new one starts out under. */
+  manager?: BotEntry | undefined;
 }) {
   const connected = useBotEnvironments().filter((environment) => environment.connected);
-  const [picked, setPicked] = useState<EnvironmentId | null>(entry?.environmentId ?? null);
+  const [picked, setPicked] = useState<EnvironmentId | null>(
+    (entry ?? manager)?.environmentId ?? null,
+  );
   const environmentId = picked ?? connected[0]?.environmentId ?? null;
   if (environmentId === null) return <NoComputer />;
   return (
     <BotForm
       entry={entry}
       templateId={templateId}
+      manager={manager}
       environmentId={environmentId}
       environments={connected}
       onEnvironmentChange={setPicked}
@@ -106,12 +118,14 @@ export function NoComputer() {
 function BotForm({
   entry,
   templateId,
+  manager,
   environmentId,
   environments,
   onEnvironmentChange,
 }: {
   entry: BotEntry | null;
   templateId: string | undefined;
+  manager: BotEntry | undefined;
   environmentId: EnvironmentId;
   environments: ReadonlyArray<BotEnvironment>;
   onEnvironmentChange: (environmentId: EnvironmentId) => void;
@@ -123,8 +137,18 @@ function BotForm({
   const bots = useBotEntries();
   const [draft, setDraft] = useState<Draft>(() => {
     if (entry) {
-      const { name, title, brief, avatar, modelSelection, fallbacks, runtimeMode } = entry.bot;
-      return { name, title, brief, avatar, selection: modelSelection, fallbacks, runtimeMode };
+      const { name, title, brief, avatar, modelSelection, fallbacks, runtimeMode, reportsTo } =
+        entry.bot;
+      return {
+        name,
+        title,
+        brief,
+        avatar,
+        selection: modelSelection,
+        fallbacks,
+        runtimeMode,
+        reportsTo,
+      };
     }
     const template = BOT_TEMPLATES.find(({ id }) => id === templateId);
     return {
@@ -135,6 +159,7 @@ function BotForm({
       selection: undefined,
       fallbacks: [],
       runtimeMode: template?.runtimeMode ?? "approval-required",
+      reportsTo: manager?.bot.id ?? null,
     };
   });
   const [saving, setSaving] = useState(false);
@@ -144,6 +169,13 @@ function BotForm({
   const update = useAtomCommand(serverEnvironment.updateBot, { reportFailure: false });
   const failureOf = useBotFailure();
   const selection = draft.selection ?? defaultSelection;
+  const managers = entry
+    ? possibleManagers(bots, entry)
+    : bots.filter((other) => other.environmentId === environmentId);
+  const managerChoices = [
+    { value: NOBODY, label: gt`Nobody` },
+    ...managers.map(({ bot }) => ({ value: String(bot.id), label: bot.name })),
+  ];
   // A mode the chosen subscription cannot run would act as another one, so it is not offered.
   const permission = resolveCompatibleRuntimeMode(
     draft.runtimeMode,
@@ -158,17 +190,20 @@ function BotForm({
     if (name === "") return setNameError(gt`Give the bot a name.`);
     if (name.includes("@")) return setNameError(gt`A name cannot contain @.`);
     if (selection === null) return setError(gt`Add a subscription before you create a bot.`);
+    const title = draft.title.trim();
+    const brief = draft.brief.trim();
     setSaving(true);
     setNameError(null);
     setError(null);
     const input = {
       name,
-      title: draft.title.trim(),
-      brief: draft.brief.trim(),
+      ...(title === entry?.bot.title ? {} : { title }),
+      ...(brief === entry?.bot.brief ? {} : { brief }),
       avatar: draft.avatar,
       modelSelection: selection,
       fallbacks: draft.fallbacks,
       runtimeMode: permission.mode,
+      ...(draft.reportsTo === (entry?.bot.reportsTo ?? null) ? {} : { reportsTo: draft.reportsTo }),
     };
     const result = entry
       ? await update({ environmentId, input: { id: entry.bot.id, ...input } })
@@ -291,7 +326,7 @@ function BotForm({
                 }))}
                 onValueChange={(value) => {
                   onEnvironmentChange(value as EnvironmentId);
-                  patch({ selection: undefined, fallbacks: [] });
+                  patch({ selection: undefined, fallbacks: [], reportsTo: null });
                 }}
               >
                 <SelectTrigger id="bot-environment" disabled={saving}>
@@ -307,6 +342,36 @@ function BotForm({
               </Select>
             </BotField>
           ) : null}
+          {managers.length === 0 ? null : (
+            <BotField
+              id="bot-manager"
+              label={gt`Reports to`}
+              hint={gt`Bots above it can change its title and brief without asking you.`}
+            >
+              <Select
+                value={draft.reportsTo ?? NOBODY}
+                items={managerChoices}
+                onValueChange={(value) =>
+                  patch({ reportsTo: value === NOBODY ? null : (value as BotId) })
+                }
+              >
+                <SelectTrigger
+                  id="bot-manager"
+                  aria-describedby="bot-manager-hint"
+                  disabled={saving}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {managerChoices.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </BotField>
+          )}
           <BotModelFields
             environmentId={environmentId}
             selection={selection}

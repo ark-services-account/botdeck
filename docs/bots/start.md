@@ -28,6 +28,16 @@ Ask for a report saved as `shared/report.md` or a page saved as `shared/report.h
 
 The usage bar shows the first reported subscription window. Open it for the other limits. Context shows how much of the current conversation the model can use. Providers supply different figures. Where available, **Compact** summarises earlier context. **Auto at 85%** requests this when the chat is open, focused and idle on this device. Providers can also compact on their own. Summarising can use more of your subscription.
 
+## Sub-bots, groups and the org chart
+
+A bot can lead other bots. Point at a bot in the sidebar and open its menu to add a sub-bot, choose who it reports to, put it in a group, pause it or delete it. Sub-bots fold away under the bot that leads them. Groups are headings for the bots at the top.
+
+Ask the lead for a result and it can hand the parts to its sub-bots. You can still message any bot yourself, and any bot can message any other. One message from you allows 12 messages between bots, counting replies, so passing work through three sub-bots and back uses six.
+
+A bot can rewrite the title and brief of the bots below it without asking you. The change shows in the bot's details, where you can keep it or put yours back. To change itself, a bot above it or a bot elsewhere in the chart, it waits for your approval.
+
+Open **Org chart** in the sidebar to see every bot and who it reports to.
+
 ## Shared brain
 
 General chat automatically receives the shared memories on its computer, including in existing chats when you next send a message. Private bot memories stay separate. If the list is too long, facts matching your message and recent updates take priority. **Add to chat** still lets you quote a specific fact in a draft.
@@ -48,4 +58,8 @@ If **Shared brain** only offers **Open brain folder**, update the computer that 
 
 ## Switch from Grokbot
 
-Open **Settings → Switch from Grokbot**. Copy the prompt, give it to your existing agent and review its JSON reply before pasting it. Check the destination, model, briefs and optional memories. Select **Create new bots**. Existing names are skipped. Each bot starts supervised. Credentials, schedules, permissions and chat history stay behind. Use **Advanced settings** for coding and administration options.
+Open **Settings → Switch from Grokbot**. Copy the prompt, give it to your existing agent and review its JSON reply before pasting it. Check the destination, model, briefs, routines and optional memories. Select **Bring them across**. Each new bot starts supervised. Credentials, permissions and chat history stay behind.
+
+Routines arrive paused, because the originals keep running until you stop them. Turn off the original, then resume the routine in the bot's details. Any routine that does not fit a timetable here is listed so you can set it up by hand.
+
+If you brought bots over before routines were included, copy the new prompt and do it again. Bots you already have keep their brief and gain only the routines they are missing. Use **Advanced settings** for coding and administration options.

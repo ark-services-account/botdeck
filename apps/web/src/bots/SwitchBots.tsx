@@ -1,7 +1,8 @@
-import { type EnvironmentId, type ModelSelection } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import type { Bot, EnvironmentId, ModelSelection } from "@t3tools/contracts";
+import { T, useGT, useLocale, useMessages } from "gt-react";
 import { ArrowRightLeftIcon, CopyIcon, Settings2Icon } from "lucide-react";
 import { useState } from "react";
+import { scheduleLabel } from "../components/settings/scheduledTasksSettings.logic";
 import { Button } from "../components/ui/button";
 import {
   Dialog,
@@ -14,6 +15,8 @@ import {
 } from "../components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../components/ui/sidebar";
 import { Textarea } from "../components/ui/textarea";
+import { useClientSettings } from "../hooks/useSettings";
+import { useEnvironmentQuery } from "../state/query";
 import { serverEnvironment } from "../state/server";
 import { useAtomCommand } from "../state/use-atom-command";
 import { nextAvatar } from "./BotAvatar";
@@ -21,7 +24,13 @@ import { useBotFailure, useCanManageBots } from "./botCommands";
 import { ModelPicker, useBotModels } from "./BotModels";
 import { ComputerChoice } from "./GeneralComposer";
 import { useBotEntries } from "./state";
-import { parseTransfer, transferPrompt } from "./transfer";
+import {
+  parseTransfer,
+  sameName,
+  transferPrompt,
+  transferSchedule,
+  transferSteps,
+} from "./transfer";
 
 const simplePaths = new Set([
   "/settings/general",
@@ -99,6 +108,12 @@ function TransferForm({
   setBusy: (busy: boolean) => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
+  const locale = useLocale();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  const live = useEnvironmentQuery(
+    serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
+  );
   const models = useBotModels(environmentId);
   const [selection, choose] = useState<ModelSelection | null>(null);
   const modelSelection = selection ?? models.defaultSelection;
@@ -106,51 +121,108 @@ function TransferForm({
   const [source, setSource] = useState("");
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
-  const [done, setDone] = useState<string[]>([]);
+  // Kept until the live list has them, so a second press never makes a bot twice.
+  const [created, setCreated] = useState<ReadonlyArray<Bot>>([]);
   const entries = useBotEntries().filter((e) => e.environmentId === environmentId);
   const bots = parseTransfer(source);
-  const exists = (name: string) =>
-    done.includes(name) || entries.some((e) => e.bot.name.toLowerCase() === name.toLowerCase());
-  const pending = bots?.filter((bot) => !exists(bot.name)) ?? [];
+  const here = [
+    ...entries.map((entry) => entry.bot),
+    ...created.filter(({ id }) => !entries.some((entry) => entry.bot.id === id)),
+  ];
+  const tasks = live.data?.tasks ?? null;
+  const steps = (bots ?? []).map((source) => ({
+    source,
+    ...transferSteps(source, here, tasks ?? []),
+  }));
+  const work = steps.some(
+    ({ create, routines, manager, group }) =>
+      create || routines.length > 0 || manager !== undefined || group !== undefined,
+  );
+  // Without the list of routines already here, a second run would add them all again.
+  const waiting = tasks === null && steps.some(({ routines }) => routines.length > 0);
   const create = useAtomCommand(serverEnvironment.createBot, { reportFailure: false });
+  const update = useAtomCommand(serverEnvironment.updateBot, { reportFailure: false });
   const save = useAtomCommand(serverEnvironment.saveBotMemory, { reportFailure: false });
+  const upsert = useAtomCommand(serverEnvironment.upsertScheduledTask, { reportFailure: false });
   const failureOf = useBotFailure();
-  async function run() {
-    if (!canManage || busy || !modelSelection || !pending.length) return;
-    setMessage("");
-    setBusy(true);
-    const avatars = entries.map((e) => e.bot.avatar);
-    for (const { name, title, brief, memory } of pending) {
-      const avatar = nextAvatar(avatars.map((value) => ({ avatar: value })));
+
+  /** Resolves to what went wrong, or null once everything is across. */
+  async function transfer(selection: ModelSelection): Promise<string | null> {
+    const known = [...here];
+    const problems: string[] = [];
+    const stopped = (result: Parameters<typeof failureOf>[0]) =>
+      [...problems, failureOf(result)?.message ?? gt`Import stopped`].join("\n");
+    for (const step of steps) {
+      if (!step.create) continue;
+      const { name, title, brief, memory } = step.source;
       const result = await create({
         environmentId,
         input: {
           name,
           title,
           brief,
-          avatar,
-          modelSelection,
+          avatar: nextAvatar(known),
+          modelSelection: selection,
           fallbacks: [],
           runtimeMode: "approval-required",
         },
       });
-      if (result._tag !== "Success") {
-        setMessage(failureOf(result)?.message ?? gt`Import stopped`);
-        break;
-      }
-      avatars.push(avatar);
-      setDone((previous) => [...previous, name]);
-      if (memory?.trim()) {
-        const saved = await save({
-          environmentId,
-          input: { botId: result.value.id, text: memory.trim() },
-        });
-        if (saved._tag !== "Success") {
-          setMessage(gt`${{ name }} was created. Add its missing memory in the bot details.`);
-          break;
-        }
-      }
+      if (result._tag !== "Success") return stopped(result);
+      const bot = result.value;
+      known.push(bot);
+      setCreated((previous) => [...previous, bot]);
+      if (!memory?.trim()) continue;
+      const saved = await save({ environmentId, input: { botId: bot.id, text: memory.trim() } });
+      if (saved._tag !== "Success")
+        problems.push(gt`${{ name }} was created. Add its missing memory in the bot details.`);
     }
+    const find = (name: string) => known.find((bot) => sameName(bot.name, name));
+    for (const { source, routines, manager, group } of steps) {
+      const bot = find(source.name);
+      if (!bot) continue;
+      for (const routine of routines) {
+        const result = await upsert({
+          environmentId,
+          input: {
+            title: routine.title,
+            prompt: routine.prompt,
+            // Paused, because the original still runs until the person stops it.
+            enabled: false,
+            schedule: transferSchedule(routine),
+            projectId: bot.projectId,
+            threadId: bot.threadId,
+            workspaceStrategy: { type: "root" },
+            modelSelection: bot.modelSelection,
+            runtimeMode: bot.runtimeMode,
+            interactionMode: "default",
+            creationSource: "web",
+          },
+        });
+        if (result._tag !== "Success") return stopped(result);
+      }
+      const lead = manager === undefined ? undefined : find(manager);
+      if (manager !== undefined && !lead) {
+        problems.push(
+          gt`${{ name: bot.name }} reports to ${{ manager }}, but there is no bot with that name.`,
+        );
+        continue;
+      }
+      if (!lead && group === undefined) continue;
+      const placed = await update({
+        environmentId,
+        input: { id: bot.id, ...(lead ? { reportsTo: lead.id } : { group: group! }) },
+      });
+      const failure = failureOf(placed);
+      if (failure) problems.push(`${bot.name}: ${failure.message}`);
+    }
+    return problems.length === 0 ? null : problems.join("\n");
+  }
+
+  async function run() {
+    if (!canManage || busy || waiting || !work || !modelSelection) return;
+    setMessage("");
+    setBusy(true);
+    setMessage((await transfer(modelSelection)) ?? gt`Everything is across.`);
     setBusy(false);
   }
   return (
@@ -196,21 +268,72 @@ function TransferForm({
         <>
           <p className="text-sm text-muted-foreground">
             <T>
-              Review every instruction and memory. New bots start supervised. Existing names are
-              skipped.
+              Review every instruction, memory and routine. New bots start supervised. Bots you
+              already have keep their brief and gain only what they are missing. Routines arrive
+              paused, so they do not run twice. Turn off the original, then resume it in the bot
+              details.
             </T>
           </p>
-          {bots.map((bot) => (
+          {steps.map(({ source: bot, create: isNew, routines }) => (
             <section
               key={bot.name}
-              className="rounded-xl border p-3 text-sm whitespace-pre-wrap wrap-anywhere"
+              className="flex flex-col gap-2 rounded-xl border p-3 text-sm whitespace-pre-wrap wrap-anywhere"
             >
-              <strong>{bot.name}</strong> {bot.title}{" "}
-              {done.includes(bot.name) ? <T>Created</T> : exists(bot.name) ? <T>Skipped</T> : null}
+              <p>
+                <strong>{bot.name}</strong> {bot.title}{" "}
+                {isNew ? null : (
+                  <span className="text-muted-foreground">
+                    <T>Already here</T>
+                  </span>
+                )}
+              </p>
+              {bot.reportsTo ? (
+                <p className="text-muted-foreground">
+                  {gt`Reports to ${{ manager: bot.reportsTo }}`}
+                </p>
+              ) : bot.group ? (
+                <p className="text-muted-foreground">{gt`Group: ${{ group: bot.group }}`}</p>
+              ) : null}
               <p>{bot.brief}</p>
-              {bot.memory && <p className="mt-2 text-muted-foreground">{bot.memory}</p>}
+              {bot.memory && <p className="text-muted-foreground">{bot.memory}</p>}
+              {bot.routines?.map((routine) => (
+                <div key={routine.title}>
+                  <p>
+                    <strong>{routine.title}</strong>{" "}
+                    <span className="text-muted-foreground">
+                      {scheduleLabel(
+                        transferSchedule(routine),
+                        timestampFormat,
+                        live.data?.timeZone,
+                        null,
+                        m,
+                        locale,
+                      )}{" "}
+                      {routines.includes(routine) ? null : <T>Already here</T>}
+                    </span>
+                  </p>
+                  <p className="text-muted-foreground">{routine.prompt}</p>
+                </div>
+              ))}
+              {bot.notMoved?.length ? (
+                <div className="text-warning-foreground">
+                  <p>
+                    <T>These routines do not fit a timetable here. Set them up by hand:</T>
+                  </p>
+                  <ul className="list-disc ps-5">
+                    {bot.notMoved.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </section>
           ))}
+          {waiting ? (
+            <p className="text-sm text-muted-foreground">
+              {live.error ?? <T>Checking the routines already here…</T>}
+            </p>
+          ) : null}
           {modelSelection ? (
             <ModelPicker
               environmentId={environmentId}
@@ -223,14 +346,18 @@ function TransferForm({
             <T>Add a subscription</T>
           )}
           <Button
-            disabled={!canManage || busy || !pending.length || !modelSelection}
+            disabled={!canManage || busy || waiting || !work || !modelSelection}
             onClick={() => void run()}
           >
-            {busy ? <T>Importing…</T> : <T>Create new bots</T>}
+            {busy ? <T>Importing…</T> : <T>Bring them across</T>}
           </Button>
         </>
       )}
-      {message && <p role="alert">{message}</p>}
+      {message && (
+        <p role="alert" className="text-sm whitespace-pre-wrap">
+          {message}
+        </p>
+      )}
     </>
   );
 }

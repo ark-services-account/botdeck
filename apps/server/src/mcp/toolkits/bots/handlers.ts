@@ -1,6 +1,8 @@
 import {
   type Bot,
+  type BotId,
   type BotMemory as BotMemoryEntry,
+  botsAbove,
   OrchestratorMcpFailure,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -53,6 +55,42 @@ const approvalFor = Effect.fnUntraced(function* (
   );
 });
 
+type Wording = { readonly title?: string | undefined; readonly brief?: string | undefined };
+
+const changesTo = (bot: Bot, { title, brief }: Wording) => ({
+  ...(title === undefined || title === bot.title ? {} : { title }),
+  ...(brief === undefined || brief === bot.brief ? {} : { brief }),
+});
+
+/** Succeeds only once the person has approved exactly this text for this bot. */
+const approvedChange = Effect.fnUntraced(function* (input: {
+  readonly key: string;
+  readonly intro: string;
+  readonly target: Bot;
+  readonly changes: Wording;
+}) {
+  const { title, brief } = input.changes;
+  const answer = yield* McpClientInput.askApproval({
+    key: input.key,
+    inAppOnly: true,
+    // The whole change, so an approval counts only for the text the person read.
+    state: `${input.target.id}\ntitle: ${title ?? "same"}\nbrief: ${brief ?? "same"}`,
+    message: [
+      input.intro,
+      ...(title === undefined ? [] : [`New title: ${title}`]),
+      ...(brief === undefined ? [] : [`New brief:\n${brief}`]),
+    ].join("\n\n"),
+  });
+  if (answer === "accepted") return;
+  return yield* refused(
+    answer === "asked"
+      ? "Waiting for approval."
+      : answer === "unavailable"
+        ? "The person cannot be asked from here. Suggest the new text in your reply, and they can paste it into the brief."
+        : "The person did not approve this change. Leave the title and brief as they are.",
+  );
+});
+
 export const layer = McpToolAccess.toLayer(BotToolkit, {
   bot_memories: McpToolAccess.readsAsCaller(() =>
     Effect.gen(function* () {
@@ -97,43 +135,75 @@ export const layer = McpToolAccess.toLayer(BotToolkit, {
       const bot = yield* callingBot;
       const bots = yield* BotService.BotService;
       const team = yield* bots.list().pipe(Effect.mapError(toFailure));
+      const nameOf = (id: BotId | null) => team.find((other) => other.id === id)?.name ?? null;
       return {
         you: bot.name,
+        reportsTo: nameOf(bot.reportsTo),
         teammates: team
           .filter((other) => other.id !== bot.id)
-          .map(({ name, title, paused }) => ({ name, title, paused })),
+          .map(({ id, name, title, paused, reportsTo }) => ({
+            name,
+            title,
+            paused,
+            reportsTo: nameOf(reportsTo),
+            belowYou: botsAbove(team, id).includes(bot.id),
+          })),
       };
+    }),
+  ),
+  bot_update: McpToolAccess.actsAsCaller(({ name, title, brief }) =>
+    Effect.gen(function* () {
+      const bot = yield* callingBot;
+      const bots = yield* BotService.BotService;
+      const target = yield* bots
+        .findByName(name.replace(/^@/, ""))
+        .pipe(Effect.mapError(toFailure));
+      if (target === null) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "There is no bot with that name. `bot_team` lists them.",
+        });
+      }
+      if (target.id === bot.id) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Use bot_update_self to change yourself.",
+        });
+      }
+      const changes = changesTo(target, { title, brief });
+      const shownAs = (changed: Bot) => ({
+        name: changed.name,
+        title: changed.title,
+        brief: changed.brief,
+      });
+      if (Object.keys(changes).length === 0) return shownAs(target);
+      const applied = yield* bots
+        .updateBelow(bot.id, { id: target.id, ...changes })
+        .pipe(Effect.mapError(toFailure));
+      if (applied !== null) return shownAs(applied);
+      yield* approvedChange({
+        key: "bot-update",
+        intro: `${bot.name} wants to change ${target.name}, which is not below it in the org chart.`,
+        target,
+        changes,
+      });
+      return shownAs(
+        yield* bots.update({ id: target.id, ...changes }).pipe(Effect.mapError(toFailure)),
+      );
     }),
   ),
   bot_update_self: McpToolAccess.actsAsCaller(({ title, brief }) =>
     Effect.gen(function* () {
       const bot = yield* callingBot;
       const bots = yield* BotService.BotService;
-      const changes = {
-        ...(title === undefined || title === bot.title ? {} : { title }),
-        ...(brief === undefined || brief === bot.brief ? {} : { brief }),
-      };
+      const changes = changesTo(bot, { title, brief });
       if (Object.keys(changes).length === 0) return { title: bot.title, brief: bot.brief };
-      const answer = yield* McpClientInput.askApproval({
+      yield* approvedChange({
         key: "bot-update-self",
-        inAppOnly: true,
-        // The whole change, so an approval counts only for the text the person read.
-        state: `${bot.id}\ntitle: ${changes.title ?? "same"}\nbrief: ${changes.brief ?? "same"}`,
-        message: [
-          `${bot.name} wants to change itself.`,
-          ...(changes.title === undefined ? [] : [`New title: ${changes.title}`]),
-          ...(changes.brief === undefined ? [] : [`New brief:\n${changes.brief}`]),
-        ].join("\n\n"),
+        intro: `${bot.name} wants to change itself.`,
+        target: bot,
+        changes,
       });
-      if (answer !== "accepted") {
-        return yield* refused(
-          answer === "asked"
-            ? "Waiting for approval."
-            : answer === "unavailable"
-              ? "The person cannot be asked from here. Suggest the new text in your reply, and they can paste it into your brief."
-              : "The person did not approve this change. Leave your title and brief as they are.",
-        );
-      }
       const updated = yield* bots
         .update({ id: bot.id, ...changes })
         .pipe(Effect.mapError(toFailure));

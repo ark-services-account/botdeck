@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { BotEdit, ScopedThreadRef } from "@t3tools/contracts";
 import { AppWindowIcon, FolderIcon, SquareTerminalIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { type ComponentProps, useState } from "react";
@@ -7,15 +7,18 @@ import { ThreadDetailsCard } from "../components/chat/ThreadDetailsCard";
 import { RelativeTime } from "../components/RelativeTime";
 import { Button } from "../components/ui/button";
 import { CollapsibleSectionHeader } from "../components/ui/collapsible-section-header";
-import { useCanManageBots } from "./botCommands";
+import { serverEnvironment } from "../state/server";
+import { useAtomCommand } from "../state/use-atom-command";
+import { useBotAction, useCanManageBots } from "./botCommands";
 import { openBotDialog } from "./botDialogs";
 import { BotMemorySection } from "./BotMemorySection";
 import { BotRoutinesSection } from "./BotRoutinesSection";
 import { BotRulesSection } from "./BotRulesSection";
 import { SectionNote } from "./BotSectionParts";
+import { BotTeamSection } from "./BotTeamSection";
 import { type BotEntry, useBotActivity } from "./state";
 
-type Section = "brief" | "memory" | "routines" | "rules" | "computer";
+type Section = "brief" | "team" | "memory" | "routines" | "rules" | "computer";
 
 export interface BotComputerActions {
   readonly onOpenBrowser: (() => void) | undefined;
@@ -38,11 +41,12 @@ export function BotDetailsPanel({
   const gt = useGT();
   const [picked, setPicked] = useState<Section | null>("brief");
   const open = entry ? picked : "computer";
-  // One open at a time, so all five headers stay in reach.
+  // One open at a time, so every header stays in reach.
   const sections: ReadonlyArray<readonly [Section, string]> = [
     ...(entry
       ? ([
           ["brief", gt`Brief`],
+          ["team", gt`Sub-bots`],
           ["memory", gt`Memory`],
           ["routines", gt`Routines`],
           ["rules", gt`Rules`],
@@ -71,6 +75,7 @@ export function BotDetailsPanel({
               {open === section ? (
                 <div className="px-2 pt-1 pb-3">
                   {entry && section === "brief" ? <BriefSection entry={entry} /> : null}
+                  {entry && section === "team" ? <BotTeamSection entry={entry} /> : null}
                   {entry && section === "memory" ? (
                     <BotMemorySection key={entry.bot.id} entry={entry} />
                   ) : null}
@@ -99,6 +104,7 @@ function BriefSection({ entry }: { entry: BotEntry }) {
     .slice(0, 5);
   return (
     <div className="flex flex-col gap-3">
+      {bot.edited ? <EditedNote entry={entry} edited={bot.edited} /> : null}
       {bot.brief ? (
         <p className="line-clamp-8 text-sm whitespace-pre-wrap wrap-anywhere">{bot.brief}</p>
       ) : (
@@ -134,6 +140,51 @@ function BriefSection({ entry }: { entry: BotEntry }) {
         </section>
       ) : null}
     </div>
+  );
+}
+
+/** Another bot rewrote this one, so the person can see what they had and take it back. */
+function EditedNote({ entry, edited }: { entry: BotEntry; edited: BotEdit }) {
+  const gt = useGT();
+  const { environmentId, bot } = entry;
+  const canManage = useCanManageBots(environmentId);
+  const update = useAtomCommand(serverEnvironment.updateBot, { reportFailure: false });
+  const act = useBotAction();
+  const [busy, setBusy] = useState(false);
+  const settle = async ({ title, brief }: { readonly title: string; readonly brief: string }) => {
+    setBusy(true);
+    await act(
+      gt`Could not change ${{ name: bot.name }}`,
+      update({ environmentId, input: { id: bot.id, title, brief } }),
+    );
+    setBusy(false);
+  };
+  return (
+    <section className="flex flex-col gap-2 border-b border-border/60 pb-3">
+      <p className="text-xs text-pretty">
+        {gt`${{ name: edited.by }} changed the title or brief.`}{" "}
+        <RelativeTime timestamp={edited.at} />
+      </p>
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer">
+          <T>What you had</T>
+        </summary>
+        <div className="mt-2 flex flex-col gap-1 whitespace-pre-wrap wrap-anywhere">
+          {edited.title ? <p className="font-medium">{edited.title}</p> : null}
+          <p>{edited.brief || <T>No brief.</T>}</p>
+        </div>
+      </details>
+      {canManage ? (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void settle(bot)}>
+            <T>Keep the change</T>
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void settle(edited)}>
+            <T>Put mine back</T>
+          </Button>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

@@ -467,6 +467,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
   bot_message: tool(["Message", "Messaging", "Messaged", "a teammate"], "bot"),
   bot_room_post: tool(["Post", "Posting", "Posted", "in a room"], "bot"),
   bot_update_self: tool(["Change", "Changing", "Changed", "its own brief"], "bot"),
+  bot_update: tool(["Change", "Changing", "Changed", "a teammate's brief"], "bot"),
   t3_mcp_servers_read: tool(["List", "Listing", "Listed", "MCP servers"], "mcp-server-list"),
   t3_mcp_server_update: tool(
     ["Set up", "Setting up", "Set up", "an MCP server"],

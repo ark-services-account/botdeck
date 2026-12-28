@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import {
@@ -30,6 +31,7 @@ export const BOT_NAME_MAX = 40;
 export const BOT_BRIEF_MAX = 12_000;
 export const BOT_MEMORY_MAX = 2_000;
 export const BOT_FALLBACKS_MAX = 4;
+export const BOT_GROUP_MAX = 40;
 export const BOTS_MAX = 50;
 
 /** One word or phrase, unique per server ignoring case, so `@name` always means one bot. */
@@ -48,6 +50,20 @@ export type BotAvatar = typeof BotAvatar.Type;
 const BotBrief = Schema.String.check(Schema.isMaxLength(BOT_BRIEF_MAX));
 const BotTitle = Schema.String.check(Schema.isMaxLength(120));
 const BotFallbacks = Schema.Array(ModelSelection).check(Schema.isMaxLength(BOT_FALLBACKS_MAX));
+
+/** A heading bots are listed under. It exists for as long as a bot is in it. */
+const BotGroup = TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_GROUP_MAX));
+
+/** Another bot's change to this one, kept until the person writes the title or brief themselves. */
+export const BotEdit = Schema.Struct({
+  /** The bot that made the change, by its name then. */
+  by: Schema.String,
+  at: IsoDateTime,
+  /** What the person last had, so they can put it back. */
+  title: Schema.String,
+  brief: Schema.String,
+});
+export type BotEdit = typeof BotEdit.Type;
 
 export const BotFallbackState = Schema.Struct({
   /** Position in `fallbacks` now in use; the bot's own model is used when this state is absent. */
@@ -73,10 +89,33 @@ export const Bot = Schema.Struct({
   projectId: ProjectId,
   threadId: ThreadId,
   sortOrder: Schema.Int,
+  /** The bot above this one in the org chart, which may change it without asking the person. */
+  reportsTo: Schema.NullOr(BotId).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
+  /** Only for a bot at the top of the chart. The rest are listed under the bot they report to. */
+  group: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
+  edited: Schema.NullOr(BotEdit).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
 export type Bot = typeof Bot.Type;
+
+/**
+ * The bots above this one in the org chart, nearest first. These, and only these, may change it
+ * without asking the person.
+ */
+export function botsAbove(
+  bots: ReadonlyArray<Pick<Bot, "id" | "reportsTo">>,
+  id: BotId,
+): ReadonlyArray<BotId> {
+  const managers = new Map(bots.map((bot) => [bot.id, bot.reportsTo]));
+  const above: Array<BotId> = [];
+  let next = managers.get(id) ?? null;
+  while (next !== null && next !== id && managers.has(next) && !above.includes(next)) {
+    above.push(next);
+    next = managers.get(next) ?? null;
+  }
+  return above;
+}
 
 export const BotCreateInput = Schema.Struct({
   name: BotName,
@@ -86,6 +125,8 @@ export const BotCreateInput = Schema.Struct({
   modelSelection: ModelSelection,
   fallbacks: Schema.optionalKey(BotFallbacks),
   runtimeMode: Schema.optionalKey(RuntimeMode),
+  reportsTo: Schema.optionalKey(Schema.NullOr(BotId)),
+  group: Schema.optionalKey(Schema.NullOr(BotGroup)),
 });
 export type BotCreateInput = typeof BotCreateInput.Type;
 
@@ -101,6 +142,9 @@ export const BotUpdateInput = Schema.Struct({
   /** Pausing stops routines and messages from bots; the person can still write to the bot. */
   paused: Schema.optionalKey(Schema.Boolean),
   sortOrder: Schema.optionalKey(Schema.Int),
+  /** Taking a place under another bot leaves the group. */
+  reportsTo: Schema.optionalKey(Schema.NullOr(BotId)),
+  group: Schema.optionalKey(Schema.NullOr(BotGroup)),
 });
 export type BotUpdateInput = typeof BotUpdateInput.Type;
 
@@ -242,6 +286,7 @@ export const BotActivity = Schema.Struct({
     "fallback",
     "fallback-ended",
     "rule-allowed",
+    "bot-changed",
   ]),
   text: Schema.String,
   createdAt: IsoDateTime,

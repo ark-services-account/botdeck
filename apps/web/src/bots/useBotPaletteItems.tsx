@@ -3,7 +3,9 @@ import {
   BrainIcon,
   PanelsTopLeftIcon,
   BotIcon,
+  FolderPlusIcon,
   InboxIcon,
+  NetworkIcon,
   PlusIcon,
   UsersIcon,
 } from "lucide-react";
@@ -76,6 +78,16 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
     },
     {
       kind: "action",
+      value: "action:org-chart",
+      searchTerms: ["org chart", "sub-bots", "team", "reports to", "hierarchy"],
+      title: gt`Org chart`,
+      icon: <NetworkIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/org-chart" });
+      },
+    },
+    {
+      kind: "action",
       value: "action:bots",
       searchTerms: ["new chat", "general", "bots", "team", "teammates", "templates"],
       title: gt`New chat`,
@@ -94,6 +106,19 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
     },
     ...(bots.length > 0
       ? [
+          {
+            kind: "action",
+            value: "action:new-group",
+            searchTerms: ["new group", "create", "group bots", "folder"],
+            title: gt`New group`,
+            icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
+            run: async () =>
+              openBotDialog({
+                kind: "group",
+                environmentId: bots[0]!.environmentId,
+                name: null,
+              }),
+          } satisfies CommandPaletteActionItem,
           {
             kind: "action",
             value: "action:new-room",
