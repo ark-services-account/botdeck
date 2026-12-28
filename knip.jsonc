@@ -109,6 +109,7 @@
       // bots: the browser loads the push service worker by URL.
       "entry": [
         "public/sw.js!",
+        "vite.team.config.mjs",
         "src/epubPreviewMain.tsx!",
         "scripts/warm-dep-cache.ts",
         "test/fixtures/**/*.mjs",
