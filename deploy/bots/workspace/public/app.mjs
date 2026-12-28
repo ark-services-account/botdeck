@@ -75,8 +75,11 @@ async function request(url, body) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         }
-      : {},
+      : { cache: "no-store" },
   );
+  if (!res.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("BotDeck couldn’t reach the workspace. Please try again.");
+  }
   const json = await res.json();
   if (!res.ok) {
     if (
@@ -103,11 +106,15 @@ async function load() {
     step = 0;
   }
   if (data.space) {
-    if (!source)
+    const valid = (id) =>
+      id === "company"
+        ? data.connections.configured
+        : data.devices.some((device) => device.id === id);
+    if (!source) source = data.me.source;
+    if (source && !valid(source)) source = "";
+    else if (!source)
       source =
-        data.me.source ||
-        data.devices.find((d) => d.online)?.id ||
-        (data.connections.configured ? "company" : "");
+        data.devices.find((d) => d.online)?.id || (data.connections.configured ? "company" : "");
     if (bot && !findBot(bot)) {
       chat = bot = draft = "";
       turns = [];
@@ -953,10 +960,21 @@ async function clicked(action, id) {
       demo = Number(id);
       break;
     case "go":
+      if (data.space) {
+        await load();
+        if (!data.space || (id === "organisation" && !admin())) {
+          navigate(start());
+          return;
+        }
+      }
       editId = "";
       navigate(id);
       return;
     case "home":
+      navigate(start());
+      return;
+    case "retry":
+      await load();
       navigate(start());
       return;
     case "menu":
@@ -1216,5 +1234,16 @@ try {
     render();
   }
 } catch (error) {
+  if (!page)
+    root.innerHTML = escape(
+      html`<div class="centred">
+        <section class="panel narrow">
+          ${brand()}
+          <h1>Connection interrupted</h1>
+          <p>Check your connection and try opening the workspace again.</p>
+          ${button("retry", "Try again", "", "primary")}
+        </section>
+      </div>`,
+    );
   show(error.message);
 }
