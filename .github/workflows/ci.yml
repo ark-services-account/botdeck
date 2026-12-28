@@ -62,6 +62,13 @@ jobs:
           vp run check apps/mobile
           vp run check apps/mobile-nitro
 
+      # bots: The public workspace runs independently of the owner server.
+      - name: Build the workspace with the BotDeck client components
+        run: cd apps/web && vp build --config vite.team.config.mjs
+
+      - name: Test workspace access and billing
+        run: node --test deploy/bots/workspace/*.test.mjs
+
       - name: Test bots, sign-in, push and providers
         run: >-
           vp test run

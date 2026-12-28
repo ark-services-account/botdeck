@@ -2,6 +2,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import {
   BrainIcon,
+  Building2Icon,
   PanelsTopLeftIcon,
   CircleAlertIcon,
   SquarePenIcon,
@@ -11,7 +12,7 @@ import {
 } from "lucide-react";
 import { T, useGT } from "gt-react";
 import * as Schema from "effect/Schema";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { CollapsibleSectionHeader } from "../components/ui/collapsible-section-header";
 import { Badge } from "../components/ui/badge";
@@ -70,6 +71,7 @@ export function BotSidebar({
           <LibraryLinks />
           <OrgChartLink />
           <InboxLink />
+          <WorkspaceLink />
         </>
       )}
       <GeneralHistory query={search} excluded={excludedEnvironmentIds} />
@@ -253,6 +255,35 @@ function OrgChartLink() {
           <NetworkIcon />
           <span>
             <T>Org chart</T>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+function WorkspaceLink() {
+  const [available, setAvailable] = useState(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Only the external sign-in gateway advertises workspace navigation.
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/account", { method: "HEAD", signal: controller.signal, redirect: "error" })
+      .then((response) => {
+        if (response.headers.get("X-BotDeck-Workspace") === "1") setAvailable(true);
+      })
+      .catch(() => {
+        /* A standalone computer has no workspace gateway. */
+      });
+    return () => controller.abort();
+  }, []);
+  if (!available) return null;
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton render={<a href="/account" />}>
+          <Building2Icon />
+          <span>
+            <T>Workspace</T>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>

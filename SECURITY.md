@@ -12,6 +12,14 @@ Read those before you report in their area.
 
 ## What BotDeck adds
 
+- **[Public workspaces](docs/bots/workspace.md).** The optional gateway allows only the host's
+  pinned account ID to reach the computer, which still enforces its own pairing and scopes.
+  Reaching it with a different account, an invitation or a device link is a finding, as is crossing
+  membership or bot grants, reading another person's chats or personal connectors, bypassing local
+  confirmation, or spending beyond the workspace API budget. Company connector previews are
+  visible to every member. The workspace host and database operator are trusted. With a shared
+  origin, both web clients are trusted with the owner's browser session. The gateway checks new
+  requests and upgrades. Revoke an existing computer session on the computer itself.
 - **Password login.** An owner password plus an authenticator code can start a full-scope session. It
   is off until someone sets it on the host. Getting in without both, guessing past the limits, or
   staying signed in after `owner-login set`, `disable` or `rotate-keys` is a finding.

@@ -5,6 +5,27 @@ credentials belong to a separate trust boundary, described in [T3 Connect](./06_
 token is never an environment login. See [SECURITY.md](../../SECURITY.md) for the overall threat
 model.
 
+## Public workspaces
+
+The [invite-only workspace](../bots/workspace.md) uses a separate database. An environment grant
+can carry shell access. There is no exchange of member cookies, Google identities, Composio
+connections or companion links for environment sessions. Shared bots grant access to profiles.
+Chats and personal connections remain scoped to the member and workspace. Companion links follow
+the person across workspaces and can only answer that person's requests on the paired device.
+
+The optional [gateway](../../deploy/bots/workspace/Caddyfile) shares an HTTPS origin. It routes
+account paths directly to the workspace. Every other request to the computer, including a socket
+upgrade, needs a live workspace session for the account ID pinned by the host. Email and team
+roles can change and never grant this access. The computer then applies its normal authentication
+and permissions. The check receives the workspace cookie and no computer credentials. The gateway
+strips the workspace cookies before forwarding to the computer. Keep the workspace route list
+explicit because the two services both own paths under `/api/auth/`.
+
+Cookie filtering does not isolate scripts or browser storage on one origin. Both clients and the
+workspace operator must be trusted with any computer sessions in that browser. Use separate
+origins if that trust does not hold. Workspace sign-out blocks new computer requests but cannot
+terminate an upgraded socket. Use the computer's session revocation to end existing access.
+
 ## Scoped sessions and delegation
 
 - **Narrowing only.** Pairing delegates a set of scopes. Exchanging a bootstrap credential can

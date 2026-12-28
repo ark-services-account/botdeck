@@ -1,0 +1,5 @@
+*
+!*.mjs
+!public
+!public/**
+*.test.mjs

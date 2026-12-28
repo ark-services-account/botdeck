@@ -9,6 +9,14 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.04",
+    date: "2026-12-28",
+    changes: [
+      "On hosts with team sign-in, the computer owner opens their usual BotDeck after signing in.",
+      "Choose Workspace in the sidebar to manage invitations and share bot profiles. Each person keeps their own chats and sign-ins.",
+    ],
+  },
+  {
     version: "1.03",
     date: "2026-12-28",
     changes: [
