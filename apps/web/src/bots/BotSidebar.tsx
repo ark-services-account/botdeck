@@ -59,7 +59,7 @@ export function BotSidebar({
     .filter(shown)
     .filter(({ room }) => room.name.toLowerCase().includes(search));
   const [botsOpen, setBotsOpen] = useSidebarSection("bots");
-  const [roomsOpen, setRoomsOpen] = useSidebarSection("rooms");
+  const [roomsOpen, setRoomsOpen] = useSidebarSection("rooms", false);
   const gt = useGT();
   const searching = search !== "";
   const loadState = useBotsLoadState();

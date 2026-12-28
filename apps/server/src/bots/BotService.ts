@@ -346,6 +346,7 @@ const make = Effect.gen(function* () {
         fallbackState: null,
         runtimeMode: input.runtimeMode ?? "auto",
         paused: false,
+        showInPicker: null,
         projectId,
         threadId: homeThreadId(id, 1),
         sortOrder,

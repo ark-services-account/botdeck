@@ -36,7 +36,11 @@ Ask the lead for a result and it can hand the parts to its sub-bots. You can sti
 
 A bot can rewrite the title and brief of the bots below it without asking you. The change shows in the bot's details, where you can keep it or put yours back. To change itself, a bot above it or a bot elsewhere in the chart, it waits for your approval.
 
-Open **Org chart** in the sidebar to see every bot and who it reports to.
+Open **Org chart** and drag a bot by its handle onto its new lead. Its own sub-bots, chat, memory and routines stay with it. Drop it at the top of the chart to remove its lead. You can also use the bot's **Reports to** menu.
+
+Use the eye to choose which bots appear in **New chat**, **Message a bot** and the command palette. By default, only top-level bots appear there. You can always reach every bot through the sidebar and the chart. Hiding a bot leaves its routines running.
+
+General chats appear under **Recent chats**. Each starts a thread on the shared computer when you send your first message. **Projects and threads** lists your separate coding work. **Rooms** keeps conversations with several bots together, independently of who reports to whom.
 
 ## Versions and updates
 

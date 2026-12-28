@@ -91,6 +91,8 @@ export const Bot = Schema.Struct({
   sortOrder: Schema.Int,
   /** The bot above this one in the org chart, which may change it without asking the person. */
   reportsTo: Schema.NullOr(BotId).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
+  /** By default only top-level bots are offered when starting a chat. */
+  showInPicker: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
   /** Only for a bot at the top of the chart. The rest are listed under the bot they report to. */
   group: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   edited: Schema.NullOr(BotEdit).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -144,6 +146,7 @@ export const BotUpdateInput = Schema.Struct({
   sortOrder: Schema.optionalKey(Schema.Int),
   /** Taking a place under another bot leaves the group. */
   reportsTo: Schema.optionalKey(Schema.NullOr(BotId)),
+  showInPicker: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
   group: Schema.optionalKey(Schema.NullOr(BotGroup)),
 });
 export type BotUpdateInput = typeof BotUpdateInput.Type;

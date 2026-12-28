@@ -251,6 +251,11 @@ const AddOrgChart = Effect.gen(function* () {
   yield* sql`ALTER TABLE bots ADD COLUMN edited_json TEXT`;
 });
 
+const AddPickerVisibility = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE bots ADD COLUMN show_in_picker INTEGER`;
+});
+
 const run = Migrator.make({});
 
 export const runBotMigrations = run({
@@ -260,6 +265,7 @@ export const runBotMigrations = run({
     "3_AddMemoryAuthor": AddMemoryAuthor,
     "4_AddStartedThreads": AddStartedThreads,
     "5_AddOrgChart": AddOrgChart,
+    "6_AddPickerVisibility": AddPickerVisibility,
   }),
   table: "bot_migrations",
 }).pipe(Effect.withSpan("runBotMigrations"));
