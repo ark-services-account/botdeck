@@ -104,6 +104,7 @@ export function createWorkspaceServer(db, env) {
       }
       const asset = assets.get(path);
       if (asset && ["GET", "HEAD"].includes(req.method)) {
+        if (path === "/account") res.setHeader("X-BotDeck-Workspace", "1");
         if (path === "/companion.mjs")
           res.setHeader("Content-Disposition", 'attachment; filename="companion.mjs"');
         res.setHeader(
