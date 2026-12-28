@@ -1,7 +1,6 @@
 import { useAtom } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
-import { Atom } from "effect/reactivity";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
@@ -15,16 +14,12 @@ import { threadEnvironment } from "../state/threads";
 import { BotAvatar } from "./BotAvatar";
 import { useBotFailure, useCanManageBots } from "./botCommands";
 import { addressedBot } from "./bots.logic";
+import { messageDraftAtom } from "./messageDraft";
 import { type BotEntry, useBotEnvironments } from "./state";
 import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 
-/** Kept while the person looks elsewhere in the app, so a half-written message is still here. */
-const draftAtom = Atom.make("").pipe(Atom.keepAlive, Atom.withLabel("web-bots:home-draft"));
-
-export const generalDraftAtom = Atom.make("").pipe(
-  Atom.keepAlive,
-  Atom.withLabel("web-bots:general-draft"),
-);
+const draftAtom = messageDraftAtom("home-draft");
+export const generalDraftAtom = messageDraftAtom("general-draft");
 const HOME_COMPOSER_ID = "home-composer";
 
 /** Puts the caret in the message box when the home screen is already open. */

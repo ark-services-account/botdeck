@@ -7,12 +7,14 @@ import {
   InboxIcon,
   NetworkIcon,
   PlusIcon,
+  MegaphoneIcon,
   UsersIcon,
 } from "lucide-react";
 import { useGT } from "gt-react";
 
 import { type CommandPaletteActionItem, ITEM_ICON_CLASS } from "../components/CommandPalette.logic";
 import { BotAvatar, BotAvatarStack } from "./BotAvatar";
+import { setWhatsNewOpen } from "../whatsNew/state";
 import { openBotDialog } from "./botDialogs";
 import { useBotEntries, useInboxCount, useRoomEntries } from "./state";
 
@@ -66,6 +68,14 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
         await navigate({ to: "/rooms/$roomId", params: { roomId: room.id } });
       },
     })),
+    {
+      kind: "action",
+      value: "action:whats-new",
+      searchTerms: ["whats new", "version", "update", "release notes", "changelog"],
+      title: gt`What's new`,
+      icon: <MegaphoneIcon className={ITEM_ICON_CLASS} />,
+      run: async () => setWhatsNewOpen(true),
+    },
     {
       kind: "action",
       value: "action:bots-inbox",

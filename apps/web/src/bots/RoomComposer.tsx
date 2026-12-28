@@ -10,10 +10,9 @@ import { cn } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { BotAvatar } from "./BotAvatar";
 import { EVERYONE, mentionAtCaret } from "./bots.logic";
+import { messageDraftAtom } from "./messageDraft";
 
-const draftAtom = Atom.family((roomId: BotRoomId) =>
-  Atom.make("").pipe(Atom.keepAlive, Atom.withLabel(`web-bots:room-draft:${roomId}`)),
-);
+const draftAtom = Atom.family((roomId: BotRoomId) => messageDraftAtom(`room-draft:${roomId}`));
 
 export function RoomComposer({
   roomId,

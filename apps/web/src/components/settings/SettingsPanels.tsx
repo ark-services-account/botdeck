@@ -3,6 +3,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
 import { PushNotificationSettings } from "../../push/PushNotificationSettings"; // bots:
+import { WhatsNewSettings } from "../../whatsNew/WhatsNewSettings"; // bots:
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import {
@@ -2650,10 +2651,11 @@ export function AboutSettingsPanel() {
             <SettingsRow
               id={setting("app-version").id}
               title={<AboutVersionTitle />}
-              description={gt`Current version of the application.`}
+              description={gt`Version of the project this app is built on.`} // bots:
             />
           </>
         )}
+        <WhatsNewSettings /> {/* bots: */}
         {primaryEnvironmentId === null ? null : (
           <SettingsRow
             {...setting("welcome-page")}

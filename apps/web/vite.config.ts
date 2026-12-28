@@ -19,6 +19,7 @@ import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-vers
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { BRAND } from "@t3tools/shared/branding"; // bots:
 import { brandNamePlugins } from "./vite/brandName"; // bots:
+import { releaseFilePlugin } from "./vite/releaseFile"; // bots:
 import { desktopFrontendPlugin } from "./vite/desktopFrontend";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
@@ -425,6 +426,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       bootstrapTitlePlugin(),
       mode === "test" ? undefined : brandNamePlugins(), // bots:
+      releaseFilePlugin(), // bots:
       devCompressionPlugin(),
       desktopFrontendPlugin(),
       chunkCycleGuardPlugin(),
