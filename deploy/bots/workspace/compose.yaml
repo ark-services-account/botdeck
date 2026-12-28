@@ -1,0 +1,42 @@
+name: botdeck-workspace
+services:
+  workspace:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3220:3220"
+    environment:
+      BOTDECK_ORIGIN: ${BOTDECK_ORIGIN:?Set the public HTTPS origin}
+      BOTDECK_KEY_ENCRYPTION: ${BOTDECK_KEY_ENCRYPTION:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      COMPOSIO_API_KEY: ${COMPOSIO_API_KEY:-}
+      COMPOSIO_GMAIL_AUTH_CONFIG_ID: ${COMPOSIO_GMAIL_AUTH_CONFIG_ID:-}
+      COMPOSIO_OUTLOOK_AUTH_CONFIG_ID: ${COMPOSIO_OUTLOOK_AUTH_CONFIG_ID:-}
+      COMPOSIO_SHARE_POINT_AUTH_CONFIG_ID: ${COMPOSIO_SHARE_POINT_AUTH_CONFIG_ID:-}
+      COMPOSIO_MICROSOFT_TEAMS_AUTH_CONFIG_ID: ${COMPOSIO_MICROSOFT_TEAMS_AUTH_CONFIG_ID:-}
+      COMPOSIO_HUBSPOT_AUTH_CONFIG_ID: ${COMPOSIO_HUBSPOT_AUTH_CONFIG_ID:-}
+    read_only: true
+    volumes:
+      - data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 64
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3220/api/state').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 30s
+      start_period: 5s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: local
+volumes:
+  data:

@@ -5,6 +5,16 @@ credentials belong to a separate trust boundary, described in [T3 Connect](./06_
 token is never an environment login. See [SECURITY.md](../../SECURITY.md) for the overall threat
 model.
 
+## Public workspaces
+
+The [invite-only workspace](../bots/workspace.md) runs on a separate origin with its own database.
+An environment grant can carry shell access. The workspace therefore has no route to exchange a
+member cookie, Google identity, Composio connection or companion link for an environment session.
+Keep the entire public origin on the workspace service, including unknown paths. A shared bot
+grants access to its profile. Chats and personal connections remain scoped to the member and
+workspace. Companion links follow the person across workspaces and can only answer that person's
+requests on the paired device.
+
 ## Scoped sessions and delegation
 
 - **Narrowing only.** Pairing delegates a set of scopes. Exchanging a bootstrap credential can

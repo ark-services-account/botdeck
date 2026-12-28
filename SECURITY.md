@@ -12,6 +12,11 @@ Read those before you report in their area.
 
 ## What BotDeck adds
 
+- **[Public workspaces](docs/bots/workspace.md).** Invitations, member sessions and companion links
+  are confined to the workspace service. Reaching the owner's server with one, crossing membership
+  or bot grants, reading another person's chats or personal connectors, bypassing local confirmation,
+  or spending beyond the workspace API budget is a finding. Company connector previews are visible
+  to every member. The workspace host and its database operator are trusted.
 - **Password login.** An owner password plus an authenticator code can start a full-scope session. It
   is off until someone sets it on the host. Getting in without both, guessing past the limits, or
   staying signed in after `owner-login set`, `disable` or `rotate-keys` is a finding.
