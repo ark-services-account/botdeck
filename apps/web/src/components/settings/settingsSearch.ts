@@ -1139,6 +1139,13 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/about",
     searchTerms: [msg("about check for updates download install upgrade release")],
   },
+  // bots:
+  {
+    id: "whats-new",
+    title: msg("Show what's new after updates"),
+    to: "/settings/about",
+    searchTerms: [msg("version release notes changelog update popup")],
+  },
   {
     id: "update-track",
     title: msg("Update track"),
