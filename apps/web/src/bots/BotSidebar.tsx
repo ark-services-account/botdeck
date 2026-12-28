@@ -6,31 +6,26 @@ import {
   CircleAlertIcon,
   SquarePenIcon,
   InboxIcon,
+  NetworkIcon,
   PlusIcon,
 } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT } from "gt-react";
 import * as Schema from "effect/Schema";
 import type { ReactNode } from "react";
 
 import { CollapsibleSectionHeader } from "../components/ui/collapsible-section-header";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebarMobile,
-} from "../components/ui/sidebar";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../components/ui/sidebar";
 import { useLocalStorage } from "../hooks/useLocalStorage";
-import { useThreadRouteRef } from "../hooks/useThreadRouteTarget";
-import { cn } from "../lib/utils";
-import { BotAvatar, BotAvatarStack } from "./BotAvatar";
+import { BotAvatarStack } from "./BotAvatar";
 import { openBotDialog } from "./botDialogs";
 import { previewLine } from "./bots.logic";
+import { BotRow, BotTree } from "./BotTree";
 import { GeneralHistory } from "./GeneralComposer";
 import { focusHomeComposer } from "./HomeComposer";
+import { TwoLines, useCloseMobileSidebar } from "./sidebarParts";
 import {
-  type BotEntry,
   type RoomEntry,
   useBotEntries,
   useBotEnvironments,
@@ -39,7 +34,6 @@ import {
   useRoomMembers,
   useBotsLoadState,
 } from "./state";
-import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 
 const Expanded = Schema.Boolean;
 
@@ -74,6 +68,7 @@ export function BotSidebar({
       {searching ? null : (
         <>
           <LibraryLinks />
+          <OrgChartLink />
           <InboxLink />
         </>
       )}
@@ -101,7 +96,17 @@ export function BotSidebar({
             </SidebarMenuItem>
           ) : (
             <ByEnvironment entries={bots}>
-              {(entry) => <BotRow key={entry.bot.id} entry={entry} />}
+              {(entries) =>
+                searching ? (
+                  entries.map((entry) => (
+                    <SidebarMenuItem key={entry.bot.id}>
+                      <BotRow entry={entry} />
+                    </SidebarMenuItem>
+                  ))
+                ) : (
+                  <BotTree entries={entries} />
+                )
+              }
             </ByEnvironment>
           )}
         </Section>
@@ -125,7 +130,7 @@ export function BotSidebar({
             </SidebarMenuItem>
           ) : (
             <ByEnvironment entries={rooms}>
-              {(entry) => <RoomRow key={entry.room.id} entry={entry} />}
+              {(entries) => entries.map((entry) => <RoomRow key={entry.room.id} entry={entry} />)}
             </ByEnvironment>
           )}
         </Section>
@@ -172,27 +177,20 @@ function ByEnvironment<E extends { readonly environmentId: EnvironmentId }>({
   children,
 }: {
   entries: ReadonlyArray<E>;
-  children: (entry: E) => ReactNode;
+  children: (entries: ReadonlyArray<E>) => ReactNode;
 }) {
   const environments = useBotEnvironments().filter(({ environmentId }) =>
     entries.some((entry) => entry.environmentId === environmentId),
   );
-  if (environments.length < 2) return entries.map(children);
+  if (environments.length < 2) return children(entries);
   return environments.map(({ environmentId, label }) => (
     <li key={environmentId}>
       <p className="truncate px-2 pt-1.5 pb-0.5 text-xs text-sidebar-muted-foreground">{label}</p>
       <ul className="flex flex-col gap-px">
-        {entries.filter((entry) => entry.environmentId === environmentId).map(children)}
+        {children(entries.filter((entry) => entry.environmentId === environmentId))}
       </ul>
     </li>
   ));
-}
-
-function useCloseMobileSidebar() {
-  const { isMobile, setOpenMobile } = useSidebarMobile();
-  return () => {
-    if (isMobile) setOpenMobile(false);
-  };
 }
 
 /** The top row of the sidebar: the home screen, with its message box ready to type in. */
@@ -245,6 +243,23 @@ function LibraryLinks() {
   );
 }
 
+function OrgChartLink() {
+  const close = useCloseMobileSidebar();
+  const active = useRouterState({ select: (state) => state.location.pathname === "/org-chart" });
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton isActive={active} render={<Link to="/org-chart" onClick={close} />}>
+          <NetworkIcon />
+          <span>
+            <T>Org chart</T>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
 function InboxLink() {
   const gt = useGT();
   const count = useInboxCount();
@@ -271,63 +286,6 @@ function InboxLink() {
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
-  );
-}
-
-function BotRow({ entry }: { entry: BotEntry }) {
-  const gt = useGT();
-  const m = useMessages();
-  const close = useCloseMobileSidebar();
-  const { bot, environmentId } = entry;
-  const presence = useBotPresence(entry);
-  const routeThread = useThreadRouteRef();
-  const active =
-    routeThread?.threadId === bot.threadId && routeThread.environmentId === environmentId;
-  const status = m(BOT_STATUS_LABELS[presence.status]);
-  const unread = presence.unread && !active;
-  const line =
-    presence.status === "available" || presence.status === "offline"
-      ? bot.title.trim() || status
-      : status;
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        size="lg"
-        isActive={active}
-        render={
-          <Link
-            to="/bots/$botId"
-            params={{ botId: bot.id }}
-            onClick={close}
-            aria-label={
-              unread
-                ? gt`${{ name: bot.name }}, ${{ status }}, new message`
-                : gt`${{ name: bot.name }}, ${{ status }}`
-            }
-          />
-        }
-      >
-        <BotAvatar avatar={bot.avatar} size="sm" status={presence.status} dimmed={bot.paused} />
-        <TwoLines title={bot.name} line={line} strong={unread || presence.status === "needs-you"} />
-        {unread ? <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" /> : null}
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
-}
-
-function TwoLines({ title, line, strong }: { title: string; line: string; strong: boolean }) {
-  return (
-    <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-sm leading-tight text-sidebar-foreground">{title}</span>
-      <span
-        className={cn(
-          "truncate text-xs leading-tight",
-          strong ? "font-medium text-sidebar-foreground" : "font-normal",
-        )}
-      >
-        {line}
-      </span>
-    </span>
   );
 }
 

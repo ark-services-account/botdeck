@@ -86,17 +86,41 @@ const ForgetTool = Tool.make("bot_forget", {
 const TeamTool = Tool.make("bot_team", {
   ...shared,
   description:
-    "List the other bots you work with: their names, what each is for, and whether the person has paused them.",
+    "List the other bots you work with: their names, what each is for, who they report to, and whether the person has paused them. `belowYou` marks the ones you lead.",
   success: Schema.Struct({
     you: Schema.String,
+    reportsTo: Schema.NullOr(Schema.String),
     teammates: Schema.Array(
-      Schema.Struct({ name: Schema.String, title: Schema.String, paused: Schema.Boolean }),
+      Schema.Struct({
+        name: Schema.String,
+        title: Schema.String,
+        paused: Schema.Boolean,
+        reportsTo: Schema.NullOr(Schema.String),
+        belowYou: Schema.Boolean,
+      }),
     ),
   }),
 })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
   .annotate(Tool.Title, "List the bot team")
   .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const UpdateTool = Tool.make("bot_update", {
+  ...shared,
+  description:
+    "Change another bot's title or brief. For a bot below you in the org chart it applies straight away, and the person can see it and put their own version back. For any other bot the person sees the new text and approves it first. Leave out `title` and `brief` to read the current ones. `brief` replaces the whole brief, so read it first and include what should stay.",
+  parameters: Schema.Struct({
+    name: TrimmedNonEmptyString.annotate({ description: "The bot's name, as in `bot_team`." }),
+    title: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(120))),
+    brief: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(BOT_BRIEF_MAX))),
+  }),
+  success: Schema.Struct({ name: Schema.String, title: Schema.String, brief: Schema.String }),
+})
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)
+  .annotate(Tool.Title, "Change a teammate's brief")
+  // Asks for itself where the org chart does not already allow it.
   .annotate(Tool.Destructive, false)
   .annotate(Tool.OpenWorld, false);
 
@@ -122,5 +146,6 @@ export const BotToolkit = Toolkit.make(
   RememberTool,
   ForgetTool,
   TeamTool,
+  UpdateTool,
   UpdateSelfTool,
 );

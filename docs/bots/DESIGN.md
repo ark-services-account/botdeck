@@ -15,6 +15,10 @@ For running BotDeck, read [the self-hosting guide](./self-hosting.md).
   repository. `shared/` is for passing files between bots, and `bots/<slug>/` is each bot's own folder.
   Bots also share the server's browser profile, so sign-ins carry over. Bots are not a security
   boundary from each other.
+- **Sub-bot**: a bot that reports to another one. It is a full bot with its own chat, brief and memory.
+- **Org chart**: who reports to whom. Only the person changes it. **Above** and **below** follow it all
+  the way, not only one step.
+- **Group**: a heading for bots that report to nobody. It has no effect on what a bot may do.
 - **Room**: a group chat of a person and bots. Each member has one hidden thread per room.
 - **Routine**: a scheduled task bound to a bot's home thread. It uses T3's `ScheduledTaskService`.
 - **Inbox**: open approvals and questions from all bot threads.
@@ -48,8 +52,12 @@ the same pull request.
 8. **Bots stay out of the server's own files.** In the container, every program the server starts goes
    through the launcher in [`confinement`](../../apps/server/src/confinement). A new place that starts
    a process must use it too.
-9. Follow [AGENTS.md](../../AGENTS.md) and the docs in `docs/internals`. Words on screen are British
-   English, without em dashes.
+9. **A bot changes only the bots below it without asking.** Changing itself, a bot above it or any other
+   bot waits for the person. It can change a title and brief, never a model, permission or place in the
+   chart. The server decides this from the stored chart. The change names the bot that made it and
+   keeps what the person had until they settle it.
+10. Follow [AGENTS.md](../../AGENTS.md) and the docs in `docs/internals`. Words on screen are British
+    English, without em dashes.
 
 ## Server modules (`apps/server/src/bots/`)
 
@@ -82,14 +90,15 @@ changed brief or memory must reach the next turn on all three without losing the
 Claude Code replays a conversation's first system prompt on resume, so bot sessions set
 `systemPrompt.snapshot: false`. Without it, edits never arrive.
 Bot threads leave out T3's pull request linking and coding orchestration text.
-The instructions hold: who the bot is, the brief, how the computer is laid out, teammates (name and
-title only), rooms, the memory list, and when to ask first (sending, publishing, buying, deleting,
+The instructions hold: who the bot is, the brief, how the computer is laid out, teammates (name,
+title and place in the org chart), rooms, the memory list, and when to ask first (sending, publishing, buying, deleting,
 changing anything live).
 
 ### Tools
 
 `bot_remember`, `bot_forget`, `bot_memories`, `bot_team`, `bot_message`, `bot_room_post`,
-`bot_update_self` (title and brief, asks first), and existing T3 tools `schedule_task`,
+`bot_update_self` (title and brief, asks first), `bot_update` (another bot's title and brief, asks
+first unless that bot is below; with neither it reads them, so bots can read each other's briefs), and existing T3 tools `schedule_task`,
 `request_secret`, `preview_*`. Only bot threads list `bot_*` tools. Each declares its access level.
 
 ### Fallback
@@ -108,10 +117,10 @@ text the model wrote about it. A compound command only matches `allow` if every 
 
 ## Web (`apps/web/src/bots/`)
 
-- Sidebar: new chat, artifacts, shared brain, inbox, recent general chats, bots, rooms and collapsible coding projects. The footer shows the computer, routines, context and usage.
-- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`.
+- Sidebar: new chat, artifacts, shared brain, org chart, inbox, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. The footer shows the computer, routines, context and usage.
+- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`. `/org-chart`.
 - A bot's chat reuses T3's `ChatView` for its home thread, with a bot header (avatar, name, title,
-  model, status) and a details panel: Brief, Memory, Routines, Rules, Computer.
+  model, status) and a details panel: Brief, Sub-bots, Memory, Routines, Rules, Computer.
 - General chats are supervised threads with a `chat-` id on the shared computer. They have no bot identity. Home can also address a named bot. Coding controls stay out of bot chats: the browser, files and terminal are in the
   details panel under Computer, and how hard a model thinks is inside the model picker.
 - The look is `apps/web/src/bots/look.css`. It covers only the default look, so a chosen theme wins.

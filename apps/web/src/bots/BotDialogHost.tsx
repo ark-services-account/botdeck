@@ -2,6 +2,7 @@ import { Dialog, DialogPopup } from "../components/ui/dialog";
 import { Library } from "./Library";
 import { BotDialogForm } from "./BotDialog";
 import { closeBotDialog, useBotDialog } from "./botDialogs";
+import { GroupDialogForm } from "./GroupDialog";
 import { RoomDialogForm } from "./RoomDialog";
 import { useRememberHiddenBotScope } from "./state";
 
@@ -15,9 +16,21 @@ export function BotDialogHost() {
         {request === null ? null : request.kind === "library" ? (
           <Library key={sequence} brain={request.brain} />
         ) : request.kind === "create-bot" ? (
-          <BotDialogForm key={sequence} entry={null} templateId={request.templateId} />
+          <BotDialogForm
+            key={sequence}
+            entry={null}
+            templateId={request.templateId}
+            manager={request.manager}
+          />
         ) : request.kind === "edit-bot" ? (
           <BotDialogForm key={sequence} entry={request.entry} templateId={undefined} />
+        ) : request.kind === "group" ? (
+          <GroupDialogForm
+            key={sequence}
+            environmentId={request.environmentId}
+            name={request.name}
+            first={request.first}
+          />
         ) : request.kind === "create-room" ? (
           <RoomDialogForm
             key={sequence}

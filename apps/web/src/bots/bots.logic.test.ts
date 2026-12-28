@@ -1,4 +1,5 @@
-import { parseTransfer } from "./transfer";
+import { orgChart, possibleManagers } from "./orgChart";
+import { parseTransfer, transferSteps } from "./transfer";
 import type { BotId, EnvironmentId, ModelSelection, ProjectId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 
@@ -132,4 +133,65 @@ it("refuses duplicate or privileged entries before importing a team", () => {
   expect(parseTransfer(JSON.stringify([bot]))).toEqual([bot]);
   expect(parseTransfer(JSON.stringify([bot, { ...bot, name: "mira" }]))).toBeNull();
   expect(parseTransfer(JSON.stringify([{ ...bot, runtimeMode: "full-access" }]))).toBeNull();
+});
+
+it("adds only missing routines when a bot is already here, and never moves a placed bot", () => {
+  const source = parseTransfer(
+    JSON.stringify([
+      {
+        name: "Mira",
+        title: "Editor",
+        brief: "Review my drafts.",
+        reportsTo: "Dave",
+        routines: [
+          { title: "Morning", prompt: "Summarise.", time: "09:00", days: [1] },
+          { title: "Inbox", prompt: "Check.", everyMinutes: 60 },
+        ],
+      },
+    ]),
+  )![0]!;
+  const threadId = "home" as ThreadId;
+  const mira = { name: "mira", threadId, reportsTo: null, group: null };
+  const tasks = [
+    { title: "morning", threadId },
+    { title: "Inbox", threadId: "other" as ThreadId },
+  ];
+  expect(transferSteps(source, [mira], tasks)).toEqual({
+    create: false,
+    routines: [source.routines![1]],
+    manager: "Dave",
+    group: undefined,
+  });
+  expect(transferSteps(source, [{ ...mira, reportsTo: "juno" as BotId }], tasks).manager).toBe(
+    undefined,
+  );
+  expect(transferSteps(source, [], tasks)).toMatchObject({ create: true, manager: "Dave" });
+});
+
+it("lists sub-bots under their lead and never offers a bot one of its own as a manager", () => {
+  const entry = (id: string, reportsTo: string | null, group: string | null = null) => ({
+    environmentId,
+    bot: { id: id as BotId, reportsTo: reportsTo as BotId | null, group },
+  });
+  const [dave, lead, writer, orphan] = [
+    entry("dave", null),
+    entry("lead", null, "Marketing"),
+    entry("writer", "lead"),
+    entry("orphan", "deleted"),
+  ] as const;
+  const team = [dave, lead, writer, orphan];
+  expect(orgChart(team)).toEqual([
+    {
+      name: null,
+      nodes: [
+        { entry: dave, reports: [] },
+        { entry: orphan, reports: [] },
+      ],
+    },
+    {
+      name: "Marketing",
+      nodes: [{ entry: lead, reports: [{ entry: writer, reports: [] }] }],
+    },
+  ]);
+  expect(possibleManagers(team, lead)).toEqual([dave, orphan]);
 });

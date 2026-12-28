@@ -183,6 +183,29 @@ it.effect("applies a rename, model and permission change to the home thread", ()
   }).pipe(Effect.provide(layerBotsTest)),
 );
 
+it.effect("keeps the org chart free of loops, and closes the gap a deleted bot leaves", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const dave = yield* bots.create({ name: "Dave", modelSelection, group: "Work" });
+    const lead = yield* bots.create({ name: "Lead", modelSelection, group: "Marketing" });
+    const writer = yield* bots.create({ name: "Writer", modelSelection, reportsTo: lead.id });
+    const placeOf = (id: BotId) =>
+      Effect.map(bots.get(id), ({ reportsTo, group }) => ({ reportsTo, group }));
+
+    for (const reportsTo of [lead.id, writer.id, BotId.make("bot:none")]) {
+      const refused = yield* Effect.flip(bots.update({ id: lead.id, reportsTo }));
+      assert.equal(refused.code, "invalid");
+    }
+
+    yield* bots.update({ id: lead.id, reportsTo: dave.id });
+    assert.deepEqual(yield* placeOf(lead.id), { reportsTo: dave.id, group: null });
+    yield* bots.delete({ id: lead.id });
+    assert.deepEqual(yield* placeOf(writer.id), { reportsTo: dave.id, group: null });
+    yield* bots.delete({ id: dave.id });
+    assert.deepEqual(yield* placeOf(writer.id), { reportsTo: null, group: "Work" });
+  }).pipe(Effect.provide(layerBotsTest)),
+);
+
 it.effect("pauses a bot's routines and resumes only those it paused", () =>
   Effect.gen(function* () {
     const bots = yield* BotService.BotService;

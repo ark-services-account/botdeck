@@ -1,25 +1,13 @@
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeftIcon,
-  EllipsisIcon,
-  PauseIcon,
-  PencilIcon,
-  PlayIcon,
-  Trash2Icon,
-} from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeftIcon } from "lucide-react";
+import { useGT, useMessages } from "gt-react";
 
 import { Button } from "../components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../components/ui/menu";
-import { requestConfirmDialog } from "../confirmDialog";
 import { cn } from "../lib/utils";
-import { serverEnvironment } from "../state/server";
-import { useAtomCommand } from "../state/use-atom-command";
 import { BotAvatar } from "./BotAvatar";
-import { useBotAction, useCanManageBots } from "./botCommands";
-import { openBotDialog } from "./botDialogs";
+import { BotMenu } from "./BotMenu";
 import { useBotModelLabel } from "./BotModels";
 import { useRoomOfThread } from "./roomThreads";
 import type { BotEntry } from "./state";
@@ -54,7 +42,6 @@ function HomeHeader({ entry }: { entry: BotEntry }) {
   const m = useMessages();
   const { environmentId, bot } = entry;
   const { status } = useBotPresence(entry);
-  const canManage = useCanManageBots(environmentId);
   const backup = bot.fallbackState === null ? undefined : bot.fallbacks[bot.fallbackState.index];
   const model = useBotModelLabel(environmentId, backup ?? bot.modelSelection);
   return (
@@ -80,66 +67,8 @@ function HomeHeader({ entry }: { entry: BotEntry }) {
           )}
         </p>
       </div>
-      {canManage ? <HomeMenu entry={entry} /> : null}
+      <BotMenu entry={entry} size="icon-sm" />
     </div>
-  );
-}
-
-function HomeMenu({ entry }: { entry: BotEntry }) {
-  const gt = useGT();
-  const navigate = useNavigate();
-  const { environmentId, bot } = entry;
-  const update = useAtomCommand(serverEnvironment.updateBot, { reportFailure: false });
-  const remove = useAtomCommand(serverEnvironment.deleteBot, { reportFailure: false });
-  const act = useBotAction();
-  const deleteBot = async () => {
-    const message = `${gt`Delete ${{ name: bot.name }}?`}\n${gt`Its memory and routines are deleted for good. Its chat moves to the archive, and its files stay.`}`;
-    if (!(
-      (await requestConfirmDialog(message, { variant: "destructive" })) ?? window.confirm(message)
-    ))
-      return;
-    const done = await act(
-      gt`Could not delete ${{ name: bot.name }}`,
-      remove({ environmentId, input: { id: bot.id } }),
-    );
-    if (done) void navigate({ to: "/bots" });
-  };
-  return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={gt`Options for ${{ name: bot.name }}`}
-          />
-        }
-      >
-        <EllipsisIcon />
-      </MenuTrigger>
-      <MenuPopup align="end">
-        <MenuItem onClick={() => openBotDialog({ kind: "edit-bot", entry })}>
-          <PencilIcon />
-          <T>Edit</T>
-        </MenuItem>
-        <MenuItem
-          onClick={() =>
-            void act(
-              gt`Could not change ${{ name: bot.name }}`,
-              update({ environmentId, input: { id: bot.id, paused: !bot.paused } }),
-            )
-          }
-        >
-          {bot.paused ? <PlayIcon /> : <PauseIcon />}
-          {bot.paused ? <T>Resume</T> : <T>Pause</T>}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem variant="destructive" onClick={() => void deleteBot()}>
-          <Trash2Icon />
-          <T>Delete</T>
-        </MenuItem>
-      </MenuPopup>
-    </Menu>
   );
 }
 

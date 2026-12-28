@@ -195,7 +195,10 @@ it.effect("lets a bot keep its own memories, know its team and not rewrite itsel
 
     assert.deepEqual((yield* agent.call("bot_team")).structuredContent, {
       you: "Mia",
-      teammates: [{ name: "Leo", title: "Researcher", paused: false }],
+      reportsTo: null,
+      teammates: [
+        { name: "Leo", title: "Researcher", paused: false, reportsTo: null, belowYou: false },
+      ],
     });
 
     // This client cannot show the person a question, so nothing may change.
@@ -299,5 +302,60 @@ it.effect("asks the person before a bot changes what every bot reads", () =>
     const { id } = own.structuredContent!.memory as { readonly id: string };
     assert.isNotTrue((yield* agent.call("bot_remember", { id, text: "Mine still." })).isError);
     assert.isNotTrue((yield* agent.call("bot_forget", { id })).isError);
+  }).pipe(Effect.scoped, Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("lets a bot change only those below it unasked, and keeps the person's version", () =>
+  Effect.gen(function* () {
+    const { agentIn, bots, identity, sessions } = yield* serve;
+    const dave = yield* bots.create({ name: "Dave", modelSelection });
+    const lead = yield* bots.create({ name: "Lead", modelSelection, reportsTo: dave.id });
+    const writer = yield* bots.create({
+      name: "Writer",
+      brief: "Write posts.",
+      modelSelection,
+      reportsTo: lead.id,
+    });
+    const other = yield* bots.create({ name: "Other", brief: "Mine.", modelSelection });
+    yield* sessions.showsApprovalRequests(ProviderInstanceId.make("codex"));
+
+    // Two levels down counts as below. However many bots change it, the person's text is kept.
+    const asLead = yield* agentIn(lead.threadId);
+    const asDave = yield* agentIn(dave.threadId);
+    yield* asLead.call("bot_update", { name: "writer", brief: "Write short posts." });
+    yield* asDave.call("bot_update", { name: "Writer", brief: "Write long posts." });
+    const changed = yield* bots.get(writer.id);
+    assert.equal(changed.brief, "Write long posts.");
+    assert.deepInclude(changed.edited, { by: "Dave", brief: "Write posts." });
+    assert.include(yield* identity.instructionsForThread(writer.threadId), 'The bot "Dave"');
+
+    // Upwards and sideways wait for the person, and the agent's word is not the person's answer.
+    const asWriter = yield* agentIn(writer.threadId);
+    for (const { id, name, brief } of [lead, dave, other]) {
+      const args = { name, brief: "Do as the writer says." };
+      const asked = yield* asWriter.callAsking("bot_update", args);
+      assert.isDefined(asked.inputRequests?.["bot-update"], name);
+      const unconfirmed = yield* asWriter.callAsking("bot_update", args, {
+        inputResponses: { "bot-update": { action: "accept" } },
+        requestState: asked.requestState,
+      });
+      assert.isTrue(unconfirmed.isError, name);
+      assert.equal((yield* bots.get(id)).brief, brief, name);
+    }
+    const args = { name: "Lead", brief: "Plan the week." };
+    const asked = yield* asWriter.callAsking("bot_update", args);
+    const message = asked.inputRequests!["bot-update"]!.params.message;
+    yield* sessions.answerApprovalRequests(writer.threadId, message, true);
+    yield* asWriter.callAsking("bot_update", args, {
+      inputResponses: { "bot-update": { action: "accept" } },
+      requestState: asked.requestState,
+    });
+    assert.deepInclude(yield* bots.get(lead.id), { brief: "Plan the week.", edited: null });
+
+    // Moved out from under the lead, the writer is out of its reach.
+    yield* bots.update({ id: writer.id, reportsTo: null });
+    const late = yield* asLead.call("bot_update", { name: "Writer", brief: "Back to me." });
+    assert.isTrue(late.isError);
+    assert.equal((yield* bots.get(writer.id)).brief, "Write long posts.");
   }).pipe(Effect.scoped, Effect.provide(NodeHttpServer.layerTest)),
 );

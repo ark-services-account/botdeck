@@ -11,6 +11,7 @@ import { dayPart, previewLine } from "./bots.logic";
 import { BOT_TEMPLATES } from "./botTemplates";
 import { GeneralComposer } from "./GeneralComposer";
 import { HomeComposer } from "./HomeComposer";
+import { botsBelow, orgChart } from "./orgChart";
 import { type BotEntry, type RoomEntry, useRecentChats, useRoomMembers } from "./state";
 import { BOT_STATUS_LABELS, useBotPresence } from "./useBotPresence";
 
@@ -71,35 +72,56 @@ function Greeting() {
   );
 }
 
+/** Only the bots at the top of the org chart. The rest are counted on the card of the bot above. */
 function BotCards({ bots }: { bots: ReadonlyArray<BotEntry> }) {
   const gt = useGT();
+  const groups = [...new Set(bots.map(({ environmentId }) => environmentId))].flatMap((id) =>
+    orgChart(bots.filter(({ environmentId }) => environmentId === id)).map((group) => ({
+      ...group,
+      key: `${id}:${group.name ?? ""}`,
+    })),
+  );
   return (
-    <section aria-label={gt`Your bots`}>
-      <ul className="flex flex-wrap justify-center gap-2.5">
-        {bots.map((entry) => (
-          <BotCard key={entry.bot.id} entry={entry} />
-        ))}
-        <li className={cardClass}>
-          <button
-            type="button"
-            onClick={() => openBotDialog({ kind: "create-bot" })}
-            className={cn(
-              rowClass,
-              "flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-input px-3 py-4 text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-            )}
-          >
-            <span className="flex size-12 items-center justify-center rounded-full bg-accent">
-              <PlusIcon aria-hidden className="size-5" />
-            </span>
-            <T>New bot</T>
-          </button>
-        </li>
-      </ul>
+    <section aria-label={gt`Your bots`} className="flex flex-col gap-5">
+      {groups.map(({ key, name, nodes }) => (
+        <div key={key} className="flex flex-col gap-2.5">
+          {name === null ? null : (
+            <h2 className="px-3 text-xs font-medium text-muted-foreground">{name}</h2>
+          )}
+          <ul className="flex flex-wrap justify-center gap-2.5">
+            {nodes.map(({ entry }) => (
+              <BotCard key={entry.bot.id} entry={entry} below={botsBelow(bots, entry).length} />
+            ))}
+            {key === groups.at(-1)?.key ? <NewBotCard /> : null}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
 
-function BotCard({ entry }: { entry: BotEntry }) {
+function NewBotCard() {
+  return (
+    <li className={cardClass}>
+      <button
+        type="button"
+        onClick={() => openBotDialog({ kind: "create-bot" })}
+        className={cn(
+          rowClass,
+          "flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-input px-3 py-4 text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+        )}
+      >
+        <span className="flex size-12 items-center justify-center rounded-full bg-accent">
+          <PlusIcon aria-hidden className="size-5" />
+        </span>
+        <T>New bot</T>
+      </button>
+    </li>
+  );
+}
+
+function BotCard({ entry, below }: { entry: BotEntry; below: number }) {
+  const gt = useGT();
   const m = useMessages();
   const { bot } = entry;
   const { status, unread } = useBotPresence(entry);
@@ -136,6 +158,11 @@ function BotCard({ entry }: { entry: BotEntry }) {
           >
             {(quiet ? bot.title.trim() : "") || m(BOT_STATUS_LABELS[status])}
           </span>
+          {below === 0 ? null : (
+            <span className="text-xs text-muted-foreground">
+              {below === 1 ? gt`1 sub-bot` : gt`${{ count: below }} sub-bots`}
+            </span>
+          )}
         </span>
       </Link>
     </li>
