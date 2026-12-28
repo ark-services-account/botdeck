@@ -248,7 +248,7 @@ it.effect("asks the person before a bot changes what every bot reads", () =>
     const saved = yield* asked("bot_remember", fact, "accept");
     assert.equal(
       saved.message,
-      "Mia wants to save this where every bot reads it:\n\n> Prefers short replies.",
+      "Mia wants to share this with general chat and all bots:\n\n> Prefers short replies.",
     );
     assert.include(JSON.stringify(saved.reply), "The person approved this");
     const [shared] = yield* everyones;

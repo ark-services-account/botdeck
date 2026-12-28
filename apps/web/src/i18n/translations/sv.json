@@ -10476,7 +10476,7 @@
   "d12fbcbb6b9148ca": "Kontrollera åtkomsten och gränsen på 2 MB för anteckningen.",
   "219336fd69a402e9": "Öppna minnesmapp",
   "1257bafa549ab909": "Sök anteckning",
-  "93206e867db430ec": "Delas med alla botar",
+  "59a338312a72e186": "Delat med den allmänna chatten och alla botar",
   "1e35b39c4e9cd969": "Delade minnen uppdateras på alla dina enheter. Lokala anteckningar är privata tills du delar dem.",
   "b810beed61070c6d": "Be en bot eller den allmänna chatten att spara arbetet i shared/. Alla på datorn kan använda det.",
   "ba8174370b4bca10": "Filer är inte tillgängliga på den här datorn.",
@@ -22933,7 +22933,7 @@
   "8bffb377e2a6a7de": "dess version är inte längre registrerad",
   "f92d9132f7b85d1a": "Läser in steg…",
   "6ebc59f64c761a49": "Inget än.",
-  "a00b09e1bd2b6799": "Delas med alla botar",
+  "ea865381fa0048e0": "Delat med den allmänna chatten och alla botar",
   "4e514eae71f4c6e9": [
     "Sparat av ",
     {
@@ -22942,7 +22942,7 @@
     }
   ],
   "a5781ab6c2c65ceb": "Lägg till något",
-  "d176464d134ed947": "Dela med alla botar",
+  "a7356bc1c3de4ffb": "Dela med den allmänna chatten och alla botar",
   "e3ae04e712a854da": [
     {
       "i": 1,

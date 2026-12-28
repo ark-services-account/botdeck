@@ -30,7 +30,11 @@ The usage bar shows the first reported subscription window. Open it for the othe
 
 ## Shared brain
 
-Open **Shared brain** to view, add, edit or forget memories shared with every bot on that computer. Changes appear on connected devices. **Add to chat** quotes a memory in a draft without sending it. If a memory changed while you were editing it, copy your draft, cancel and review the latest version before saving.
+General chat automatically receives the shared memories on its computer, including in existing chats when you next send a message. Private bot memories stay separate. If the list is too long, facts matching your message and recent updates take priority. **Add to chat** still lets you quote a specific fact in a draft.
+
+Open **Shared brain** to view, add, edit or forget shared memories. Changes appear on connected devices. If a memory changed while you were editing it, copy your draft, cancel and review the latest version before saving.
+
+Chats with a guest link receive no new shared memories while the link is open. Sharing a chat or forgetting a fact does not erase earlier messages or context the model has already received.
 
 **On this device** opens a local Markdown folder. Review an excerpt before sharing a copy. The folder picker alone does not synchronise files. A separate sync client can use the shared memory API to keep a designated set of notes in sync. General chats do not automatically receive private notes.
 

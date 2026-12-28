@@ -10589,7 +10589,7 @@
   "d12fbcbb6b9148ca": "Vérifiez l’accès et la limite de 2 Mo pour cette note.",
   "219336fd69a402e9": "Ouvrir le dossier mémoire",
   "1257bafa549ab909": "Chercher une note",
-  "93206e867db430ec": "Partagé avec tous les bots",
+  "59a338312a72e186": "Partagé avec le chat général et tous les bots",
   "1e35b39c4e9cd969": "Les souvenirs partagés sont mis à jour sur tous vos appareils. Vos notes locales restent privées tant que vous ne les partagez pas.",
   "b810beed61070c6d": "Demandez à un bot ou à la discussion générale d’enregistrer le travail dans shared/. Tous les utilisateurs de cet ordinateur y auront accès.",
   "ba8174370b4bca10": "Fichiers indisponibles sur cet ordinateur.",
@@ -23202,7 +23202,7 @@
   "8bffb377e2a6a7de": "sa version n’est plus enregistrée",
   "f92d9132f7b85d1a": "Chargement des étapes…",
   "6ebc59f64c761a49": "Rien pour l’instant.",
-  "a00b09e1bd2b6799": "Partagé avec tous les bots",
+  "ea865381fa0048e0": "Partagé avec le chat général et tous les bots",
   "4e514eae71f4c6e9": [
     "Enregistré par ",
     {
@@ -23211,7 +23211,7 @@
     }
   ],
   "a5781ab6c2c65ceb": "Ajouter quelque chose",
-  "d176464d134ed947": "Partager avec tous les bots",
+  "a7356bc1c3de4ffb": "Partager avec le chat général et tous les bots",
   "e3ae04e712a854da": [
     {
       "i": 1,

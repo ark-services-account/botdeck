@@ -135,8 +135,8 @@ const make = Effect.gen(function* () {
         state: stateOf(change, previous, bot.id),
         message: [
           shares
-            ? `${bot.name} wants to save this where every bot reads it:\n\n${quoted(next!.text)}`
-            : `${bot.name} wants to ${next === null ? "delete" : "take back"} something every bot reads:`,
+            ? `${bot.name} wants to share this with general chat and all bots:\n\n${quoted(next!.text)}`
+            : `${bot.name} wants to ${next === null ? "delete" : "take back"} a memory shared with general chat and all bots:`,
           ...(replaced === null
             ? []
             : [`${shares ? "It replaces:\n\n" : ""}${quoted(replaced.text)}`]),

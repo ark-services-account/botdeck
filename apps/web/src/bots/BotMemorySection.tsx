@@ -64,7 +64,7 @@ export function Memories({
     <div className="flex flex-col gap-3">
       <SectionNote>
         {botId === null ? (
-          <T>Shared with every bot</T>
+          <T>Shared with general chat and all bots</T>
         ) : (
           <T>What it knows in every chat. It adds to this as you talk.</T>
         )}
@@ -110,7 +110,7 @@ export function Memories({
                   )}
                   {botId !== null && memory.botId === null ? (
                     <Badge size="sm" variant="secondary">
-                      <T>Shared with every bot</T>
+                      <T>Shared brain</T>
                     </Badge>
                   ) : null}
                   {memory.author && memory.author.botId !== botId ? (
@@ -215,7 +215,7 @@ function MemoryForm({
       {botId !== null && (
         <label className="flex cursor-pointer items-center gap-2 text-xs">
           <Checkbox checked={shared} disabled={saving} onCheckedChange={setShared} />
-          <T>Share with every bot</T>
+          <T>Share with general chat and all bots</T>
         </label>
       )}
       {error ? (
