@@ -1,0 +1,63 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+(workspace) {
+	reverse_proxy 127.0.0.1:3220 {
+		header_up Cookie "__Host-botdeck-workspace={cookie.__Host-botdeck-workspace}; __Host-botdeck-workspace-oauth={cookie.__Host-botdeck-workspace-oauth}"
+		header_up -Authorization
+		header_up -DPoP
+		header_up -Sec-WebSocket-Protocol
+		header_up X-Forwarded-Proto https
+	}
+}
+
+http://:3221 {
+	bind 127.0.0.1
+	@account path /account /api/state /api/auth/register /api/auth/login /api/auth/logout /api/auth/password /api/auth/google /api/auth/callback /api/auth/accept /api/workspace/* /app.mjs /style.css /icon.svg /companion.mjs /team-assets/*
+	@connections {
+		path /
+		query connections=1
+	}
+	@googleError {
+		path /
+		query error=google
+	}
+
+	handle /_computer-access {
+		respond 404
+	}
+	handle /api/device/* {
+		reverse_proxy 127.0.0.1:3220 {
+			header_up -Cookie
+			header_up X-Forwarded-Proto https
+		}
+	}
+	handle @account {
+		import workspace
+	}
+	handle @connections {
+		import workspace
+	}
+	handle @googleError {
+		import workspace
+	}
+	handle {
+		# The check receives neither the original body nor environment credentials.
+		forward_auth 127.0.0.1:3220 {
+			uri /_computer-access?
+			header_up -*
+			header_up Cookie "__Host-botdeck-workspace={cookie.__Host-botdeck-workspace}"
+			header_up Accept {header.Accept}
+			header_up Sec-Fetch-Mode {header.Sec-Fetch-Mode}
+			header_up X-BotDeck-Path {orig_path}
+			header_up X-Forwarded-Uri "[?].*$" ""
+		}
+		reverse_proxy 127.0.0.1:3210 {
+			header_up Cookie "(?i)(^|;[[:blank:]]*)__Host-botdeck-workspace(-oauth)?=[^;]*" ""
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

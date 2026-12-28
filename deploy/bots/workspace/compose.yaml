@@ -1,5 +1,22 @@
 name: botdeck-workspace
 services:
+  gateway:
+    profiles: ["gateway"]
+    image: caddy:2-alpine
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      workspace:
+        condition: service_healthy
+    read_only: true
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    logging:
+      driver: local
   workspace:
     build: .
     restart: unless-stopped
@@ -7,6 +24,7 @@ services:
     ports:
       - "127.0.0.1:3220:3220"
     environment:
+      BOTDECK_OWNER_ACCOUNT_ID: ${BOTDECK_OWNER_ACCOUNT_ID:-}
       BOTDECK_ORIGIN: ${BOTDECK_ORIGIN:?Set the public HTTPS origin}
       BOTDECK_KEY_ENCRYPTION: ${BOTDECK_KEY_ENCRYPTION:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

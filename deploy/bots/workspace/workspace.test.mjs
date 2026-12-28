@@ -10,7 +10,8 @@ const password = "only for the in-memory workspace";
 
 async function fixture(t) {
   const db = new NodeSqlite.DatabaseSync(":memory:");
-  const { server, services, auth } = createWorkspaceServer(db, { BOTDECK_ORIGIN: origin });
+  const env = { BOTDECK_ORIGIN: origin };
+  const { server, services, auth } = createWorkspaceServer(db, env);
   server.listen(0, "127.0.0.1");
   await NodeEvents.once(server, "listening");
   const address = "http://127.0.0.1:" + server.address().port;
@@ -40,7 +41,17 @@ async function fixture(t) {
     const state = () => request("state");
     const action = (workspaceId, operation, fields, expected) =>
       request("workspace/" + operation, { ...fields, workspaceId }, expected);
-    return { request, action, state };
+    const check = (path, method = "GET") =>
+      fetch(address + "/_computer-access", {
+        redirect: "manual",
+        headers: {
+          cookie,
+          accept: "text/html",
+          "x-botdeck-path": path,
+          "x-forwarded-method": method,
+        },
+      });
+    return { request, action, state, check };
   }
 
   async function register(email, invite) {
@@ -63,8 +74,42 @@ async function fixture(t) {
   }
   const grant = (person, id, level, branch = false) =>
     owner.action(team, "grant", { user: person.id, id, level, branch });
-  return { team, owner, join, bot, grant, client, services };
+  return { team, owner, join, bot, grant, client, services, env };
 }
+
+NodeTest.test(
+  "the computer gateway requires the pinned account even for workspace owners and administrators",
+  async (t) => {
+    const { team, owner, join, client, services, env } = await fixture(t);
+    const guest = client();
+    const admin = await join("admin");
+    await owner.action(team, "member", { id: admin.id, role: "admin" });
+    NodeAssert.equal((await owner.check("/ws")).status, 403);
+    env.BOTDECK_OWNER_ACCOUNT_ID = owner.email;
+    NodeAssert.equal((await owner.check("/ws")).status, 403);
+    env.BOTDECK_OWNER_ACCOUNT_ID = owner.id;
+    for (const visitor of [guest, admin]) {
+      for (const path of ["/", "/bots/example"]) {
+        const redirect = await visitor.check(path);
+        NodeAssert.equal(redirect.status, 303);
+        NodeAssert.equal(redirect.headers.get("location"), "/account");
+      }
+      NodeAssert.equal((await visitor.check("/api/auth/session")).status, 403);
+      NodeAssert.equal((await visitor.check("/ws")).status, 403);
+      NodeAssert.equal((await visitor.check("/", "POST")).status, 403);
+    }
+    NodeAssert.equal((await admin.state()).computerOwner, false);
+    NodeAssert.equal((await owner.state()).computerOwner, true);
+    for (const path of ["/", "/pair", "/api/auth/session", "/ws"]) {
+      const response = await owner.check(path);
+      NodeAssert.equal(response.status, 204);
+      NodeAssert.equal(response.headers.has("set-cookie"), false);
+      NodeAssert.match(response.headers.get("cache-control"), /no-store/);
+    }
+    services.auth.revoke(owner.id);
+    NodeAssert.equal((await owner.check("/ws")).status, 403);
+  },
+);
 
 NodeTest.test(
   "public state hides accounts, invitations and workspaces, and joining needs a matching single-use invitation",

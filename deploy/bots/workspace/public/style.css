@@ -505,103 +505,6 @@ details[open] > summary {
   margin-right: 8px;
   font-size: 1.2rem;
 }
-.choices {
-  display: flex;
-  gap: 10px;
-  align-items: stretch;
-}
-.choices button {
-  flex: 1;
-  padding: 16px 6px;
-  overflow-wrap: anywhere;
-}
-.choices small {
-  font-weight: 400;
-  margin-top: 8px;
-}
-.choices .robot {
-  margin: 0 auto 10px;
-  width: 54px;
-}
-.selected {
-  box-shadow: inset 0 0 0 1px var(--teal);
-}
-.steps {
-  flex-wrap: nowrap;
-  gap: 5px;
-}
-.steps span {
-  flex: 1;
-  font-size: clamp(0.67rem, 2vw, 0.8rem);
-  padding-top: 6px;
-  border-top: 4px solid var(--line);
-  color: var(--sub);
-}
-.steps .done {
-  border-color: var(--teal);
-  color: var(--teal);
-}
-.bottom {
-  justify-content: flex-end;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-  gap: 5px;
-}
-.bottom button {
-  padding-inline: 11px;
-}
-code {
-  display: block;
-  background: var(--wash);
-  padding: 12px;
-  border-radius: 10px;
-  margin: 10px 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 0.86rem;
-}
-ol,
-ul {
-  margin: 0;
-  padding-left: 21px;
-}
-li + li {
-  margin-top: 14px;
-}
-.item {
-  padding: 14px 0;
-  overflow-wrap: anywhere;
-}
-.item + .item,
-.grant + .grant {
-  border-top: 1px solid var(--line);
-}
-.grant {
-  padding-top: 15px;
-  overflow-wrap: anywhere;
-}
-.item button,
-.grant button {
-  padding: 9px 12px;
-}
-.grant select {
-  width: auto;
-}
-.stats {
-  gap: 8px;
-}
-.stats strong {
-  font-size: 1.5rem;
-}
-progress {
-  width: 100%;
-  accent-color: var(--teal);
-}
-.branch .branch {
-  margin-left: 16px;
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
-}
 #notice {
   position: fixed;
   z-index: 10;
@@ -614,136 +517,6 @@ progress {
   border-radius: 14px;
   width: max-content;
   max-width: 92%;
-}
-.shell {
-  display: grid;
-  grid-template-columns: 258px minmax(0, 1fr);
-  min-height: 100dvh;
-}
-aside {
-  background: var(--paper);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  border-right: 1px solid var(--line);
-  padding: 20px 14px;
-  overflow: auto;
-}
-aside .brand {
-  margin: 4px 10px 10px;
-}
-aside nav,
-.recent {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-}
-aside .quiet,
-aside .active {
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.recent {
-  display: block;
-  flex: 1;
-  overflow: auto;
-  min-height: 90px;
-}
-.recent button {
-  display: block;
-  width: 100%;
-  font-weight: 400;
-}
-.recent small {
-  padding: 12px;
-}
-.content {
-  width: min(790px, 100%);
-  min-width: 0;
-  padding: 48px clamp(16px, 4vw, 50px);
-  margin: 0 auto;
-  overflow-wrap: anywhere;
-}
-.content h1 {
-  margin: 0 0 12px;
-}
-.mobilebar {
-  display: none;
-}
-.mainchat {
-  min-width: 0;
-}
-.conversation {
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 16px 3% 28px;
-}
-.conversation .bar {
-  width: 100%;
-}
-.messages,
-#message {
-  width: min(760px, 100%);
-}
-.messages {
-  overflow: auto;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding-block: 25px;
-}
-.empty {
-  text-align: center;
-  margin: auto;
-}
-.empty .robot {
-  width: 84px;
-  margin: auto;
-}
-.empty h1 {
-  margin: 15px auto;
-}
-.empty button {
-  margin: 18px 3px;
-}
-.prose {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.answer {
-  font-size: 1.15rem;
-  line-height: 1.65;
-  padding: 6px 6px 30px;
-}
-#message {
-  padding: 14px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  border-radius: 22px;
-  gap: 5px;
-}
-#message textarea {
-  border: 0;
-  min-height: 70px;
-}
-#message .row {
-  flex-wrap: nowrap;
-  justify-content: space-between;
-}
-#message select {
-  width: auto;
-  max-width: 70%;
-}
-.hint {
-  text-align: center;
 }
 @media (max-width: 850px) {
   header nav,
@@ -777,46 +550,6 @@ aside .active {
   .site {
     width: 92%;
   }
-  .shell {
-    display: block;
-  }
-  aside {
-    position: fixed;
-    left: 0;
-    top: 58px;
-    height: calc(100dvh - 58px);
-    z-index: 3;
-    display: none;
-    width: min(330px, 95vw);
-    box-shadow: 0 0 0 100vw #1233;
-  }
-  aside.open {
-    display: flex;
-  }
-  .mobilebar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 58px;
-    position: sticky;
-    top: 0;
-    background: var(--paper);
-    border-bottom: 1px solid var(--line);
-    z-index: 4;
-  }
-  .mobilebar .brand {
-    font-size: 1.12rem;
-  }
-  .mobilebar img {
-    width: 28px;
-    height: 28px;
-  }
-  .conversation {
-    height: calc(100dvh - 58px);
-  }
-  .content {
-    padding-top: 28px;
-  }
 }
 @media (max-width: 550px) {
   header {
@@ -830,8 +563,7 @@ aside .active {
     width: 30px;
     height: 30px;
   }
-  header .row,
-  .choices {
+  header .row {
     gap: 6px;
   }
   header button {
@@ -876,29 +608,7 @@ aside .active {
   .card {
     border-radius: 15px;
   }
-  .choices button {
-    font-size: 0.81rem;
-  }
-  .stats > div,
-  .box,
-  .inset {
-    padding: 14px;
-  }
-  .stats small {
-    font-size: 0.74rem;
-  }
-  .conversation {
-    padding-bottom: 12px;
-  }
-  .hint button,
-  .bottom button {
-    font-size: 0.84rem;
-    padding-inline: 7px;
-  }
   .panel {
     padding: 20px 15px;
-  }
-  .steps span {
-    font-size: 0.63rem;
   }
 }

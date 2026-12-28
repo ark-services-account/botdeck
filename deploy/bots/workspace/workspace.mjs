@@ -24,6 +24,7 @@ export function makeWorkspace(db) {
     CREATE TABLE IF NOT EXISTS current_space(user TEXT PRIMARY KEY, space TEXT);
     CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, space TEXT NOT NULL, name TEXT NOT NULL,
       title TEXT NOT NULL, brief TEXT NOT NULL, parent TEXT);
+    CREATE TABLE IF NOT EXISTS avatars(profile TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, emoji TEXT, color INTEGER);
     CREATE TABLE IF NOT EXISTS grants(profile TEXT, user TEXT, level TEXT, PRIMARY KEY(profile,user));
     CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY, space TEXT, actor TEXT, event TEXT, time INTEGER);
     CREATE INDEX IF NOT EXISTS recent_activity ON activity(space,time DESC);
@@ -110,7 +111,15 @@ export function makeWorkspace(db) {
       +admin,
     );
     const visible = new Set(bots.map((b) => b.id));
-    for (const bot of bots) if (!visible.has(bot.parent)) bot.parent = null;
+    const avatars = new Map(
+      all("SELECT a.* FROM avatars a JOIN profiles p ON p.id=a.profile WHERE p.space=?", w).map(
+        (a) => [a.profile, { emoji: a.emoji, color: a.color }],
+      ),
+    );
+    for (const bot of bots) {
+      if (!visible.has(bot.parent)) bot.parent = null;
+      bot.avatar = avatars.get(bot.id);
+    }
     const chats = all(
       "SELECT id,title,profile FROM chats WHERE user=? AND space=? ORDER BY updated DESC LIMIT 100",
       u,
@@ -292,6 +301,17 @@ export function makeWorkspace(db) {
         const old = b.id ? profile(ctx, b.id) : null;
         requireThat(admin || old?.level === "manage");
         const id = old?.id ?? NodeCrypto.randomUUID();
+        if (b.avatar)
+          requireThat(
+            Number.isInteger(b.avatar.color) &&
+              b.avatar.color >= 0 &&
+              b.avatar.color < 12 &&
+              typeof b.avatar.emoji === "string" &&
+              b.avatar.emoji.length <= 24 &&
+              /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D]+$/u.test(b.avatar.emoji),
+            "Choose a bot avatar.",
+            400,
+          );
         const parent = admin ? b.parent || null : old.parent;
         for (let current = admin ? parent : null; current; current = profile(ctx, current).parent)
           requireThat(current !== id, "A bot cannot report to itself.", 400);
@@ -304,6 +324,8 @@ export function makeWorkspace(db) {
           field(b.brief, 6000),
           parent,
         );
+        if (b.avatar)
+          run("INSERT OR REPLACE INTO avatars VALUES(?,?,?)", id, b.avatar.emoji, b.avatar.color);
         log(ctx, old ? "Updated bot profile" : "Created bot profile");
         return { id };
       }

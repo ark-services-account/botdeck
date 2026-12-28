@@ -2,7 +2,7 @@ import { useAtom } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
-import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import { useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 
@@ -13,6 +13,7 @@ import { newMessageId } from "../lib/utils";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { threadEnvironment } from "../state/threads";
 import { BotAvatar } from "./BotAvatar";
+import { HOME_COMPOSER_ID, HomeComposerBox } from "./BotHomeView";
 import { useBotFailure, useCanManageBots } from "./botCommands";
 import { addressedBot } from "./bots.logic";
 import { type BotEntry, useBotEnvironments } from "./state";
@@ -25,17 +26,9 @@ export const generalDraftAtom = Atom.make("").pipe(
   Atom.keepAlive,
   Atom.withLabel("web-bots:general-draft"),
 );
-const HOME_COMPOSER_ID = "home-composer";
 
 /** Puts the caret in the message box when the home screen is already open. */
 export const focusHomeComposer = () => document.getElementById(HOME_COMPOSER_ID)?.focus();
-
-/** Focuses on arrival, but not where that would throw an on-screen keyboard over the page. */
-const focusWithKeyboard = (element: HTMLTextAreaElement | null) => {
-  if (element && window.matchMedia("(pointer: fine)").matches) {
-    element.focus({ preventScroll: true });
-  }
-};
 
 /** Writes to one bot from the home screen, then opens its chat. */
 export function HomeComposer({ bots }: { bots: ReadonlyArray<BotEntry> }) {
@@ -103,15 +96,12 @@ export function HomeMessageBox({
   disabledReason: string | null;
   onSend: (text: string) => Promise<string | null>;
 }) {
-  const gt = useGT();
   const [text, setText] = useAtom(chosen ? draftAtom : generalDraftAtom);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = chosen?.bot.name ?? "BotDeck";
-  const canSend = disabledReason === null && !sending && text.trim() !== "";
 
   const send = async () => {
-    if (!canSend) return;
     setSending(true);
     const failure = await onSend(text.trim());
     if (failure === null) setText("");
@@ -120,52 +110,22 @@ export function HomeMessageBox({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2 rounded-3xl border border-input bg-card p-2.5 shadow-composer focus-within:border-ring dark:shadow-none">
-        <textarea
-          id={HOME_COMPOSER_ID}
-          ref={focusWithKeyboard}
-          aria-label={gt`Message ${{ name }}`}
-          aria-describedby={error === null ? undefined : "home-composer-error"}
-          rows={2}
-          value={text}
-          readOnly={sending}
-          disabled={disabledReason !== null}
-          placeholder={disabledReason ?? gt`Message ${{ name }}`}
-          className="field-sizing-content max-h-72 min-h-16 w-full resize-none bg-transparent px-2.5 pt-1.5 text-base leading-6 outline-none placeholder:text-placeholder disabled:cursor-not-allowed"
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            void send();
-          }}
-        />
-        <div className="flex items-center justify-between gap-2">
-          {chosen && onChoose ? (
-            <BotChooser bots={bots} chosen={chosen} onChoose={onChoose} />
-          ) : (
-            controls
-          )}
-          <Button
-            size="icon-sm-pill"
-            aria-label={gt`Send`}
-            disabled={!canSend}
-            onClick={() => void send()}
-          >
-            <ArrowUpIcon />
-          </Button>
-        </div>
-      </div>
-      {error === null ? null : (
-        <p
-          id="home-composer-error"
-          role="alert"
-          className="px-3 text-sm text-destructive-foreground"
-        >
-          {error}
-        </p>
-      )}
-    </div>
+    <HomeComposerBox
+      name={name}
+      value={text}
+      onChange={setText}
+      onSend={() => void send()}
+      controls={
+        chosen && onChoose ? (
+          <BotChooser bots={bots} chosen={chosen} onChoose={onChoose} />
+        ) : (
+          controls
+        )
+      }
+      disabledReason={disabledReason}
+      sending={sending}
+      error={error}
+    />
   );
 }
 

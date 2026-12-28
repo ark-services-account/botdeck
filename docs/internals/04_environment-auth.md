@@ -7,13 +7,24 @@ model.
 
 ## Public workspaces
 
-The [invite-only workspace](../bots/workspace.md) runs on a separate origin with its own database.
-An environment grant can carry shell access. The workspace therefore has no route to exchange a
-member cookie, Google identity, Composio connection or companion link for an environment session.
-Keep the entire public origin on the workspace service, including unknown paths. A shared bot
-grants access to its profile. Chats and personal connections remain scoped to the member and
-workspace. Companion links follow the person across workspaces and can only answer that person's
-requests on the paired device.
+The [invite-only workspace](../bots/workspace.md) uses a separate database. An environment grant
+can carry shell access. There is no exchange of member cookies, Google identities, Composio
+connections or companion links for environment sessions. Shared bots grant access to profiles.
+Chats and personal connections remain scoped to the member and workspace. Companion links follow
+the person across workspaces and can only answer that person's requests on the paired device.
+
+The optional [gateway](../../deploy/bots/workspace/Caddyfile) shares an HTTPS origin. It routes
+account paths directly to the workspace. Every other request to the computer, including a socket
+upgrade, needs a live workspace session for the account ID pinned by the host. Email and team
+roles can change and never grant this access. The computer then applies its normal authentication
+and permissions. The check receives the workspace cookie and no computer credentials. The gateway
+strips the workspace cookies before forwarding to the computer. Keep the workspace route list
+explicit because the two services both own paths under `/api/auth/`.
+
+Cookie filtering does not isolate scripts or browser storage on one origin. Both clients and the
+workspace operator must be trusted with any computer sessions in that browser. Use separate
+origins if that trust does not hold. Workspace sign-out blocks new computer requests but cannot
+terminate an upgraded socket. Use the computer's session revocation to end existing access.
 
 ## Scoped sessions and delegation
 

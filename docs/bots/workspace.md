@@ -1,8 +1,12 @@
 # Run an invite-only BotDeck workspace
 
-The public workspace has its own sign-in, chat history, bot profiles and database. Keep the
-[owner's computer](self-hosting.md) on a separate private address. It holds the owner's shell,
-browser and subscriptions. A workspace can run independently of that computer.
+The public workspace has its own sign-in, chat history, bot profiles and database. It works
+independently of the [owner's computer](self-hosting.md), which holds the owner's shell, browser
+and subscriptions. You can keep the computer private or add the optional owner gateway below.
+
+## Build the shared web client
+
+From the repository root with dependencies installed, run `(cd apps/web && vp build --config vite.team.config.mjs)` before each image build. Include the generated `deploy/bots/workspace/public/team-assets` directory in the build context. The team client uses the original web client's BotDeck home, templates, composer, sidebar, theme and settings components. It has its own member-scoped data source. The owner's private client continues to come from the computer installation.
 
 ## Start the service
 
@@ -26,16 +30,40 @@ docker compose up -d --build workspace
 curl -fsS http://127.0.0.1:3220/api/state
 ```
 
-The signed-out response advertises whether Google sign-in is available. Point every path on the
-public hostname to `127.0.0.1:3220` through your HTTPS proxy. Keep the private server's port,
-volume and environment credentials out of this service. Allow long-running chat requests, disable
-response caching and keep cookies, query strings and request bodies out of proxy logs.
+The signed-out response advertises whether Google sign-in is available. For a standalone workspace,
+point every path on the public hostname to `127.0.0.1:3220` through your HTTPS proxy. Keep the
+private server's volume and environment credentials out of this service. Allow long-running
+requests, preserve the public Host header, disable response caching and keep cookies, query strings
+and request bodies out of proxy logs.
 
-If replacing an access gateway, keep it in place while checking the new target. Check invitations,
-sign-in, sign-out and denied access to another member's chat. Check that the public hostname
-cannot reach the owner's pairing routes or WebSocket. Update both the edge access policy and any
-token requirement on the tunnel for this hostname. Recheck from a fresh browser. To roll back,
-reinstate both checks before pointing traffic back at the owner's server.
+## Give the owner access to the original computer
+
+On Linux, the optional gateway shares the public address with the computer on loopback port 3210.
+Only use this if you trust both web clients and the workspace operator with the owner's browser
+session. Keep the standalone setup if the two clients need separate browser storage and origins.
+
+1. Invite the computer owner and have them sign in at `/account`. Verify the account with the
+   owner directly. In that signed-in browser, open `/api/state` and take just the `user.id` value.
+   Set `BOTDECK_OWNER_ACCOUNT_ID` to that ID in the workspace deployment settings. Never use an
+   email address or an organisation role. Without a matching ID the gateway denies computer access.
+2. Start the profile from `deploy/bots/workspace` with
+   `docker compose --profile gateway up -d --build`. Caddy listens only on `127.0.0.1:3221`.
+   Route **all** public paths through that port. Keep the original port private. Preserve the
+   public Host header, HTTPS at the edge and WebSocket upgrades.
+3. In a fresh browser check that `/` leads to sign-in and a team member stays in the workspace.
+   Confirm that the member cannot access computer APIs or open its WebSocket. The owner opens
+   the original app at `/` and the team workspace at `/account`. A new browser still needs normal
+   computer pairing. Open any private pairing link after signing in as the owner.
+
+If replacing an edge access policy, keep it in place until these checks pass. Then change both
+the policy and the tunnel's token requirement for this hostname and repeat the checks. To roll
+back, point the proxy at the standalone workspace on port 3220. Reinstate both edge checks before
+ever routing traffic directly to the computer.
+
+Signing out of the workspace blocks new computer requests. To close existing computer connections
+or retire a paired browser, revoke its session under **Sharing & access** on the computer. To
+disable the gateway, switch traffic to the standalone workspace, stop the gateway service, clear
+`BOTDECK_OWNER_ACCOUNT_ID` and recreate the workspace container.
 
 ## Invite people
 
