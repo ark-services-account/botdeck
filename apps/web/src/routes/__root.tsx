@@ -44,6 +44,7 @@ import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApp
 import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
 import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
 import { SignedOutWatch } from "../ownerLogin/SignedOutWatch"; // bots:
+import { WhatsNewHost } from "../whatsNew/WhatsNewHost"; // bots:
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { Button } from "../components/ui/button";
 import { StandalonePage, StandalonePageHeader } from "../components/ui/standalone-page";
@@ -260,6 +261,7 @@ function RootRouteBranch() {
           {primaryEnvironmentAuthenticated ? (
             <EventRouter skipInitialBootstrapNavigation={returningFromWelcome} />
           ) : null}
+          {/* bots: */ primaryEnvironmentAuthenticated ? <WhatsNewHost /> : null}
           {appShell}
         </FirstRunGate>
       )}

@@ -38,6 +38,14 @@ A bot can rewrite the title and brief of the bots below it without asking you. T
 
 Open **Org chart** in the sidebar to see every bot and who it reports to.
 
+## Versions and updates
+
+The version sits beside the name in the sidebar. Click it to read what changed.
+
+When the computer moves to a new version, open pages show **New updates are available**. Choose **What's new** to read about it first, or **Update now** to refresh. If you close the message, **Update** stays beside the version. Unsent messages are kept.
+
+The first time you open this version, BotDeck asks whether to show what's new after each update. Your answer applies to that device. Change it in **Settings → About**.
+
 ## Shared brain
 
 General chat automatically receives the shared memories on its computer, including in existing chats when you next send a message. Private bot memories stay separate. If the list is too long, facts matching your message and recent updates take priority. **Add to chat** still lets you quote a specific fact in a draft.

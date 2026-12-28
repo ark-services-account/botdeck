@@ -1,0 +1,50 @@
+/** What people are told about a version of BotDeck. The build also publishes these for open pages. */
+export interface Release {
+  /** Two decimals, one step up each time: 1.09, 1.10, then 1.99, 2.00. */
+  readonly version: string;
+  readonly date: string;
+  readonly changes: ReadonlyArray<string>;
+}
+
+/** Newest first. The first entry is the version this source builds. */
+export const RELEASES: readonly [Release, ...Release[]] = [
+  {
+    version: "1.03",
+    date: "2026-12-28",
+    changes: [
+      "The BotDeck version is shown at the top of the sidebar. Click it to see what changed.",
+      "When a new version is out, a message at the top of the page lets you read about it or update straight away.",
+      "You choose whether BotDeck tells you what's new after each update.",
+      "A half-written message on the home screen or in a room is still there after a refresh.",
+    ],
+  },
+  {
+    version: "1.02",
+    date: "2026-12-28",
+    changes: [
+      "Bots can have sub-bots, and you can sort bots into groups.",
+      "The new org chart shows who reports to whom.",
+      "A lead bot can rewrite the briefs of the bots below it. You can keep the change or put yours back.",
+      "Switching from Grokbot now brings your routines across. They arrive paused.",
+    ],
+  },
+  {
+    version: "1.01",
+    date: "2026-12-28",
+    changes: [
+      "Shared brain keeps facts that every bot on the computer can use, on all your devices.",
+      "General chat now knows what is in the shared brain.",
+    ],
+  },
+  {
+    version: "1.00",
+    date: "2026-12-27",
+    changes: [
+      "Start a general chat without choosing a bot.",
+      "Connect to your BotDeck computer from the Windows app.",
+    ],
+  },
+];
+
+/** Where a build publishes its version, so a page left open can see that a newer one is live. */
+export const RELEASE_FILE = "botdeck-release.json";
