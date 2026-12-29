@@ -9,6 +9,7 @@ import {
   PlusIcon,
   MegaphoneIcon,
   UsersIcon,
+  VaultIcon,
 } from "lucide-react";
 import { useGT } from "gt-react";
 
@@ -85,6 +86,16 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
       icon: <InboxIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/inbox" });
+      },
+    },
+    {
+      kind: "action",
+      value: "action:vault",
+      searchTerms: ["vault", "passwords", "logins", "bank cards", "2fa", "mailbox"],
+      title: gt`Vault`,
+      icon: <VaultIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/vault" });
       },
     },
     {

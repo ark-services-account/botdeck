@@ -526,6 +526,20 @@ import {
   BotsSnapshot,
   BotsSubscribeInput,
 } from "./bots.ts";
+// bots:
+import {
+  VaultDeleteInput,
+  VaultItem,
+  VaultMailbox,
+  VaultMailboxConnectInput,
+  VaultMailboxIdInput,
+  VaultMicrosoftFinishInput,
+  VaultMicrosoftStartInput,
+  VaultMicrosoftStartResult,
+  VaultSaveInput,
+  VaultSnapshot,
+  VaultSubscribeInput,
+} from "./botVault.ts";
 import {
   SecretRequestAnswerInput,
   SecretRequestError,
@@ -754,6 +768,13 @@ export const WS_METHODS = {
   botsRoomMessagesSubscribe: "bots.room.messages",
   botsRoomPost: "bots.room.post",
   botsRoomStop: "bots.room.stop",
+  botsVaultSubscribe: "bots.vault.subscribe",
+  botsVaultSave: "bots.vault.save",
+  botsVaultDelete: "bots.vault.delete",
+  botsVaultMailboxConnect: "bots.vault.mailbox.connect",
+  botsVaultMailboxDelete: "bots.vault.mailbox.delete",
+  botsVaultMicrosoftStart: "bots.vault.microsoft.start",
+  botsVaultMicrosoftFinish: "bots.vault.microsoft.finish",
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
@@ -2812,6 +2833,49 @@ const WsBotsRoomPostRpc = Rpc.make(WS_METHODS.botsRoomPost, {
   error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
 });
 
+const WsBotsVaultSubscribeRpc = Rpc.make(WS_METHODS.botsVaultSubscribe, {
+  payload: VaultSubscribeInput,
+  success: VaultSnapshot,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsBotsVaultSaveRpc = Rpc.make(WS_METHODS.botsVaultSave, {
+  payload: VaultSaveInput,
+  success: VaultItem,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsVaultDeleteRpc = Rpc.make(WS_METHODS.botsVaultDelete, {
+  payload: VaultDeleteInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsVaultMailboxConnectRpc = Rpc.make(WS_METHODS.botsVaultMailboxConnect, {
+  payload: VaultMailboxConnectInput,
+  success: VaultMailbox,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsVaultMailboxDeleteRpc = Rpc.make(WS_METHODS.botsVaultMailboxDelete, {
+  payload: VaultMailboxIdInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsVaultMicrosoftStartRpc = Rpc.make(WS_METHODS.botsVaultMicrosoftStart, {
+  payload: VaultMicrosoftStartInput,
+  success: VaultMicrosoftStartResult,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsVaultMicrosoftFinishRpc = Rpc.make(WS_METHODS.botsVaultMicrosoftFinish, {
+  payload: VaultMicrosoftFinishInput,
+  success: VaultMailbox,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
 const WsBotsRoomStopRpc = Rpc.make(WS_METHODS.botsRoomStop, {
   payload: BotRoomIdInput,
   success: BotsAck,
@@ -3011,6 +3075,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsBotsRoomMessagesSubscribeRpc,
   WsBotsRoomPostRpc,
   WsBotsRoomStopRpc,
+  WsBotsVaultSubscribeRpc,
+  WsBotsVaultSaveRpc,
+  WsBotsVaultDeleteRpc,
+  WsBotsVaultMailboxConnectRpc,
+  WsBotsVaultMailboxDeleteRpc,
+  WsBotsVaultMicrosoftStartRpc,
+  WsBotsVaultMicrosoftFinishRpc,
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,

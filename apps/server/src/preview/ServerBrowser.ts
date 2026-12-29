@@ -31,6 +31,7 @@ import {
   type PreviewAutomationOpenInput,
   type PreviewAutomationPressInput,
   type PreviewAutomationRequest,
+  type PreviewTabId, // bots:
   type PreviewAutomationResizeInput,
   type PreviewAutomationScrollInput,
   type PreviewAutomationSelectInput,
@@ -86,6 +87,7 @@ import type {
 } from "playwright-core";
 
 import { PENDING_ATTACHMENT_THREAD_SEGMENT } from "../attachmentStore.ts";
+import { guarded } from "../bots/vault/vaultPage.ts"; // bots:
 import * as ServerConfig from "../config.ts";
 import { resolveRootCliCommand } from "../cli/invocation.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -444,6 +446,15 @@ export class ServerBrowser extends Context.Service<
     }) => Effect.Effect<Option.Option<{ readonly path: string; readonly fileName: string }>>;
 
     readonly clearProfile: (profileId: string) => Effect.Effect<void, PreviewClearProfileError>;
+
+    /** bots: runs the vault on an agent's tab, under the rules for the agent's own actions. */
+    readonly withAgentPage: <A>(input: {
+      readonly threadId: ThreadId;
+      readonly agentSessionId: string;
+      readonly tabId: PreviewTabId | undefined;
+      readonly timeoutMs: number;
+      readonly run: (page: Page) => Promise<A>;
+    }) => Effect.Effect<A, ServerBrowserPage.ServerBrowserOperationError>;
 
     readonly profileReporter: Effect.Effect<ProfileReporter, never, Scope.Scope>;
   }
@@ -3275,7 +3286,46 @@ const make = Effect.gen(function* () {
     );
   };
 
-  const executeTabOperation = async (
+  // bots: a tab the vault has filled in is guarded against being read.
+  const executeTabOperation = (
+    tab: ServerTab,
+    request: PreviewAutomationRequest,
+    deadlineMs: number,
+  ) => guarded(tab.page, request, () => runTabOperation(tab, request, deadlineMs));
+
+  const withAgentPage: ServerBrowser["Service"]["withAgentPage"] = (input) =>
+    Effect.tryPromise({
+      try: async () => {
+        const { threadId, agentSessionId, tabId, timeoutMs, run } = input;
+        const request: PreviewAutomationRequest = {
+          requestId: "vault",
+          threadId,
+          agentSessionId,
+          tabId,
+          tabIdExplicit: tabId !== undefined,
+          operation: "type",
+          input: {},
+          timeoutMs,
+        };
+        const tab = await requireTab(request);
+        markUsed(request);
+        return tab.control.agent(
+          agentSessionId,
+          async () => {
+            if (tab.dialog)
+              throw new BrowserControlInterrupted({
+                message: "A browser dialog is pending. Use preview_dialog first.",
+                reason: "dialogPending",
+              });
+            return run(tab.page);
+          },
+          performance.now() + timeoutMs,
+        );
+      },
+      catch: ServerBrowserPage.toOperationError,
+    });
+
+  const runTabOperation = async (
     tab: ServerTab,
     request: PreviewAutomationRequest,
     deadlineMs: number,
@@ -4341,6 +4391,7 @@ const make = Effect.gen(function* () {
     profileReporter,
     openDownload,
     answerFileChooser,
+    withAgentPage, // bots:
   });
 });
 

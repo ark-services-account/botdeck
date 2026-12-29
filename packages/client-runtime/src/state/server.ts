@@ -1742,6 +1742,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:bots:room-messages",
       tag: WS_METHODS.botsRoomMessagesSubscribe,
     }),
+    vaultLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:bots:vault",
+      tag: WS_METHODS.botsVaultSubscribe,
+    }),
     homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
@@ -2165,6 +2169,42 @@ export function createServerEnvironmentAtoms<R, E>(
     stopBotRoom: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:bots:room-stop",
       tag: WS_METHODS.botsRoomStop,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    saveVaultItem: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:vault-save",
+      tag: WS_METHODS.botsVaultSave,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteVaultItem: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:vault-delete",
+      tag: WS_METHODS.botsVaultDelete,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    connectVaultMailbox: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:vault-mailbox-connect",
+      tag: WS_METHODS.botsVaultMailboxConnect,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteVaultMailbox: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:vault-mailbox-delete",
+      tag: WS_METHODS.botsVaultMailboxDelete,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    startVaultMicrosoft: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:vault-microsoft-start",
+      tag: WS_METHODS.botsVaultMicrosoftStart,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    finishVaultMicrosoft: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:vault-microsoft-finish",
+      tag: WS_METHODS.botsVaultMicrosoftFinish,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

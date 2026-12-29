@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { BotId, EnvironmentId } from "@t3tools/contracts";
+import type { BotId, EnvironmentId, VaultItem } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -17,6 +17,14 @@ export type BotDialogRequest =
       readonly first?: BotId | undefined;
     }
   | { readonly kind: "edit-bot"; readonly entry: BotEntry }
+  | {
+      readonly kind: "vault-item";
+      readonly environmentId: EnvironmentId;
+      readonly type: VaultItem["kind"];
+      /** The item to change, or null for a new one. */
+      readonly item: VaultItem | null;
+    }
+  | { readonly kind: "vault-mailbox"; readonly environmentId: EnvironmentId }
   | { readonly kind: "create-room"; readonly environmentId?: EnvironmentId }
   | { readonly kind: "edit-room"; readonly entry: RoomEntry };
 

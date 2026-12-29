@@ -12,6 +12,13 @@ import {
   type BotRuleSaveInput,
   type BotsSubscribeInput,
   type BotUpdateInput,
+  type VaultDeleteInput,
+  type VaultMailboxConnectInput,
+  type VaultMailboxIdInput,
+  type VaultMicrosoftFinishInput,
+  type VaultMicrosoftStartInput,
+  type VaultSaveInput,
+  type VaultSubscribeInput,
   WS_METHODS,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -19,6 +26,8 @@ import * as Effect from "effect/Effect";
 import * as BotContributions from "./BotContributions.ts";
 import * as BotMemory from "./BotMemory.ts";
 import * as BotService from "./BotService.ts";
+import * as BotVault from "./vault/BotVault.ts";
+import * as VaultMailboxes from "./vault/VaultMailboxes.ts";
 
 /** Every bots RPC, spread into the handlers in `ws.ts`. */
 export const handlers = Effect.gen(function* () {
@@ -26,6 +35,8 @@ export const handlers = Effect.gen(function* () {
   const memory = yield* BotMemory.BotMemory;
   const rooms = yield* BotContributions.BotRooms;
   const rules = yield* BotContributions.BotRules;
+  const vault = yield* BotVault.BotVault;
+  const mailboxes = yield* VaultMailboxes.VaultMailboxes;
   return {
     [WS_METHODS.botsSubscribe]: (_input: BotsSubscribeInput) => bots.subscribe(),
     [WS_METHODS.botsCreate]: (input: BotCreateInput) => bots.create(input),
@@ -42,5 +53,15 @@ export const handlers = Effect.gen(function* () {
       rooms.subscribeMessages(input),
     [WS_METHODS.botsRoomPost]: (input: BotRoomPostInput) => rooms.post(input),
     [WS_METHODS.botsRoomStop]: (input: BotRoomIdInput) => rooms.stop(input),
+    [WS_METHODS.botsVaultSubscribe]: (_input: VaultSubscribeInput) => vault.subscribe(),
+    [WS_METHODS.botsVaultSave]: (input: VaultSaveInput) => vault.save(input),
+    [WS_METHODS.botsVaultDelete]: (input: VaultDeleteInput) => vault.delete(input),
+    [WS_METHODS.botsVaultMailboxConnect]: (input: VaultMailboxConnectInput) =>
+      mailboxes.connect(input),
+    [WS_METHODS.botsVaultMailboxDelete]: ({ id }: VaultMailboxIdInput) => vault.deleteMailbox(id),
+    [WS_METHODS.botsVaultMicrosoftStart]: (input: VaultMicrosoftStartInput) =>
+      mailboxes.startMicrosoft(input),
+    [WS_METHODS.botsVaultMicrosoftFinish]: (input: VaultMicrosoftFinishInput) =>
+      mailboxes.finishMicrosoft(input),
   };
 });

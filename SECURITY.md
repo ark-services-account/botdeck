@@ -29,6 +29,11 @@ Read those before you report in their area.
   sign-in; and the server starting without its firewall rules or Landlock.
 - **Approvals.** A bot that gets past an approval its permission mode asks for, or a rule that answers
   for a command it should not match, is a finding.
+- **The vault.** These are findings: a bot or client reading a saved password, card number, security
+  code or emailed code; a password typed on a site it was not saved for; a bot using an item it was
+  not given; and a payment filled in without the person approving that site and amount. Outside the
+  container a bot has the OS user's powers, so it can read the vault's files. A signed-in bot can do
+  what the account can, and an approved shop sees the card.
 - **Bots messaging bots.** A bot that gets round the message limits, or whose words reach another bot
   as if the person had written them, is a finding.
 

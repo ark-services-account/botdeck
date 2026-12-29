@@ -154,6 +154,9 @@ import * as BotMessaging from "./bots/BotMessaging.ts"; // bots:
 import * as BotRooms from "./bots/BotRooms.ts"; // bots:
 import * as BotService from "./bots/BotService.ts";
 import * as BotStore from "./bots/BotStore.ts";
+import * as BotVault from "./bots/vault/BotVault.ts"; // bots:
+import * as VaultMailboxes from "./bots/vault/VaultMailboxes.ts"; // bots:
+import * as VaultUse from "./bots/vault/VaultUse.ts"; // bots:
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
@@ -806,9 +809,14 @@ const layerServerRestart = Layer.effect(
 );
 
 // bots: what a bot is and knows, below the runtime policy that tells an agent.
-const layerBotKnowledge = Layer.mergeAll(BotIdentity.layer, BotMemory.layer).pipe(
-  Layer.provideMerge(BotStore.layer),
-);
+const layerBotKnowledge = Layer.mergeAll(
+  BotIdentity.layer,
+  BotMemory.layer,
+  VaultMailboxes.layer.pipe(
+    Layer.provideMerge(BotVault.layer),
+    Layer.provide(ServerSecretStore.layer),
+  ),
+).pipe(Layer.provideMerge(BotStore.layer));
 // bots: what bots do, above the orchestration they do it with.
 const layerBots = BotMessaging.layer.pipe(
   Layer.provideMerge(BotFallback.layer),
@@ -1060,6 +1068,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ),
   ),
   McpHttpServer.layer.pipe(
+    Layer.provide(VaultUse.layer), // bots:
     Layer.provide(ProviderAdapterRegistry.layerFromProviderInstanceRegistry),
     Layer.provide(McpOAuth.layerMcpClientAuthenticator),
     Layer.provide(ProjectionStoreV2.layer),

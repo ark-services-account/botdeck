@@ -256,6 +256,31 @@ const AddPickerVisibility = Effect.gen(function* () {
   yield* sql`ALTER TABLE bots ADD COLUMN show_in_picker INTEGER`;
 });
 
+/**
+ * What the vault holds. `details_json` is what the person and the bots may see. `sealed` is the
+ * password or card number, encrypted with a key kept outside the database.
+ */
+const AddVault = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE bot_vault_items (
+      item_id TEXT PRIMARY KEY NOT NULL,
+      details_json TEXT NOT NULL,
+      sealed BLOB NOT NULL
+    )
+  `;
+  yield* sql`
+    CREATE TABLE bot_vault_mailboxes (
+      mailbox_id TEXT PRIMARY KEY NOT NULL,
+      kind TEXT NOT NULL,
+      address TEXT NOT NULL,
+      sealed BLOB NOT NULL,
+      problem TEXT,
+      created_at TEXT NOT NULL
+    )
+  `;
+});
+
 const run = Migrator.make({});
 
 export const runBotMigrations = run({
@@ -266,6 +291,7 @@ export const runBotMigrations = run({
     "4_AddStartedThreads": AddStartedThreads,
     "5_AddOrgChart": AddOrgChart,
     "6_AddPickerVisibility": AddPickerVisibility,
+    "7_AddVault": AddVault,
   }),
   table: "bot_migrations",
 }).pipe(Effect.withSpan("runBotMigrations"));
