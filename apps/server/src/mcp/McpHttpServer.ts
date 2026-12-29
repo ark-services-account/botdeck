@@ -94,6 +94,8 @@ import * as BotHandlers from "./toolkits/bots/handlers.ts"; // bots:
 import * as BotMessagingTools from "./toolkits/bots/messagingTools.ts"; // bots:
 import { BotMessagingToolkit } from "./toolkits/bots/messagingTools.ts"; // bots:
 import { BotToolkit } from "./toolkits/bots/tools.ts"; // bots:
+import * as VaultHandlers from "./toolkits/vault/handlers.ts"; // bots:
+import { VaultToolkit } from "./toolkits/vault/tools.ts"; // bots:
 import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
 import * as HomeWidgetHandlers from "./toolkits/homeWidgets/handlers.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
@@ -1697,6 +1699,7 @@ const layerHomeWidgetToolkit = Layer.unwrap(
 const layerBotToolkit = Layer.mergeAll(
   servedToolkitRegistration(BotToolkit, BotHandlers.layer),
   servedToolkitRegistration(BotMessagingToolkit, BotMessagingTools.layer),
+  servedToolkitRegistration(VaultToolkit, VaultHandlers.layer),
 );
 
 export const layerProjectRegistration = servedToolkitRegistration(

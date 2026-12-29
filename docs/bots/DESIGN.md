@@ -22,6 +22,8 @@ For running BotDeck, read [the self-hosting guide](./self-hosting.md).
 - **Room**: a group chat of a person and bots. Each member has one hidden thread per room.
 - **Routine**: a scheduled task bound to a bot's home thread. It uses T3's `ScheduledTaskService`.
 - **Inbox**: open approvals and questions from all bot threads.
+- **Vault**: logins and bank cards the bots may use in the browser, and mailboxes the server may read
+  codes from.
 - **Hop**: one message to a bot that another bot set off.
 - **Chain**: everything that follows from one message by the person, or from one routine.
 
@@ -56,7 +58,9 @@ the same pull request.
    bot waits for the person. It can change a title and brief, never a model, permission or place in the
    chart. The server decides this from the stored chart. The change names the bot that made it and
    keeps what the person had until they settle it.
-10. Follow [AGENTS.md](../../AGENTS.md) and the docs in `docs/internals`. Words on screen are British
+10. **A bot never gets a secret from the vault.** The server types it into the page. See
+    [The vault](#the-vault).
+11. Follow [AGENTS.md](../../AGENTS.md) and the docs in `docs/internals`. Words on screen are British
     English, without em dashes.
 
 ## Server modules (`apps/server/src/bots/`)
@@ -75,6 +79,7 @@ the same pull request.
 | `BotFallback.ts`        | Switching model when a subscription hits its limit or is signed out                                 |
 | `BotInbox.ts`           | Inbox and approval rules                                                                            |
 | `BotRuleMatcher.ts`     | Which rule decides an approval                                                                      |
+| `vault/`                | The vault: see below                                                                                |
 | `../mcp/toolkits/bots/` | The tools bots can call                                                                             |
 
 `BotService.snapshot` puts together what the other modules add through small `Context.Service`s with
@@ -96,10 +101,32 @@ changing anything live).
 
 ### Tools
 
-`bot_remember`, `bot_forget`, `bot_memories`, `bot_team`, `bot_message`, `bot_room_post`,
+`bot_vault`, `bot_vault_fill`, `bot_remember`, `bot_forget`, `bot_memories`, `bot_team`, `bot_message`, `bot_room_post`,
 `bot_update_self` (title and brief, asks first), `bot_update` (another bot's title and brief, asks
 first unless that bot is below; with neither it reads them, so bots can read each other's briefs), and existing T3 tools `schedule_task`,
 `request_secret`, `preview_*`. Only bot threads list `bot_*` tools. Each declares its access level.
+
+### The vault
+
+A bot can be talked into things by a page or an email, so the design assumes the bot asking is
+hostile. `bot_vault` lists names, `bot_vault_fill` fills boxes in, and neither returns a secret.
+
+- **Where it goes.** A password goes only into a password box, on https, where both the page and the
+  frame are on a host the person saved. The address comes from the browser, never from the page. A
+  card goes to the site the person approved, or a frame in it, since shops use their payment
+  company's frame.
+- **Reading it back.** A filled tab takes no script, no selector other than an `aria-ref`, no copying
+  and no dragging until it loads another document. A tab a bot ran script on takes no secret until
+  then. Both cover every tab of the site, because `window.open` lets tabs reach each other. New
+  browser tools must go through `guarded` in `vaultPage.ts`.
+- **Asking.** Every payment needs the person's yes in the app, whatever the bot's permission mode or
+  rules say. The yes covers one card, site, amount and purpose for ten minutes. The amount is only
+  what the bot claims, which is why there is no spending limit to switch the question off: it could
+  not be enforced.
+- **Codes.** The server reads the mailbox itself and types the code in. The bot sees neither.
+- **At rest.** Secrets are encrypted with a key in the server's `secrets` folder. That protects a
+  copy of the database, not a copy of the whole data folder, such as a backup. Clients can replace a
+  secret but never read one.
 
 ### Fallback
 
@@ -117,8 +144,8 @@ text the model wrote about it. A compound command only matches `allow` if every 
 
 ## Web (`apps/web/src/bots/`)
 
-- Sidebar: new chat, artifacts, shared brain, org chart, inbox, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. The footer shows the computer, routines, context and usage.
-- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`. `/org-chart`.
+- Sidebar: new chat, artifacts, shared brain, vault, org chart, inbox, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. The footer shows the computer, routines, context and usage.
+- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`. `/org-chart`. `/vault`.
 - A bot's chat reuses T3's `ChatView` for its home thread, with a bot header (avatar, name, title,
   model, status) and a details panel: Brief, Sub-bots, Memory, Routines, Rules, Computer.
 - General chats are supervised threads with a `chat-` id on the shared computer. They have no bot identity. Home can also address a named bot. Coding controls stay out of bot chats: the browser, files and terminal are in the

@@ -42,6 +42,30 @@ Use the eye to choose which bots appear in **New chat**, **Message a bot** and t
 
 General chats appear under **Recent chats**. Each starts a thread on the shared computer when you send your first message. **Projects and threads** lists your separate coding work. **Rooms** keeps conversations with several bots together, independently of who reports to whom.
 
+## Vault
+
+Open **Vault** in the sidebar to save logins and bank cards for your bots. Then ask for the result, such as "sign in to LinkedIn Ads and download last month's report". The bot signs in through BotDeck's browser. It never sees the password or card number, because BotDeck types it in.
+
+- **Logins.** Enter the website of the sign-in page. The password is only typed there. Choose every bot or only some. Bots sign in without asking, so routines work while you are away. Tick **Ask me first** to approve each sign-in.
+- **Bank cards.** You approve every payment and see the site, the amount and the reason first. The amount is what the bot reports, so check the browser if you are unsure. If you leave the security code out, the bot asks you for it in a private card.
+- **Use email 2FA where available** makes the bot choose email when a site offers several ways to confirm.
+- **Allow to scan inbox** lets BotDeck find the code in a connected mailbox and type it in. Without it, the bot asks you for the code. Codes from an app or a text message always come from you.
+
+BotDeck only accepts codes from the website's own email address. If a site sends them from another one, add it under **Codes also come from**. For a card, enter your bank's.
+
+General chats cannot use the vault, only bots can. BotDeck never shows a saved password again, so keep your own copy. Backups include the vault and its key, so protect them like passwords.
+
+### Connect a mailbox
+
+For Gmail, iCloud, Yahoo and most others, create an app password in your account's security settings and enter it under **Connect mailbox**.
+
+Microsoft 365 needs an app registration in Microsoft Entra:
+
+1. Open the app, then **Authentication**. Add the platform **Mobile and desktop applications** with the address `http://localhost`.
+2. Under **API permissions**, add the delegated Microsoft Graph permission **Mail.Read**. Your organisation may need an administrator to approve it.
+3. In the Vault choose **Connect mailbox**, then **Microsoft 365**, and enter the app's client ID and tenant ID.
+4. Sign in with Microsoft. Your browser ends on a `http://localhost` page that does not load. Copy its whole address and paste it into BotDeck.
+
 ## Versions and updates
 
 The version sits beside the name in the sidebar. Click it to read what changed.

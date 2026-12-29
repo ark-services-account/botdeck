@@ -5,6 +5,8 @@ import { closeBotDialog, useBotDialog } from "./botDialogs";
 import { GroupDialogForm } from "./GroupDialog";
 import { RoomDialogForm } from "./RoomDialog";
 import { useRememberHiddenBotScope } from "./state";
+import { VaultItemForm } from "./vault/VaultItemForm";
+import { VaultMailboxForm } from "./vault/VaultMailboxForm";
 
 /** Mounted once by the app layout, so the sidebar, pages and command palette open the same dialogs. */
 export function BotDialogHost() {
@@ -31,6 +33,15 @@ export function BotDialogHost() {
             name={request.name}
             first={request.first}
           />
+        ) : request.kind === "vault-item" ? (
+          <VaultItemForm
+            key={sequence}
+            environmentId={request.environmentId}
+            type={request.type}
+            item={request.item}
+          />
+        ) : request.kind === "vault-mailbox" ? (
+          <VaultMailboxForm key={sequence} environmentId={request.environmentId} />
         ) : request.kind === "create-room" ? (
           <RoomDialogForm
             key={sequence}

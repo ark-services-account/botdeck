@@ -9,6 +9,15 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.06",
+    date: "2026-12-29",
+    changes: [
+      "Save logins and bank cards in the new Vault, and choose which bots may use them. Bots sign in and pay for you without seeing the password or card number.",
+      "Bots can use emailed login codes. Tick Allow to scan inbox on a login, and connect your mailbox in the Vault.",
+      "You approve the site and amount before a bot pays with a saved card.",
+    ],
+  },
+  {
     version: "1.05",
     date: "2026-12-28",
     changes: [

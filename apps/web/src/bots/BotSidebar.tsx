@@ -8,6 +8,7 @@ import {
   SquarePenIcon,
   InboxIcon,
   NetworkIcon,
+  VaultIcon,
   PlusIcon,
 } from "lucide-react";
 import { T, useGT } from "gt-react";
@@ -69,6 +70,7 @@ export function BotSidebar({
       {searching ? null : (
         <>
           <LibraryLinks />
+          <VaultLink />
           <OrgChartLink />
           <InboxLink />
           <WorkspaceLink />
@@ -241,6 +243,23 @@ function LibraryLinks() {
           </SidebarMenuButton>
         </SidebarMenuItem>
       ))}
+    </SidebarMenu>
+  );
+}
+
+function VaultLink() {
+  const close = useCloseMobileSidebar();
+  const active = useRouterState({ select: (state) => state.location.pathname === "/vault" });
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton isActive={active} render={<Link to="/vault" onClick={close} />}>
+          <VaultIcon />
+          <span>
+            <T>Vault</T>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
     </SidebarMenu>
   );
 }

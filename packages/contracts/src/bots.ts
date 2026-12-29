@@ -290,6 +290,7 @@ export const BotActivity = Schema.Struct({
     "fallback-ended",
     "rule-allowed",
     "bot-changed",
+    "vault-used",
   ]),
   text: Schema.String,
   createdAt: IsoDateTime,
