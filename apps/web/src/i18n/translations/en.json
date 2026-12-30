@@ -9277,8 +9277,41 @@
     ". Turn this on to see what changed after each update, on this device."
   ],
   "19356f639dec86c8": "Show what's new after each update",
+  "a9e34d282078bc42": "That file is too big for a password export.",
+  "714425b69fc59212": "That is not a password export. It needs website, username and password columns.",
+  "97abac1cf13fa827": "There are no website logins in that file.",
+  "7e65848dcdad608d": [
+    "That file has more than ",
+    ["limit"],
+    " logins. Split it into smaller files."
+  ],
+  "03124bec915d7797": "CSV file",
+  "343e7ca7b21075f4": "Choose at least one login.",
   "3daec6aee37493f1": "Give it a name.",
   "8b485b8dba29e1bd": "Choose at least one bot.",
+  "6c7a09486222a247": "Search logins",
+  "c22d2174787ad73e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "One entry was left out because it is for an app or has no password.",
+        "other": "Some entries were left out because they are for apps or have no password."
+      }
+    ]
+  ],
+  "5ba66215fa72758a": ["Import ", ["count"]],
+  "5158194d56e15273": "Import logins",
+  "56aa508b2ad7a818": "In Chrome, open Google Password Manager, then Settings, and download your passwords. Exports from other browsers and password managers work too.",
+  "819c82e2cced5e2a": "Choose CSV file",
+  "b1877b4748b5e25c": "You choose which logins to import next.",
+  "6b4a53c91664aac0": "Choose logins",
+  "31e564fb446e9324": "Untick anything your bots do not need, such as your bank or personal email.",
+  "cfbb926b9e403aa0": "Select all that match",
+  "4fd114e9b2bfae99": "No logins match.",
+  "9bae1d51015cffd6": "Second password",
+  "184b361f54d2f222": "Updates password",
+  "547307e2c65efe27": "These are already in the Vault. They keep their bots and settings.",
   "0b8e7ef868eda900": "Add the website this login is for.",
   "8c6b72ea042a260e": "Enter the password.",
   "22d69acbbe86dbeb": "Enter the expiry date as MM/YY.",
@@ -9312,6 +9345,29 @@
   "50af133528277374": "BotDeck finds the code in a mailbox you connect in the Vault. Without this, the bot asks you for it.",
   "1d0c2531ceb79950": "Ask me first",
   "b626f29ecd8c5826": "You approve each sign-in. Routines wait until you do.",
+  "f19937a4fa51f45a": "Import finished",
+  "a77787738af2be30": [
+    "Added: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Passwords updated: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "8936904980e7a73a": "Now delete the CSV file and empty your recycle bin. Anyone who opens it can read every password in it.",
+  "f1a680c30b4cac3d": [
+    "Left out because the address is not a public website:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "82a6792483bd7f3c": "Leave the security code empty to keep the saved one.",
   "c3f48da2a1a5808d": "Without a security code, the bot asks you for it at each payment.",
   "cc7513dca141d56b": "Remove the saved security code",
@@ -18312,6 +18368,7 @@
   "7527989fbbc8b89a": "Could not delete it",
   "788425088d401797": ["Stop looking for codes in ", ["address"], "?"],
   "6fbd7c3d6d187f91": "Could not remove the mailbox",
+  "557302853a6fc25b": ["Show all ", ["count"]],
   "a7c6e72e54028a19": ["Remove ", ["address"]],
   "14a39be35c81d2ac": "You cannot see this vault",
   "88c55d9f7f8ef579": "This session can only read. Sign in as the owner to open the vault.",
@@ -18319,6 +18376,7 @@
   "cd2de64d691148e9": "Bots use these to sign in and pay in the browser. They never see a password or card number: BotDeck types it in for them. A password goes only to the website you saved it for.",
   "e464d25e063d7cc7": "Logins",
   "3ab22d7f1ab923e3": "Add login",
+  "016662fc1161a692": "Import CSV",
   "cb946b48d9b1d7cd": "No logins yet.",
   "5103290e622a01b3": "Bank cards",
   "157634d7e619b1c5": "A bot asks you before every payment.",

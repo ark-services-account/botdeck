@@ -529,6 +529,8 @@ import {
 // bots:
 import {
   VaultDeleteInput,
+  VaultImportInput,
+  VaultImportResult,
   VaultItem,
   VaultMailbox,
   VaultMailboxConnectInput,
@@ -771,6 +773,7 @@ export const WS_METHODS = {
   botsVaultSubscribe: "bots.vault.subscribe",
   botsVaultSave: "bots.vault.save",
   botsVaultDelete: "bots.vault.delete",
+  botsVaultImport: "bots.vault.import",
   botsVaultMailboxConnect: "bots.vault.mailbox.connect",
   botsVaultMailboxDelete: "bots.vault.mailbox.delete",
   botsVaultMicrosoftStart: "bots.vault.microsoft.start",
@@ -2846,6 +2849,12 @@ const WsBotsVaultSaveRpc = Rpc.make(WS_METHODS.botsVaultSave, {
   error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
 });
 
+const WsBotsVaultImportRpc = Rpc.make(WS_METHODS.botsVaultImport, {
+  payload: VaultImportInput,
+  success: VaultImportResult,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
 const WsBotsVaultDeleteRpc = Rpc.make(WS_METHODS.botsVaultDelete, {
   payload: VaultDeleteInput,
   success: BotsAck,
@@ -3077,6 +3086,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsBotsRoomStopRpc,
   WsBotsVaultSubscribeRpc,
   WsBotsVaultSaveRpc,
+  WsBotsVaultImportRpc,
   WsBotsVaultDeleteRpc,
   WsBotsVaultMailboxConnectRpc,
   WsBotsVaultMailboxDeleteRpc,

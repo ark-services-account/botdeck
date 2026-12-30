@@ -9459,8 +9459,41 @@
     ". Ative para ver neste dispositivo o que mudou após cada atualização."
   ],
   "19356f639dec86c8": "Mostrar as novidades após cada atualização",
+  "a9e34d282078bc42": "Esse arquivo é grande demais para uma exportação de senhas.",
+  "714425b69fc59212": "Isso não é uma exportação de senhas. São necessárias colunas de site, nome de usuário e senha.",
+  "97abac1cf13fa827": "Não há logins de sites nesse arquivo.",
+  "7e65848dcdad608d": [
+    "Esse arquivo tem mais de ",
+    ["limit"],
+    " logins. Divida-o em arquivos menores."
+  ],
+  "03124bec915d7797": "Arquivo CSV",
+  "343e7ca7b21075f4": "Escolha pelo menos um login.",
   "3daec6aee37493f1": "Dê um nome.",
   "8b485b8dba29e1bd": "Escolha pelo menos um bot.",
+  "6c7a09486222a247": "Buscar logins",
+  "c22d2174787ad73e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Uma entrada foi ignorada porque é de um app ou não tem senha.",
+        "other": "Algumas entradas foram ignoradas porque são de apps ou não têm senha."
+      }
+    ]
+  ],
+  "5ba66215fa72758a": ["Importar ", ["count"]],
+  "5158194d56e15273": "Importar logins",
+  "56aa508b2ad7a818": "No Chrome, abra o Gerenciador de senhas do Google, depois Configurações, e baixe suas senhas. Exportações de outros navegadores e gerenciadores de senhas também funcionam.",
+  "819c82e2cced5e2a": "Escolher arquivo CSV",
+  "b1877b4748b5e25c": "Na próxima etapa você escolhe quais logins importar.",
+  "6b4a53c91664aac0": "Escolher logins",
+  "31e564fb446e9324": "Desmarque o que seus bots não precisam, como seu banco ou e-mail pessoal.",
+  "cfbb926b9e403aa0": "Selecionar todos os que correspondem",
+  "4fd114e9b2bfae99": "Nenhum login corresponde.",
+  "9bae1d51015cffd6": "Segunda senha",
+  "184b361f54d2f222": "Atualiza a senha",
+  "547307e2c65efe27": "Estes já estão no Cofre. Eles mantêm seus bots e configurações.",
   "0b8e7ef868eda900": "Adicione o site deste login.",
   "8c6b72ea042a260e": "Digite a senha.",
   "22d69acbbe86dbeb": "Digite a validade como MM/AA.",
@@ -9494,6 +9527,28 @@
   "50af133528277374": "O BotDeck encontra o código em uma caixa de e-mail que você conecta no Cofre. Sem isso, o bot pede o código a você.",
   "1d0c2531ceb79950": "Perguntar antes",
   "b626f29ecd8c5826": "Você aprova cada login. As rotinas esperam até lá.",
+  "f19937a4fa51f45a": "Importação concluída",
+  "a77787738af2be30": [
+    "Adicionados: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Senhas atualizadas: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "8936904980e7a73a": "Agora exclua o arquivo CSV e esvazie a lixeira. Quem o abrir pode ler todas as senhas contidas nele.",
+  "f1a680c30b4cac3d": [
+    "Ignorados porque o endereço não é um site público: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "82a6792483bd7f3c": "Deixe o código de segurança vazio para manter o salvo.",
   "c3f48da2a1a5808d": "Sem o código de segurança, o bot pede a você em cada pagamento.",
   "cc7513dca141d56b": "Remover o código de segurança salvo",
@@ -18566,6 +18621,7 @@
   "7527989fbbc8b89a": "Não foi possível excluir",
   "788425088d401797": ["Parar de buscar códigos em ", ["address"], "?"],
   "6fbd7c3d6d187f91": "Não foi possível remover a caixa de e-mail",
+  "557302853a6fc25b": ["Mostrar todos os ", ["count"]],
   "a7c6e72e54028a19": ["Remover ", ["address"]],
   "14a39be35c81d2ac": "Você não pode ver este cofre",
   "88c55d9f7f8ef579": "Esta sessão só pode ler. Entre como proprietário para abrir o cofre.",
@@ -18573,6 +18629,7 @@
   "cd2de64d691148e9": "Os bots usam isto para entrar em sites e pagar no navegador. Eles nunca veem uma senha ou um número de cartão: o BotDeck digita por eles. Uma senha só vai para o site para o qual você a salvou.",
   "e464d25e063d7cc7": "Logins",
   "3ab22d7f1ab923e3": "Adicionar login",
+  "016662fc1161a692": "Importar CSV",
   "cb946b48d9b1d7cd": "Nenhum login ainda.",
   "5103290e622a01b3": "Cartões bancários",
   "157634d7e619b1c5": "Um bot pergunta a você antes de cada pagamento.",

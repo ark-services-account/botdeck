@@ -24,6 +24,7 @@ export type BotDialogRequest =
       /** The item to change, or null for a new one. */
       readonly item: VaultItem | null;
     }
+  | { readonly kind: "vault-import"; readonly environmentId: EnvironmentId }
   | { readonly kind: "vault-mailbox"; readonly environmentId: EnvironmentId }
   | { readonly kind: "create-room"; readonly environmentId?: EnvironmentId }
   | { readonly kind: "edit-room"; readonly entry: RoomEntry };

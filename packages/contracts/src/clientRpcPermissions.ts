@@ -102,6 +102,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.botsRoomStop]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsVaultSave]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsVaultDelete]: AuthOrchestrationOperateScope,
+  [WS_METHODS.botsVaultImport]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsVaultMailboxConnect]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsVaultMailboxDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsVaultMicrosoftStart]: AuthOrchestrationOperateScope,

@@ -109,7 +109,7 @@ first unless that bot is below; with neither it reads them, so bots can read eac
 ### The vault
 
 A bot can be talked into things by a page or an email, so the design assumes the bot asking is
-hostile. `bot_vault` lists names, `bot_vault_fill` fills boxes in, and neither returns a secret.
+hostile. `bot_vault` lists names (a few at a time, as an imported vault can hold hundreds), `bot_vault_fill` fills boxes in, and neither returns a secret.
 
 - **Where it goes.** A password goes only into a password box, on https, where both the page and the
   frame are on a host the person saved. The address comes from the browser, never from the page. A

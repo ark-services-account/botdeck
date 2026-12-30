@@ -10402,8 +10402,41 @@
     ". Włącz tę opcję, aby po każdej aktualizacji zobaczyć na tym urządzeniu, co się zmieniło."
   ],
   "19356f639dec86c8": "Pokazuj nowości po każdej aktualizacji",
+  "a9e34d282078bc42": "Ten plik jest za duży jak na eksport haseł.",
+  "714425b69fc59212": "To nie jest eksport haseł. Potrzebne są kolumny z witryną, nazwą użytkownika i hasłem.",
+  "97abac1cf13fa827": "W tym pliku nie ma loginów do witryn.",
+  "7e65848dcdad608d": [
+    "Liczba loginów w tym pliku przekracza ",
+    ["limit"],
+    ". Podziel go na mniejsze pliki."
+  ],
+  "03124bec915d7797": "Plik CSV",
+  "343e7ca7b21075f4": "Wybierz co najmniej jeden login.",
   "3daec6aee37493f1": "Podaj nazwę.",
   "8b485b8dba29e1bd": "Wybierz co najmniej jednego bota.",
+  "6c7a09486222a247": "Szukaj loginów",
+  "c22d2174787ad73e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Pominięto jeden wpis, bo dotyczy aplikacji lub nie ma hasła.",
+        "other": "Pominięto część wpisów, bo dotyczą aplikacji lub nie mają hasła."
+      }
+    ]
+  ],
+  "5ba66215fa72758a": ["Importuj ", ["count"]],
+  "5158194d56e15273": "Importuj loginy",
+  "56aa508b2ad7a818": "W Chrome otwórz Menedżer haseł Google, potem Ustawienia, i pobierz swoje hasła. Eksporty z innych przeglądarek i menedżerów haseł też działają.",
+  "819c82e2cced5e2a": "Wybierz plik CSV",
+  "b1877b4748b5e25c": "W następnym kroku wybierzesz, które loginy zaimportować.",
+  "6b4a53c91664aac0": "Wybierz loginy",
+  "31e564fb446e9324": "Odznacz to, czego Twoje boty nie potrzebują, na przykład bank lub prywatną pocztę.",
+  "cfbb926b9e403aa0": "Zaznacz wszystkie pasujące",
+  "4fd114e9b2bfae99": "Brak pasujących loginów.",
+  "9bae1d51015cffd6": "Drugie hasło",
+  "184b361f54d2f222": "Aktualizuje hasło",
+  "547307e2c65efe27": "Te loginy są już w Sejfie. Zachowają swoje boty i ustawienia.",
   "0b8e7ef868eda900": "Dodaj witrynę, której dotyczy to logowanie.",
   "8c6b72ea042a260e": "Wpisz hasło.",
   "22d69acbbe86dbeb": "Wpisz datę ważności w formacie MM/RR.",
@@ -10437,6 +10470,28 @@
   "50af133528277374": "BotDeck znajduje kod w skrzynce podłączonej w Sejfie. Bez tego bot pyta o niego Ciebie.",
   "1d0c2531ceb79950": "Najpierw mnie zapytaj",
   "b626f29ecd8c5826": "Zatwierdzasz każde logowanie. Rutyny czekają na Twoją zgodę.",
+  "f19937a4fa51f45a": "Import zakończony",
+  "a77787738af2be30": [
+    "Dodano: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Zaktualizowane hasła: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "8936904980e7a73a": "Teraz usuń plik CSV i opróżnij kosz. Każdy, kto go otworzy, może odczytać wszystkie hasła.",
+  "f1a680c30b4cac3d": [
+    "Pominięto, bo adres nie jest publiczną witryną: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "82a6792483bd7f3c": "Zostaw kod zabezpieczający pusty, aby zachować zapisany.",
   "c3f48da2a1a5808d": "Bez kodu zabezpieczającego bot pyta o niego przy każdej płatności.",
   "cc7513dca141d56b": "Usuń zapisany kod zabezpieczający",
@@ -19985,6 +20040,7 @@
   "7527989fbbc8b89a": "Nie udało się usunąć",
   "788425088d401797": ["Przestać szukać kodów w ", ["address"], "?"],
   "6fbd7c3d6d187f91": "Nie udało się usunąć skrzynki",
+  "557302853a6fc25b": ["Pokaż wszystkie (", ["count"], ")"],
   "a7c6e72e54028a19": ["Usuń ", ["address"]],
   "14a39be35c81d2ac": "Nie możesz zobaczyć tego sejfu",
   "88c55d9f7f8ef579": "Ta sesja może tylko czytać. Zaloguj się jako właściciel, aby otworzyć sejf.",
@@ -19992,6 +20048,7 @@
   "cd2de64d691148e9": "Boty używają tych danych do logowania i płacenia w przeglądarce. Nigdy nie widzą hasła ani numeru karty: BotDeck wpisuje je za nie. Hasło trafia tylko do witryny, dla której zostało zapisane.",
   "e464d25e063d7cc7": "Loginy",
   "3ab22d7f1ab923e3": "Dodaj login",
+  "016662fc1161a692": "Importuj CSV",
   "cb946b48d9b1d7cd": "Nie ma jeszcze loginów.",
   "5103290e622a01b3": "Karty bankowe",
   "157634d7e619b1c5": "Bot pyta Cię przed każdą płatnością.",

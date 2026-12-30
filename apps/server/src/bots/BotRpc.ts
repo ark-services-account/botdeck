@@ -13,6 +13,7 @@ import {
   type BotsSubscribeInput,
   type BotUpdateInput,
   type VaultDeleteInput,
+  type VaultImportInput,
   type VaultMailboxConnectInput,
   type VaultMailboxIdInput,
   type VaultMicrosoftFinishInput,
@@ -55,6 +56,7 @@ export const handlers = Effect.gen(function* () {
     [WS_METHODS.botsRoomStop]: (input: BotRoomIdInput) => rooms.stop(input),
     [WS_METHODS.botsVaultSubscribe]: (_input: VaultSubscribeInput) => vault.subscribe(),
     [WS_METHODS.botsVaultSave]: (input: VaultSaveInput) => vault.save(input),
+    [WS_METHODS.botsVaultImport]: (input: VaultImportInput) => vault.importLogins(input),
     [WS_METHODS.botsVaultDelete]: (input: VaultDeleteInput) => vault.delete(input),
     [WS_METHODS.botsVaultMailboxConnect]: (input: VaultMailboxConnectInput) =>
       mailboxes.connect(input),

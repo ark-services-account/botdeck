@@ -37,6 +37,13 @@ const VaultTool = Tool.make("bot_vault", {
   ...shared,
   description:
     "List the logins and bank cards the person saved for you. Call it before you say you cannot sign in or pay. You never see a password or card number: `bot_vault_fill` types them in for you.",
+  parameters: Schema.Struct({
+    search: Schema.optionalKey(
+      Schema.String.check(Schema.isMaxLength(300)).annotate({
+        description: "A website, name or username. Leave it out to list what is saved.",
+      }),
+    ),
+  }),
   success: Schema.Struct({
     logins: Schema.Array(
       Schema.Struct({
@@ -53,6 +60,8 @@ const VaultTool = Tool.make("bot_vault", {
         securityCodeSaved: Schema.Boolean,
       }),
     ),
+    /** Said only when some logins were left out. */
+    more: Schema.optionalKey(Schema.String),
   }),
 })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.botThreadsOnly)

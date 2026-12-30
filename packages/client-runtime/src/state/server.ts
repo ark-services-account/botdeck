@@ -2178,6 +2178,12 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),
+    importVaultLogins: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:vault-import",
+      tag: WS_METHODS.botsVaultImport,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
     deleteVaultItem: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:bots:vault-delete",
       tag: WS_METHODS.botsVaultDelete,
