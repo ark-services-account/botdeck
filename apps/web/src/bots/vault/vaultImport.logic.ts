@@ -14,7 +14,7 @@ export type ImportedLogin = VaultImportInput["logins"][number] & {
 };
 
 /** Rows of a comma-separated file. A quoted value may hold commas, line breaks and doubled quotes. */
-export function parseCsv(text: string): ReadonlyArray<ReadonlyArray<string>> {
+function parseCsv(text: string): ReadonlyArray<ReadonlyArray<string>> {
   const rows: Array<Array<string>> = [];
   let row: Array<string> = [];
   let value = "";
