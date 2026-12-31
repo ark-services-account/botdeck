@@ -542,6 +542,19 @@ import {
   VaultSnapshot,
   VaultSubscribeInput,
 } from "./botVault.ts";
+// bots:
+import {
+  ConnectorAccount,
+  ConnectorAccountIdInput,
+  ConnectorAddInput,
+  ConnectorApps,
+  ConnectorAppsInput,
+  ConnectorSignIn,
+  ConnectorsKeyInput,
+  ConnectorsSnapshot,
+  ConnectorsSubscribeInput,
+  ConnectorUpdateInput,
+} from "./botConnectors.ts";
 import {
   SecretRequestAnswerInput,
   SecretRequestError,
@@ -778,6 +791,13 @@ export const WS_METHODS = {
   botsVaultMailboxDelete: "bots.vault.mailbox.delete",
   botsVaultMicrosoftStart: "bots.vault.microsoft.start",
   botsVaultMicrosoftFinish: "bots.vault.microsoft.finish",
+  botsConnectorsSubscribe: "bots.connectors.subscribe",
+  botsConnectorsKey: "bots.connectors.key",
+  botsConnectorsApps: "bots.connectors.apps",
+  botsConnectorsAdd: "bots.connectors.add",
+  botsConnectorsReconnect: "bots.connectors.reconnect",
+  botsConnectorsUpdate: "bots.connectors.update",
+  botsConnectorsDelete: "bots.connectors.delete",
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
@@ -2885,6 +2905,49 @@ const WsBotsVaultMicrosoftFinishRpc = Rpc.make(WS_METHODS.botsVaultMicrosoftFini
   error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
 });
 
+const WsBotsConnectorsSubscribeRpc = Rpc.make(WS_METHODS.botsConnectorsSubscribe, {
+  payload: ConnectorsSubscribeInput,
+  success: ConnectorsSnapshot,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsBotsConnectorsKeyRpc = Rpc.make(WS_METHODS.botsConnectorsKey, {
+  payload: ConnectorsKeyInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorsAppsRpc = Rpc.make(WS_METHODS.botsConnectorsApps, {
+  payload: ConnectorAppsInput,
+  success: ConnectorApps,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorsAddRpc = Rpc.make(WS_METHODS.botsConnectorsAdd, {
+  payload: ConnectorAddInput,
+  success: ConnectorSignIn,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorsReconnectRpc = Rpc.make(WS_METHODS.botsConnectorsReconnect, {
+  payload: ConnectorAccountIdInput,
+  success: ConnectorSignIn,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorsUpdateRpc = Rpc.make(WS_METHODS.botsConnectorsUpdate, {
+  payload: ConnectorUpdateInput,
+  success: ConnectorAccount,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorsDeleteRpc = Rpc.make(WS_METHODS.botsConnectorsDelete, {
+  payload: ConnectorAccountIdInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
 const WsBotsRoomStopRpc = Rpc.make(WS_METHODS.botsRoomStop, {
   payload: BotRoomIdInput,
   success: BotsAck,
@@ -3092,6 +3155,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsBotsVaultMailboxDeleteRpc,
   WsBotsVaultMicrosoftStartRpc,
   WsBotsVaultMicrosoftFinishRpc,
+  WsBotsConnectorsSubscribeRpc,
+  WsBotsConnectorsKeyRpc,
+  WsBotsConnectorsAppsRpc,
+  WsBotsConnectorsAddRpc,
+  WsBotsConnectorsReconnectRpc,
+  WsBotsConnectorsUpdateRpc,
+  WsBotsConnectorsDeleteRpc,
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,

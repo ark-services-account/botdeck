@@ -1,5 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { BotId, EnvironmentId, VaultItem } from "@t3tools/contracts";
+import type {
+  BotId,
+  ConnectorAccount,
+  ConnectorApp,
+  EnvironmentId,
+  VaultItem,
+} from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -26,6 +32,23 @@ export type BotDialogRequest =
     }
   | { readonly kind: "vault-import"; readonly environmentId: EnvironmentId }
   | { readonly kind: "vault-mailbox"; readonly environmentId: EnvironmentId }
+  | {
+      readonly kind: "connector-add";
+      readonly environmentId: EnvironmentId;
+      readonly app: ConnectorApp;
+      /** One no other account has. */
+      readonly name: string;
+    }
+  | {
+      readonly kind: "connector-edit";
+      readonly environmentId: EnvironmentId;
+      readonly account: ConnectorAccount;
+    }
+  | {
+      readonly kind: "connector-sign-in";
+      readonly environmentId: EnvironmentId;
+      readonly account: ConnectorAccount;
+    }
   | { readonly kind: "create-room"; readonly environmentId?: EnvironmentId }
   | { readonly kind: "edit-room"; readonly entry: RoomEntry };
 

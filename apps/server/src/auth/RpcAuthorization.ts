@@ -149,6 +149,9 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.botsRoomMessagesSubscribe]: AuthOrchestrationReadScope,
   // bots: names the person's accounts, which a read-only guest has no business with.
   [WS_METHODS.botsVaultSubscribe]: AuthOrchestrationOperateScope,
+  [WS_METHODS.botsConnectorsSubscribe]: AuthOrchestrationOperateScope,
+  // bots: spends the person's Composio key.
+  [WS_METHODS.botsConnectorsApps]: AuthOrchestrationOperateScope,
   [WS_METHODS.homeWidgetsSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.workflowsSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.workflowsCounts]: AuthOrchestrationReadScope,

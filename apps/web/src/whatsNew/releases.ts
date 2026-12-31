@@ -9,6 +9,15 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.08",
+    date: "2026-12-31",
+    changes: [
+      "Connect Microsoft 365, Outlook, Teams, Google, HubSpot and hundreds of other apps in the new Connectors page, and choose which bots may use them.",
+      "Connect as many accounts of one app as you like, such as two Microsoft accounts. Name each one so bots pick the right one.",
+      "Bots ask you before they send or change anything in a connected account. You can switch that off for each account.",
+    ],
+  },
+  {
     version: "1.07",
     date: "2026-12-30",
     changes: [

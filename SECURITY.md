@@ -34,6 +34,9 @@ Read those before you report in their area.
   not given; and a payment filled in without the person approving that site and amount. Outside the
   container a bot has the OS user's powers, so it can read the vault's files. A signed-in bot can do
   what the account can, and an approved shop sees the card.
+- **Connectors.** These are findings: a bot or client reading the Composio key or a sign-in; a bot
+  using an account it was not given, or a tool of another app through it; and a change made without the
+  person approving it while **Ask me before changes** is on.
 - **Bots messaging bots.** A bot that gets round the message limits, or whose words reach another bot
   as if the person had written them, is a finding.
 

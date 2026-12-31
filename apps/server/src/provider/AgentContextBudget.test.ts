@@ -34,6 +34,9 @@ import * as BotMessaging from "../bots/BotMessaging.ts";
 import * as BotRooms from "../bots/BotRooms.ts";
 import * as BotService from "../bots/BotService.ts";
 import * as BotStore from "../bots/BotStore.ts";
+import * as BotConnectors from "../bots/connectors/BotConnectors.ts";
+import * as ComposioClient from "../bots/connectors/ComposioClient.ts";
+import * as ConnectorUse from "../bots/connectors/ConnectorUse.ts";
 import * as BotVault from "../bots/vault/BotVault.ts";
 import * as VaultMailboxes from "../bots/vault/VaultMailboxes.ts";
 import * as VaultUse from "../bots/vault/VaultUse.ts";
@@ -332,10 +335,17 @@ const layerVault = VaultUse.layer.pipe(
   Layer.provide(BotStore.layer),
 );
 
+const layerConnectors = ConnectorUse.layer.pipe(
+  Layer.provideMerge(BotConnectors.layer),
+  Layer.provide(ComposioClient.layer),
+  Layer.provide(BotStore.layer),
+);
+
 const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
   Layer.provide(layerBots), // bots:
   Layer.provide(layerVault), // bots:
+  Layer.provide(layerConnectors), // bots:
   Layer.provide(PullRequestSyncReactor.layer),
   Layer.provide(layerPeersAndHandoff),
 );

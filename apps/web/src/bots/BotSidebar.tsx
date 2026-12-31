@@ -9,6 +9,7 @@ import {
   InboxIcon,
   NetworkIcon,
   VaultIcon,
+  PlugIcon,
   PlusIcon,
 } from "lucide-react";
 import { T, useGT } from "gt-react";
@@ -71,6 +72,7 @@ export function BotSidebar({
         <>
           <LibraryLinks />
           <VaultLink />
+          <ConnectorsLink />
           <OrgChartLink />
           <InboxLink />
           <WorkspaceLink />
@@ -257,6 +259,23 @@ function VaultLink() {
           <VaultIcon />
           <span>
             <T>Vault</T>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+function ConnectorsLink() {
+  const close = useCloseMobileSidebar();
+  const active = useRouterState({ select: (state) => state.location.pathname === "/connectors" });
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton isActive={active} render={<Link to="/connectors" onClick={close} />}>
+          <PlugIcon />
+          <span>
+            <T>Connectors</T>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>
