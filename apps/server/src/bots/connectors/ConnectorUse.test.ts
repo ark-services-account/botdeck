@@ -10,6 +10,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as BotService from "../BotService.ts";
 import { layerBotsTest, modelSelection } from "../BotService.testkit.ts";
+import * as BotVault from "../vault/BotVault.ts";
+import * as VaultMailboxes from "../vault/VaultMailboxes.ts";
 import * as BotConnectors from "./BotConnectors.ts";
 import * as ComposioClient from "./ComposioClient.ts";
 import * as ConnectorUse from "./ConnectorUse.ts";
@@ -35,6 +37,39 @@ const TAGS: Record<string, { readonly app: string; readonly tags: ReadonlyArray<
   GMAIL_LIST_MESSAGES: { app: "gmail", tags: ["readOnlyHint"] },
 };
 
+const encoded = (text: string) => Buffer.from(text).toString("base64url");
+/** What Microsoft and Google answer about mail. */
+function mailAt({ hostname, pathname }: URL): unknown {
+  if (hostname === "graph.microsoft.com" && pathname.endsWith("/messages")) {
+    return {
+      value: [
+        {
+          subject: "Sign in",
+          receivedDateTime: "2026-12-31T12:00:00Z",
+          from: { emailAddress: { address: "no-reply@mail.acme.com" } },
+          body: { content: "<style>p{top:111111px}</style><p>Your code is <b>481920</b></p>" },
+        },
+      ],
+    };
+  }
+  if (pathname.endsWith("/messages")) return { messages: [{ id: "m1" }] };
+  if (!pathname.endsWith("/messages/m1")) return undefined;
+  return {
+    internalDate: String(Date.parse("2026-12-31T12:00:00Z")),
+    payload: {
+      mimeType: "multipart/alternative",
+      headers: [
+        { name: "From", value: "Shop <codes@shop.example>" },
+        { name: "Subject", value: "Hello" },
+      ],
+      parts: [
+        { mimeType: "text/plain", body: { data: encoded("Your verification code: 730164") } },
+        { mimeType: "text/html", body: { data: encoded("<p>Hello</p>") } },
+      ],
+    },
+  };
+}
+
 const layerComposio = Layer.effect(
   HttpClient.HttpClient,
   Effect.gen(function* () {
@@ -45,10 +80,10 @@ const layerComposio = Layer.effect(
       if (path === "/auth_configs") {
         return method === "GET" ? { items: [] } : { auth_config: { id: "ac_1" } };
       }
-      if (path === "/toolkits/outlook") {
+      if (path === "/toolkits/outlook" || path === "/toolkits/gmail") {
         return {
-          slug: "outlook",
-          name: "Outlook",
+          slug: path.split("/").at(-1),
+          name: path === "/toolkits/gmail" ? "Gmail" : "Outlook",
           composio_managed_auth_schemes: ["OAUTH2"],
           meta: { logo: "https://evil.example/logo.svg" },
         };
@@ -71,6 +106,8 @@ const layerComposio = Layer.effect(
         return { success: true };
       }
       if (path === "/tools/execute/proxy") {
+        const mail = mailAt(new URL(String(body.endpoint)));
+        if (mail !== undefined) return { status: 200, data: mail };
         return { status: 200, data: { mail: `${String(body.connected_account_id)}@example.com` } };
       }
       if (path.startsWith("/tools/execute/")) {
@@ -102,6 +139,9 @@ const layerComposio = Layer.effect(
 
 const makeLayer = () =>
   ConnectorUse.layer.pipe(
+    Layer.provideMerge(
+      VaultMailboxes.layer.pipe(Layer.provide(BotVault.layer), Layer.provide(layerComposio)),
+    ),
     Layer.provideMerge(BotConnectors.layer),
     Layer.provide(ComposioClient.layer.pipe(Layer.provide(layerComposio))),
     Layer.provideMerge(Layer.sync(Composio, () => ({ status: new Map(), ran: [] }))),
@@ -231,5 +271,24 @@ it.effect("asks before anything but reading, and keeps bots to their accounts", 
 
     yield* connectors.update({ id: account, name: "Work", botIds: null, askFirst: false });
     assert.isNull(yield* use.review(leo, other));
+  }).pipe(Effect.provide(makeLayer())),
+);
+
+it.effect("finds login codes in connected mail, only for bots that may use the account", () =>
+  Effect.gen(function* () {
+    const connectors = yield* BotConnectors.BotConnectors;
+    const mailboxes = yield* VaultMailboxes.VaultMailboxes;
+    const mia = yield* makeBot("Mia");
+    const leo = yield* makeBot("Leo");
+    yield* connectors.saveKey({ apiKey: Redacted.make(KEY) });
+    yield* connect({ ...outlook, botIds: [mia.id] });
+    const find = (bot: Bot, sender: string) =>
+      mailboxes.findCode({ botId: bot.id, senders: [sender], since: 0, used: new Set() });
+
+    assert.deepEqual(yield* find(mia, "acme.com"), { found: true, code: "481920" });
+    assert.include((yield* Effect.flip(find(leo, "acme.com"))).message, "No mailbox is connected");
+
+    yield* connect({ ...outlook, app: "gmail", name: "Gmail" });
+    assert.deepEqual(yield* find(leo, "shop.example"), { found: true, code: "730164" });
   }).pipe(Effect.provide(makeLayer())),
 );

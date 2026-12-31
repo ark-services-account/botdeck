@@ -195,7 +195,7 @@ const make = Effect.gen(function* () {
     };
   });
 
-  const codeFor = Effect.fn("VaultUse.codeFor")(function* (item: VaultItem, key: string) {
+  const codeFor = Effect.fn("VaultUse.codeFor")(function* (bot: Bot, item: VaultItem, key: string) {
     if (!item.scanInbox) {
       return yield* refuse(
         "The person has not allowed looking in their inbox for this one. Ask them for the code with `request_secret` and pass its `secretRef`.",
@@ -210,15 +210,18 @@ const make = Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
     const { at, codes: used } = signIns.get(key) ?? { at: 0, codes: new Set<string>() };
     const since = Math.max(at - CLOCK_SLACK_MS, now - CODE_LOOKBACK_MS);
-    const search = yield* mailboxes.findCode({ senders, since, used });
+    const search = yield* mailboxes.findCode({ botId: bot.id, senders, since, used });
     if (search.found) {
       signIns.set(key, { at, codes: new Set([...used, search.code]) });
       return search.code;
     }
+    const missed =
+      search.unread.length === 0 ? "" : ` BotDeck could not read ${search.unread.join(", ")}.`;
     return yield* refuse(
-      search.otherSenders.length === 0
+      (search.otherSenders.length === 0
         ? "No code has arrived by email. Check that the site sent one, then try again, or ask the person with `request_secret` and pass its `secretRef`."
-        : `No code came from ${senders.join(", ")}, but something like one came from ${search.otherSenders.join(", ")}. If that is this site, ask the person to add it under "Codes also come from" in the Vault. Or ask them for the code with \`request_secret\` and pass its \`secretRef\`.`,
+        : `No code came from ${senders.join(", ")}, but something like one came from ${search.otherSenders.join(", ")}. If that is this site, ask the person to add it under "Codes also come from" in the Vault. Or ask them for the code with \`request_secret\` and pass its \`secretRef\`.`) +
+        missed,
     );
   });
 
@@ -266,7 +269,8 @@ const make = Effect.gen(function* () {
           case "code":
             return {
               field,
-              value: secretRef === undefined ? yield* codeFor(item, key) : yield* given(secretRef),
+              value:
+                secretRef === undefined ? yield* codeFor(bot, item, key) : yield* given(secretRef),
             };
         }
       }),

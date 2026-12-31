@@ -330,6 +330,8 @@ const layerBots = BotMessaging.layer.pipe(
 
 const layerVault = VaultUse.layer.pipe(
   Layer.provide(VaultMailboxes.layer),
+  Layer.provide(BotConnectors.layer),
+  Layer.provide(ComposioClient.layer),
   Layer.provide(SecretRequests.layer),
   Layer.provideMerge(BotVault.layer),
   Layer.provide(BotStore.layer),

@@ -49,7 +49,7 @@ Open **Vault** in the sidebar to save logins and bank cards for your bots. Then 
 - **Logins.** Enter the website of the sign-in page. The password is only typed there. Choose every bot or only some. Bots sign in without asking, so routines work while you are away. Tick **Ask me first** to approve each sign-in.
 - **Bank cards.** You approve every payment and see the site, the amount and the reason first. The amount is what the bot reports, so check the browser if you are unsure. If you leave the security code out, the bot asks you for it in a private card.
 - **Use email 2FA where available** makes the bot choose email when a site offers several ways to confirm.
-- **Allow to scan inbox** lets BotDeck find the code in a connected mailbox and type it in. Without it, the bot asks you for the code. Codes from an app or a text message always come from you.
+- **Allow to scan inbox** lets BotDeck find the code in your email and type it in. Without it, the bot asks you for the code. Codes from an app or a text message always come from you.
 
 BotDeck only accepts codes from the website's own email address. If a site sends them from another one, add it under **Codes also come from**. For a card, enter your bank's.
 
@@ -66,9 +66,11 @@ A login that is already in the Vault only gets its new password. It keeps its bo
 
 ### Connect a mailbox
 
-For Gmail, iCloud, Yahoo and most others, create an app password in your account's security settings and enter it under **Connect mailbox**.
+**Outlook, Microsoft 365 and Gmail.** Connect the account in [Connectors](#connectors). BotDeck then looks there for codes by itself, for the bots that may use that account. Those bots can also read the mailbox directly, codes included, whether or not **Allow to scan inbox** is ticked. To keep a mailbox from a bot, untick that bot in Connectors, or connect the mailbox in the Vault instead.
 
-Microsoft 365 needs an app registration in Microsoft Entra:
+**iCloud, Yahoo and most others.** Create an app password in your account's security settings and enter it under **Connect mailbox** in the Vault. This works for Gmail too. Bots cannot open a mailbox connected this way.
+
+**Microsoft 365 without Composio.** This needs an app registration in Microsoft Entra:
 
 1. Open the app, then **Authentication**. Add the platform **Mobile and desktop applications** with the address `http://localhost`.
 2. Under **API permissions**, add the delegated Microsoft Graph permission **Mail.Read**. Your organisation may need an administrator to approve it.

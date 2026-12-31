@@ -15,6 +15,8 @@ export const ConnectorAppSlug = TrimmedNonEmptyString.check(
   Schema.isMaxLength(100),
   Schema.isPattern(/^[a-z0-9_-]+$/i),
 );
+/** Apps whose accounts have a mailbox, which the server may look in for a login code. */
+export const CONNECTOR_MAIL_APPS: ReadonlyArray<string> = ["microsoft_365", "outlook", "gmail"];
 const connectorAppFields = {
   slug: ConnectorAppSlug,
   name: Schema.String,
