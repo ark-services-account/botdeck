@@ -9,6 +9,13 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.09",
+    date: "2026-12-31",
+    changes: [
+      "Bots now find emailed login codes in the Outlook, Microsoft 365 and Gmail accounts you connected in Connectors. You no longer need to connect the mailbox again in the Vault.",
+    ],
+  },
+  {
     version: "1.08",
     date: "2026-12-31",
     changes: [

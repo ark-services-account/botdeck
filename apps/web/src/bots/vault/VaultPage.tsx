@@ -1,4 +1,11 @@
-import type { EnvironmentId, VaultItem, VaultMailbox } from "@t3tools/contracts";
+import {
+  CONNECTOR_MAIL_APPS,
+  type ConnectorAccount,
+  type EnvironmentId,
+  type VaultItem,
+  type VaultMailbox,
+} from "@t3tools/contracts";
+import { Link } from "@tanstack/react-router";
 import {
   CreditCardIcon,
   KeyRoundIcon,
@@ -58,6 +65,9 @@ function Vault({ environmentId }: { environmentId: EnvironmentId }) {
   const live = useEnvironmentQuery(
     canManage ? serverEnvironment.vaultLive({ environmentId, input: {} }) : null,
   );
+  const connectors = useEnvironmentQuery(
+    canManage ? serverEnvironment.connectorsLive({ environmentId, input: {} }) : null,
+  );
   const removeItem = useAtomCommand(serverEnvironment.deleteVaultItem, { reportFailure: false });
   const removeMailbox = useAtomCommand(serverEnvironment.deleteVaultMailbox, {
     reportFailure: false,
@@ -103,7 +113,12 @@ function Vault({ environmentId }: { environmentId: EnvironmentId }) {
     [item.name, item.username, ...item.sites].some((text) => text.toLowerCase().includes(wanted)),
   );
   const folded = !unfolded && matching.length > LOGINS_FOLDED;
-  const wantsInbox = items.some(({ scanInbox }) => scanInbox) && mailboxes.length === 0;
+  // Without a Composio key no connected account works.
+  const mailAccounts = (connectors.data?.ready ? connectors.data.accounts : []).filter(({ app }) =>
+    CONNECTOR_MAIL_APPS.includes(app.slug),
+  );
+  const mailKnown = connectors.data !== null || connectors.error !== null;
+  const wantsInbox = mailKnown && items.some(({ scanInbox }) => scanInbox);
   return (
     <div className="flex flex-col gap-8">
       <p className="max-w-prose text-sm text-muted-foreground">
@@ -193,8 +208,8 @@ function Vault({ environmentId }: { environmentId: EnvironmentId }) {
         title={<T>Mailboxes for codes</T>}
         note={
           <T>
-            BotDeck looks here for a login code when you allow it on a login or card. Bots never see
-            your emails this way.
+            BotDeck looks here for a login code when you allow it on a login or card. Your Outlook
+            and Gmail accounts from Connectors are included.
           </T>
         }
         addLabel={<T>Connect mailbox</T>}
@@ -212,31 +227,86 @@ function Vault({ environmentId }: { environmentId: EnvironmentId }) {
           )
         }
       >
-        {mailboxes.map((mailbox) => (
-          <Row
-            key={mailbox.id}
-            icon={<MailIcon />}
-            title={mailbox.address}
-            line={mailbox.kind === "microsoft" ? "Microsoft 365" : "IMAP"}
-            actions={
-              <Button
-                size="icon-sm"
-                variant="ghost-destructive"
-                aria-label={gt`Remove ${{ address: mailbox.address }}`}
-                onClick={() => void disconnect(mailbox)}
-              >
-                <Trash2Icon />
-              </Button>
-            }
-          >
-            {mailbox.problem ? (
-              <p className="text-xs text-warning-foreground">{mailbox.problem}</p>
-            ) : null}
-          </Row>
-        ))}
+        {[
+          ...mailAccounts.map((account) => (
+            <MailAccountRow key={account.id} environmentId={environmentId} account={account} />
+          )),
+          ...mailboxes.map((mailbox) => (
+            <Row
+              key={mailbox.id}
+              icon={<MailIcon />}
+              title={mailbox.address}
+              line={mailbox.kind === "microsoft" ? "Microsoft 365" : "IMAP"}
+              actions={
+                <Button
+                  size="icon-sm"
+                  variant="ghost-destructive"
+                  aria-label={gt`Remove ${{ address: mailbox.address }}`}
+                  onClick={() => void disconnect(mailbox)}
+                >
+                  <Trash2Icon />
+                </Button>
+              }
+            >
+              {mailbox.problem ? (
+                <p className="text-xs text-warning-foreground">{mailbox.problem}</p>
+              ) : null}
+            </Row>
+          )),
+        ]}
       </VaultSection>
     </div>
   );
+}
+
+/** A mail account from Connectors. It is changed and disconnected there. */
+function MailAccountRow({
+  environmentId,
+  account,
+}: {
+  environmentId: EnvironmentId;
+  account: ConnectorAccount;
+}) {
+  return (
+    <Row
+      icon={<MailIcon />}
+      title={account.identity ?? account.name}
+      line={[account.app.name, account.name]
+        .filter((text, at, all) => all.indexOf(text) === at)
+        .join(" · ")}
+      actions={
+        <Button size="sm" variant="ghost" render={<Link to="/connectors" />}>
+          <T>Open Connectors</T>
+        </Button>
+      }
+    >
+      <span className="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <Badge size="sm" variant="secondary">
+          <BotsAllowed environmentId={environmentId} botIds={account.botIds} />
+        </Badge>
+        {account.status === "active" ? null : (
+          <Badge size="sm" variant="warning">
+            {account.status === "waiting" ? <T>Not signed in yet</T> : <T>Sign in again</T>}
+          </Badge>
+        )}
+      </span>
+    </Row>
+  );
+}
+
+function BotsAllowed({
+  environmentId,
+  botIds,
+}: {
+  environmentId: EnvironmentId;
+  botIds: VaultItem["botIds"];
+}) {
+  const names = useBotEntries().flatMap((entry) =>
+    entry.environmentId === environmentId && botIds?.includes(entry.bot.id) === true
+      ? [entry.bot.name]
+      : [],
+  );
+  return botIds === null ? <T>Every bot</T> : names.join(", ") || <T>No bot</T>;
 }
 
 function VaultSection({
@@ -335,11 +405,6 @@ function ItemRow({
 }) {
   const gt = useGT();
   const [now] = useState(() => new Date());
-  const names = useBotEntries().flatMap((entry) =>
-    entry.environmentId === environmentId && item.botIds?.includes(entry.bot.id) === true
-      ? [entry.bot.name]
-      : [],
-  );
   return (
     <Row
       icon={icon}
@@ -368,7 +433,7 @@ function ItemRow({
     >
       <span className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs text-muted-foreground">
         <Badge size="sm" variant="secondary">
-          {item.botIds === null ? <T>Every bot</T> : names.join(", ") || <T>No bot</T>}
+          <BotsAllowed environmentId={environmentId} botIds={item.botIds} />
         </Badge>
         {item.kind === "login" && item.askFirst ? (
           <Badge size="sm" variant="secondary">

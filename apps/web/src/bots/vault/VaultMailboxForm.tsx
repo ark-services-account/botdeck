@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Redacted from "effect/Redacted";
+import { Link } from "@tanstack/react-router";
 import { ExternalLinkIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
@@ -37,6 +38,18 @@ export function VaultMailboxForm({ environmentId }: { environmentId: Environment
             BotDeck reads it only when a site has just sent a login code, and marks nothing as read.
           </T>
         </DialogDescription>
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-pretty">
+          <span className="min-w-0 flex-1">
+            <T>Outlook, Microsoft 365 and Gmail are easier in Connectors: you only sign in.</T>
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link to="/connectors" onClick={closeBotDialog} />}
+          >
+            <T>Open Connectors</T>
+          </Button>
+        </p>
       </DialogHeader>
       {kind === "imap" ? (
         <ImapForm environmentId={environmentId} choice={choice} />

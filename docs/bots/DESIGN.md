@@ -126,7 +126,10 @@ hostile. `bot_vault` lists names (a few at a time, as an imported vault can hold
   rules say. The yes covers one card, site, amount and purpose for ten minutes. The amount is only
   what the bot claims, which is why there is no spending limit to switch the question off: it could
   not be enforced.
-- **Codes.** The server reads the mailbox itself and types the code in. The bot sees neither.
+- **Codes.** The server reads the mailbox itself and types the code in. The bot sees neither. It looks
+  in the Vault's mailboxes and in the connected mail accounts that bot may use. A bot can read those
+  accounts through their tools anyway, so this gives it nothing new, and only the Vault's own
+  mailboxes keep codes from a bot.
 - **At rest.** Secrets are encrypted with a key in the server's `secrets` folder. That protects a
   copy of the database, not a copy of the whole data folder, such as a backup. Clients can replace a
   secret but never read one.

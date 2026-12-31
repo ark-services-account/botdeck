@@ -211,8 +211,8 @@ export function VaultItemForm({
               label={<T>Allow to scan inbox</T>}
               hint={
                 <T>
-                  BotDeck finds the code in a mailbox you connect in the Vault. Without this, the
-                  bot asks you for it.
+                  BotDeck finds the code in your Outlook or Gmail from Connectors, or in a mailbox
+                  you add in the Vault. Without this, the bot asks you for it.
                 </T>
               }
             />

@@ -817,9 +817,7 @@ const layerBotKnowledge = Layer.mergeAll(
   BotMemory.layer,
   VaultMailboxes.layer.pipe(
     Layer.provideMerge(BotVault.layer),
-    Layer.provide(ServerSecretStore.layer),
-  ),
-  BotConnectors.layer.pipe(
+    Layer.provideMerge(BotConnectors.layer),
     Layer.provideMerge(ComposioClient.layer),
     Layer.provide(ServerSecretStore.layer),
   ),

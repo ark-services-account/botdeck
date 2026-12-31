@@ -87,7 +87,7 @@ const layerUse = VaultUse.layer.pipe(
         Effect.succeed(
           senders.includes("acme.com")
             ? { found: true, code: "481920" }
-            : { found: false, otherSenders: [] },
+            : { found: false, otherSenders: [], unread: [] },
         ),
     } as unknown as VaultMailboxes.VaultMailboxes["Service"]),
   ),

@@ -2,7 +2,9 @@
 // The server reads one-time codes from the person's mailbox itself. Neither a message nor a code
 // is given to a bot: the only way out of here is into a page, through `VaultUse`.
 import {
+  type BotId,
   BotsError,
+  CONNECTOR_MAIL_APPS,
   type VaultMailbox,
   type VaultMailboxConnectInput,
   type VaultMicrosoftFinishInput,
@@ -13,7 +15,6 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
@@ -25,8 +26,18 @@ import { ImapFlow } from "imapflow";
 import PostalMime from "postal-mime";
 import { getDomain } from "tldts";
 
+import * as BotConnectors from "../connectors/BotConnectors.ts";
+import * as ComposioClient from "../connectors/ComposioClient.ts";
 import * as BotVault from "./BotVault.ts";
 import { emailCode } from "./emailCode.ts";
+import {
+  type Email,
+  graphEmails,
+  graphMessagesUrl,
+  NEWEST,
+  plainText,
+  readConnected,
+} from "./mailMessages.ts";
 import { isUnder } from "./vaultSites.ts";
 
 const MICROSOFT = "https://login.microsoftonline.com";
@@ -34,23 +45,20 @@ const MICROSOFT_SCOPE = "openid profile email offline_access https://graph.micro
 /** Nothing listens here. The person copies the address their browser ends on. */
 const MICROSOFT_REDIRECT = "http://localhost";
 const SIGN_IN_TTL_MS = 15 * 60_000;
-const NEWEST = 15;
 const MESSAGE_BYTES_MAX = 512 * 1024;
 const READ_TIMEOUT = "20 seconds";
 /** An email often takes a while to arrive. Seconds between looks. */
 const WAITS = [0, 4, 5, 6, 8, 10, 12];
 
-interface Email {
-  readonly from: string;
-  readonly subject: string;
-  readonly text: string;
-  readonly receivedAt: number;
-}
-
 export type CodeSearch =
   | { readonly found: true; readonly code: string }
   /** `otherSenders`: hosts that sent something like a code meanwhile, but are not expected to. */
-  | { readonly found: false; readonly otherSenders: ReadonlyArray<string> };
+  | {
+      readonly found: false;
+      readonly otherSenders: ReadonlyArray<string>;
+      /** Mailboxes that could not be read, so the code may be there. */
+      readonly unread: ReadonlyArray<string>;
+    };
 
 export class VaultMailboxes extends Context.Service<
   VaultMailboxes,
@@ -62,8 +70,12 @@ export class VaultMailboxes extends Context.Service<
     readonly finishMicrosoft: (
       input: VaultMicrosoftFinishInput,
     ) => Effect.Effect<VaultMailbox, BotsError>;
-    /** Waits up to a minute for an unused code from one of `senders` that arrived after `since`. */
+    /**
+     * Waits up to a minute for an unused code from one of `senders` that arrived after `since`.
+     * Looks in the Vault's mailboxes and in the connected mail accounts this bot may use.
+     */
     readonly findCode: (input: {
+      readonly botId: BotId;
       readonly senders: ReadonlyArray<string>;
       readonly since: number;
       readonly used: ReadonlySet<string>;
@@ -85,25 +97,6 @@ const IdClaims = Schema.fromJsonString(
   }),
 );
 const decodeClaims = Schema.decodeUnknownEffect(IdClaims);
-const GraphMessages = Schema.Struct({
-  value: Schema.Array(
-    Schema.Struct({
-      subject: Schema.NullOr(Schema.String),
-      receivedDateTime: Schema.String,
-      from: Schema.optional(
-        Schema.NullOr(Schema.Struct({ emailAddress: Schema.Struct({ address: Schema.String }) })),
-      ),
-      body: Schema.Struct({ content: Schema.String }),
-    }),
-  ),
-});
-
-const plainText = (html: string) =>
-  html
-    .replaceAll(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, " ")
-    .replaceAll(/<[^>]+>/g, " ")
-    .replaceAll(/&(?:nbsp|#160);/gi, " ");
-
 /** Whether an address belongs to a site, as `no-reply@mail.acme.com` does to `login.acme.com`. */
 function isFrom(address: string, senders: ReadonlyArray<string>): boolean {
   const host = senderHost(address);
@@ -180,6 +173,8 @@ const readImap = (access: ImapAccess, since: number) =>
 
 const make = Effect.gen(function* () {
   const vault = yield* BotVault.BotVault;
+  const connectors = yield* BotConnectors.BotConnectors;
+  const composio = yield* ComposioClient.ComposioClient;
   const http = yield* HttpClient.HttpClient;
   const random = yield* SecureRandom.SecureRandom;
   const digest = yield* Digest.Digest;
@@ -231,16 +226,8 @@ const make = Effect.gen(function* () {
         problem: null,
       });
     }
-    const url = new URL("https://graph.microsoft.com/v1.0/me/messages");
-    url.searchParams.set("$top", String(NEWEST));
-    url.searchParams.set("$select", "subject,from,receivedDateTime,body");
-    url.searchParams.set("$orderby", "receivedDateTime desc");
-    url.searchParams.set(
-      "$filter",
-      `receivedDateTime ge ${DateTime.formatIso(DateTime.makeUnsafe(since))}`,
-    );
     const response = yield* http.execute(
-      HttpClientRequest.get(url).pipe(
+      HttpClientRequest.get(graphMessagesUrl(since)).pipe(
         HttpClientRequest.bearerToken(token.access_token),
         HttpClientRequest.setHeader("prefer", 'outlook.body-content-type="text"'),
       ),
@@ -248,63 +235,87 @@ const make = Effect.gen(function* () {
     if (response.status !== 200) {
       return yield* refuse("Microsoft did not let BotDeck read this mailbox.");
     }
-    const { value } = yield* HttpClientResponse.schemaBodyJson(GraphMessages)(response);
-    return value.map((message): Email => ({
-      from: message.from?.emailAddress.address ?? "",
-      subject: message.subject ?? "",
-      text: message.body.content,
-      receivedAt: Date.parse(message.receivedDateTime),
-    }));
+    return yield* graphEmails(yield* response.json);
   });
 
   const isBotsError = Schema.is(BotsError);
-  /** One mailbox that cannot be read is noted on it, and the others are still looked in. */
-  const readAll = Effect.fnUntraced(function* (since: number) {
-    const mailboxes = yield* vault.openMailboxes();
-    const read = yield* Effect.forEach(
-      mailboxes,
-      ({ mailbox, access }) =>
-        (access.kind === "imap"
-          ? readImap(access, since)
-          : readMicrosoft(mailbox, access, since)
-        ).pipe(
-          Effect.timeout(READ_TIMEOUT),
-          Effect.matchEffect({
-            onSuccess: (emails) =>
-              Effect.as(
-                mailbox.problem === null
-                  ? Effect.void
-                  : vault.updateMailbox(mailbox.id, { problem: null }),
-                emails,
-              ),
-            onFailure: (cause) => {
-              const problem = isBotsError(cause) ? cause.message : "The mailbox did not answer.";
-              return Effect.as(
-                mailbox.problem === problem
-                  ? Effect.void
-                  : vault.updateMailbox(mailbox.id, { problem }),
-                null,
-              );
+  const readConnector = Effect.fnUntraced(function* (
+    { account, user, accountId }: BotConnectors.ConnectorUseOf,
+    since: number,
+  ) {
+    const get = (url: string) =>
+      Effect.filterOrFail(
+        composio.read({ user, accountId, url }),
+        (answer) => answer !== null,
+        () => refuse(`${account.app.name} did not let BotDeck read this mailbox.`),
+      );
+    return yield* readConnected(account.app.slug, get, since);
+  });
+
+  /** One mailbox that cannot be read is noted, and the others are still looked in. */
+  const readAll = Effect.fnUntraced(function* (botId: BotId, since: number) {
+    const saved = (yield* vault.openMailboxes()).map(({ mailbox, access }) => ({
+      name: "a mailbox in the Vault",
+      read: (access.kind === "imap"
+        ? readImap(access, since)
+        : readMicrosoft(mailbox, access, since)
+      ).pipe(Effect.timeout(READ_TIMEOUT)),
+      note: (problem: string | null) =>
+        mailbox.problem === problem ? Effect.void : vault.updateMailbox(mailbox.id, { problem }),
+    }));
+    // Only accounts this bot may use, so choosing an account's bots holds here as well.
+    const connected = (yield* Effect.forEach(
+      (yield* connectors.listFor(botId)).filter(({ app }) =>
+        CONNECTOR_MAIL_APPS.includes(app.slug),
+      ),
+      ({ id }) => connectors.findFor(botId, id),
+    )).flatMap((found) =>
+      found === null
+        ? []
+        : [
+            {
+              name: `${JSON.stringify(found.account.name)} in Connectors`,
+              read: readConnector(found, since).pipe(Effect.timeout(READ_TIMEOUT)),
+              note: () => Effect.void,
             },
-          }),
-        ),
+          ],
+    );
+    const mailboxes = [...saved, ...connected];
+    if (mailboxes.length === 0) {
+      return yield* refuse(
+        "No mailbox is connected that you may use. The person can connect Outlook or Gmail in Connectors, or another mailbox in the Vault.",
+      );
+    }
+    const looked = yield* Effect.forEach(
+      mailboxes,
+      ({ name, read, note }) =>
+        Effect.matchEffect(read, {
+          onSuccess: (emails) => Effect.as(note(null), { name, emails }),
+          onFailure: (cause) =>
+            Effect.as(note(isBotsError(cause) ? cause.message : "The mailbox did not answer."), {
+              name,
+              emails: null,
+            }),
+        }),
       { concurrency: "unbounded" },
     );
-    if (read.length === 0) {
-      return yield* refuse("No mailbox is connected. The person can connect one in the Vault.");
+    const unread = looked.flatMap(({ name, emails }) => (emails === null ? [name] : []));
+    if (unread.length === looked.length) {
+      return yield* refuse(
+        `Could not read ${unread.join(", ")}. The person may have to connect it again.`,
+      );
     }
-    if (read.every((emails) => emails === null)) {
-      return yield* refuse("No connected mailbox could be read. The Vault says why.");
-    }
-    return read.flatMap((emails) => emails ?? []);
+    return { emails: looked.flatMap(({ emails }) => emails ?? []), unread };
   }, reading.withPermit);
 
   const findCode: VaultMailboxes["Service"]["findCode"] = Effect.fn("VaultMailboxes.findCode")(
-    function* ({ senders, since, used }) {
+    function* ({ botId, senders, since, used }) {
       let otherSenders: ReadonlyArray<string> = [];
+      let unread: ReadonlyArray<string> = [];
       for (const seconds of WAITS) {
         yield* Effect.sleep(`${seconds} seconds`);
-        const withCode = (yield* readAll(since))
+        const looked = yield* readAll(botId, since);
+        const withCode = looked.emails
           .toSorted((left, right) => right.receivedAt - left.receivedAt)
           .flatMap((email) => {
             const code = emailCode(email);
@@ -313,8 +324,9 @@ const make = Effect.gen(function* () {
         const match = withCode.find(({ from }) => isFrom(from, senders));
         if (match !== undefined) return { found: true, code: match.code };
         otherSenders = [...new Set(withCode.flatMap(({ from }) => senderHost(from) ?? []))];
+        unread = looked.unread;
       }
-      return { found: false, otherSenders };
+      return { found: false, otherSenders, unread };
     },
   );
 
