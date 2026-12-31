@@ -241,3 +241,55 @@ it.effect("lets only the chosen bots use an item, and asks for every payment", (
     assert.isNotNull(yield* use.review(asMia, pay));
   }).pipe(Effect.provide(layerUse)),
 );
+
+it.effect("imports logins, and only replaces the password of one it has", () =>
+  Effect.gen(function* () {
+    const vault = yield* BotVault.BotVault;
+    const mia = yield* makeBot("Mia");
+    const saved = yield* vault.save({ ...login, botIds: [mia.id], askFirst: true });
+    const row = (name: string, site: string, username: string, password: string) => ({
+      name,
+      site,
+      username,
+      password: Redacted.make(password),
+    });
+    const result = yield* vault.importLogins({
+      botIds: null,
+      useEmailCode: true,
+      scanInbox: false,
+      askFirst: false,
+      logins: [
+        row("Other name", "https://www.acme.com", "Mia@example.com", "new password"),
+        row("Shop", "https://shop.example.com", "mia", "shop password"),
+        row("Router", "http://router", "admin", "router password"),
+      ],
+    });
+    assert.deepEqual(result, { added: 1, updated: 1, skipped: ["Router"] });
+    const { items } = yield* vault.list();
+    assert.deepEqual(
+      items.map(({ name, botIds }) => [name, botIds]),
+      [
+        ["Acme", [mia.id]],
+        ["Shop", null],
+      ],
+    );
+    assert.deepEqual(yield* vault.open(saved.id), { kind: "login", password: "new password" });
+    assert.deepEqual(yield* vault.open(items[1]!.id), { kind: "login", password: "shop password" });
+
+    // Too many changes nothing.
+    const many = Array.from({ length: 999 }, (_, index) =>
+      row(`Site ${index}`, `https://site${index}.example.com`, "mia", "x"),
+    );
+    const full = yield* Effect.flip(
+      vault.importLogins({
+        botIds: null,
+        useEmailCode: true,
+        scanInbox: false,
+        askFirst: false,
+        logins: many,
+      }),
+    );
+    assert.strictEqual(full.code, "limit");
+    assert.lengthOf((yield* vault.list()).items, 2);
+  }).pipe(Effect.provide(layerVault)),
+);

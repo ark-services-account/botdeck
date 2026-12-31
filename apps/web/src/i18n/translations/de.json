@@ -9513,8 +9513,41 @@
     ". Schalte dies ein, um auf diesem Gerät nach jedem Update zu sehen, was sich geändert hat."
   ],
   "19356f639dec86c8": "Neuigkeiten nach jedem Update anzeigen",
+  "a9e34d282078bc42": "Diese Datei ist zu groß für einen Passwortexport.",
+  "714425b69fc59212": "Das ist kein Passwortexport. Er braucht Spalten für Website, Benutzername und Passwort.",
+  "97abac1cf13fa827": "In dieser Datei sind keine Website-Logins.",
+  "7e65848dcdad608d": [
+    "Diese Datei enthält mehr als ",
+    ["limit"],
+    " Logins. Teile sie in kleinere Dateien auf."
+  ],
+  "03124bec915d7797": "CSV-Datei",
+  "343e7ca7b21075f4": "Wähle mindestens ein Login aus.",
   "3daec6aee37493f1": "Gib einen Namen ein.",
   "8b485b8dba29e1bd": "Wähle mindestens einen Bot aus.",
+  "6c7a09486222a247": "Logins suchen",
+  "c22d2174787ad73e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Ein Eintrag wurde ausgelassen, weil er zu einer App gehört oder kein Passwort hat.",
+        "other": "Einige Einträge wurden ausgelassen, weil sie zu Apps gehören oder kein Passwort haben."
+      }
+    ]
+  ],
+  "5ba66215fa72758a": [["count"], " importieren"],
+  "5158194d56e15273": "Logins importieren",
+  "56aa508b2ad7a818": "Öffne in Chrome den Google Passwortmanager, dann die Einstellungen, und lade deine Passwörter herunter. Exporte aus anderen Browsern und Passwortmanagern funktionieren auch.",
+  "819c82e2cced5e2a": "CSV-Datei auswählen",
+  "b1877b4748b5e25c": "Welche Logins importiert werden, wählst du im nächsten Schritt.",
+  "6b4a53c91664aac0": "Logins auswählen",
+  "31e564fb446e9324": "Entferne den Haken bei allem, was deine Bots nicht brauchen, etwa deiner Bank oder privaten E-Mails.",
+  "cfbb926b9e403aa0": "Alle Treffer auswählen",
+  "4fd114e9b2bfae99": "Keine passenden Logins.",
+  "9bae1d51015cffd6": "Zweites Passwort",
+  "184b361f54d2f222": "Aktualisiert Passwort",
+  "547307e2c65efe27": "Diese sind schon im Tresor. Sie behalten ihre Bots und Einstellungen.",
   "0b8e7ef868eda900": "Füge die Website hinzu, für die dieses Login gilt.",
   "8c6b72ea042a260e": "Gib das Passwort ein.",
   "22d69acbbe86dbeb": "Gib das Ablaufdatum als MM/JJ ein.",
@@ -9548,6 +9581,28 @@
   "50af133528277374": "BotDeck findet den Code in einem Postfach, das du im Tresor verbindest. Sonst fragt dich der Bot danach.",
   "1d0c2531ceb79950": "Mich zuerst fragen",
   "b626f29ecd8c5826": "Du genehmigst jede Anmeldung. Routinen warten so lange.",
+  "f19937a4fa51f45a": "Import abgeschlossen",
+  "a77787738af2be30": [
+    "Hinzugefügt: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Aktualisierte Passwörter: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "8936904980e7a73a": "Lösche jetzt die CSV-Datei und leere deinen Papierkorb. Wer sie öffnet, kann alle Passwörter darin lesen.",
+  "f1a680c30b4cac3d": [
+    "Ausgelassen, weil die Adresse keine öffentliche Website ist: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "82a6792483bd7f3c": "Lass den Sicherheitscode leer, um den gespeicherten zu behalten.",
   "c3f48da2a1a5808d": "Ohne Sicherheitscode fragt dich der Bot bei jeder Zahlung danach.",
   "cc7513dca141d56b": "Gespeicherten Sicherheitscode entfernen",
@@ -18619,6 +18674,7 @@
   "7527989fbbc8b89a": "Löschen nicht möglich",
   "788425088d401797": ["Nicht mehr in ", ["address"], " nach Codes suchen?"],
   "6fbd7c3d6d187f91": "Das Postfach konnte nicht entfernt werden",
+  "557302853a6fc25b": ["Alle ", ["count"], " anzeigen"],
   "a7c6e72e54028a19": [["address"], " entfernen"],
   "14a39be35c81d2ac": "Du kannst diesen Tresor nicht sehen",
   "88c55d9f7f8ef579": "Diese Sitzung darf nur lesen. Melde dich als Eigentümer an, um den Tresor zu öffnen.",
@@ -18626,6 +18682,7 @@
   "cd2de64d691148e9": "Damit melden sich Bots im Browser an und bezahlen. Sie sehen nie ein Passwort oder eine Kartennummer: BotDeck gibt sie für sie ein. Ein Passwort geht nur an die Website, für die du es gespeichert hast.",
   "e464d25e063d7cc7": "Logins",
   "3ab22d7f1ab923e3": "Login hinzufügen",
+  "016662fc1161a692": "CSV importieren",
   "cb946b48d9b1d7cd": "Noch keine Logins.",
   "5103290e622a01b3": "Bankkarten",
   "157634d7e619b1c5": "Ein Bot fragt dich vor jeder Zahlung.",

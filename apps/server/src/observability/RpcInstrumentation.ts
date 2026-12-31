@@ -145,6 +145,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.botsVaultSubscribe]: "bots",
   [WS_METHODS.botsVaultSave]: "bots",
   [WS_METHODS.botsVaultDelete]: "bots",
+  [WS_METHODS.botsVaultImport]: "bots",
   [WS_METHODS.botsVaultMailboxConnect]: "bots",
   [WS_METHODS.botsVaultMailboxDelete]: "bots",
   [WS_METHODS.botsVaultMicrosoftStart]: "bots",

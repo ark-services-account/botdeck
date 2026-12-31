@@ -413,12 +413,19 @@ function CardFields({
   );
 }
 
-function WhoCanUse({
+type Access = Pick<Draft, "everyBot" | "botIds">;
+
+export function WhoCanUse({
   environmentId,
   draft,
   patch,
   saving,
-}: FieldsProps & { environmentId: EnvironmentId }) {
+}: {
+  environmentId: EnvironmentId;
+  draft: Access;
+  patch: (change: Partial<Access>) => void;
+  saving: boolean;
+}) {
   const bots = useBotEntries().filter((entry) => entry.environmentId === environmentId);
   return (
     <fieldset className="flex flex-col gap-3" disabled={saving}>
@@ -458,7 +465,7 @@ function WhoCanUse({
   );
 }
 
-function Tick({
+export function Tick({
   checked,
   disabled,
   onChange,

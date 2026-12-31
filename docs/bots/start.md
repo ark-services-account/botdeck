@@ -55,6 +55,15 @@ BotDeck only accepts codes from the website's own email address. If a site sends
 
 General chats cannot use the vault, only bots can. BotDeck never shows a saved password again, so keep your own copy. Backups include the vault and its key, so protect them like passwords.
 
+### Import passwords from Chrome
+
+1. In Chrome, open **Google Password Manager**, then **Settings**, and choose **Download file** beside **Export passwords**.
+2. In the Vault choose **Import CSV** and pick the file. CSV files from Edge, Firefox, Safari, Bitwarden and 1Password work too.
+3. Untick any login your bots do not need, and choose which bots may use the rest.
+4. Delete the CSV file. Anyone who opens it can read every password in it.
+
+A login that is already in the Vault only gets its new password. It keeps its bots and settings. App passwords, passkeys and notes are not imported, and Chrome does not export bank cards.
+
 ### Connect a mailbox
 
 For Gmail, iCloud, Yahoo and most others, create an app password in your account's security settings and enter it under **Connect mailbox**.

@@ -2,7 +2,10 @@ import {
   type BotId,
   type BotsAck,
   BotsError,
+  VAULT_ITEMS_MAX,
   type VaultDeleteInput,
+  type VaultImportInput,
+  type VaultImportResult,
   VaultItem,
   VaultItemId,
   VaultMailbox,
@@ -28,7 +31,6 @@ import * as BotDatabase from "../BotDatabase.ts";
 import { cardBrand, cardDigits } from "./vaultCards.ts";
 import { vaultSite } from "./vaultSites.ts";
 
-const ITEMS_MAX = 300;
 const MAILBOXES_MAX = 10;
 const NONCE_BYTES = 12;
 
@@ -64,6 +66,8 @@ export class BotVault extends Context.Service<
     readonly list: () => Effect.Effect<VaultSnapshot, BotsError>;
     readonly subscribe: () => Stream.Stream<VaultSnapshot, BotsError>;
     readonly save: (input: VaultSaveInput) => Effect.Effect<VaultItem, BotsError>;
+    /** All of them or, when one fails, none. */
+    readonly importLogins: (input: VaultImportInput) => Effect.Effect<VaultImportResult, BotsError>;
     readonly delete: (input: VaultDeleteInput) => Effect.Effect<BotsAck, BotsError>;
 
     /** The item as it is now, if this bot may use it. */
@@ -93,12 +97,21 @@ export class BotVault extends Context.Service<
 export const mayUse = (item: VaultItem, botId: BotId) =>
   item.botIds === null || item.botIds.includes(botId);
 
+const isLoginFor = (item: VaultItem, site: string, username: string) =>
+  item.kind === "login" &&
+  item.sites.includes(site) &&
+  item.username.toLowerCase() === username.toLowerCase();
+
 const encodeItem = Schema.encodeEffect(Schema.fromJsonString(VaultItem));
 const decodeItems = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Struct({ item: Schema.fromJsonString(VaultItem) })),
 );
 const decodeMailboxes = Schema.decodeUnknownEffect(Schema.Array(VaultMailbox));
 const isBotsError = Schema.is(BotsError);
+const vaultFull = new BotsError({
+  code: "limit",
+  message: `The vault holds up to ${VAULT_ITEMS_MAX} items. Delete some or import fewer.`,
+});
 const failingWith = (message: string) =>
   Effect.mapError((cause: unknown) =>
     isBotsError(cause) ? cause : new BotsError({ code: "internal", message, cause }),
@@ -244,15 +257,23 @@ const make = Effect.gen(function* () {
     return yield* itemBox.open(id, row.sealed);
   }, failingWith("This saved item could not be opened. Save its password or number again."));
 
+  const write = Effect.fnUntraced(function* (item: VaultItem, secrets: VaultSecrets) {
+    const details = yield* encodeItem(item);
+    const sealed = yield* itemBox.seal(item.id, secrets);
+    yield* sql`
+      INSERT INTO bot_vault_items (item_id, details_json, sealed)
+      VALUES (${item.id}, ${details}, ${sealed})
+      ON CONFLICT (item_id) DO UPDATE SET
+        details_json = excluded.details_json, sealed = excluded.sealed
+    `;
+  });
+
   const save: BotVault["Service"]["save"] = Effect.fn("BotVault.save")(
     function* (input) {
       const previous = input.id === undefined ? null : yield* find(input.id);
       if (input.id !== undefined && previous?.kind !== input.kind) return yield* notFound;
-      if (previous === null && (yield* items()).length >= ITEMS_MAX) {
-        return yield* new BotsError({
-          code: "limit",
-          message: `The vault holds up to ${ITEMS_MAX} items. Delete one first.`,
-        });
+      if (previous === null && (yield* items()).length >= VAULT_ITEMS_MAX) {
+        return yield* vaultFull;
       }
       const secrets = yield* nextSecrets(
         input,
@@ -299,17 +320,57 @@ const make = Effect.gen(function* () {
           hasSecurityCode: securityCode !== null,
         };
       }
-      const details = yield* encodeItem(item);
-      const sealed = yield* itemBox.seal(item.id, secrets);
-      yield* sql`
-        INSERT INTO bot_vault_items (item_id, details_json, sealed)
-        VALUES (${item.id}, ${details}, ${sealed})
-        ON CONFLICT (item_id) DO UPDATE SET
-          details_json = excluded.details_json, sealed = excluded.sealed
-      `;
+      yield* write(item, secrets);
       return item;
     },
     failingWith("Could not save this to the vault."),
+    announced,
+  );
+
+  const importLogins: BotVault["Service"]["importLogins"] = Effect.fn("BotVault.importLogins")(
+    function* ({ logins, ...rules }) {
+      const saved = yield* items();
+      const savedAt = yield* now;
+      const skipped: Array<string> = [];
+      let updated = 0;
+      let added = 0;
+      for (const { name, site: address, username, password } of logins) {
+        const site = vaultSite(address);
+        if (site === null) {
+          skipped.push(name);
+          continue;
+        }
+        const index = saved.findIndex((item) => isLoginFor(item, site, username));
+        const existing = saved[index];
+        const item: VaultItem =
+          existing === undefined
+            ? {
+                ...rules,
+                kind: "login",
+                id: VaultItemId.make(`vault:${yield* random.uuidV4()}`),
+                name,
+                sites: [site],
+                username,
+                codeSenders: [],
+                createdAt: savedAt,
+                updatedAt: savedAt,
+                lastUsedAt: null,
+              }
+            : { ...existing, updatedAt: savedAt };
+        if (existing === undefined) {
+          if (saved.length >= VAULT_ITEMS_MAX) return yield* vaultFull;
+          saved.push(item);
+          added += 1;
+        } else {
+          saved[index] = item;
+          updated += 1;
+        }
+        yield* write(item, { kind: "login", password: Redacted.value(password) });
+      }
+      return { added, updated, skipped };
+    },
+    sql.withTransaction,
+    failingWith("Could not import these logins. Nothing was saved."),
     announced,
   );
 
@@ -404,6 +465,7 @@ const make = Effect.gen(function* () {
     list,
     subscribe,
     save,
+    importLogins,
     delete: remove,
     findFor,
     open,

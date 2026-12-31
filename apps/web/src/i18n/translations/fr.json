@@ -9483,8 +9483,41 @@
     ". Activez cette option pour voir sur cet appareil ce qui a changé après chaque mise à jour."
   ],
   "19356f639dec86c8": "Afficher les nouveautés après chaque mise à jour",
+  "a9e34d282078bc42": "Ce fichier est trop volumineux pour un export de mots de passe.",
+  "714425b69fc59212": "Ce n'est pas un export de mots de passe. Il faut des colonnes pour le site web, le nom d'utilisateur et le mot de passe.",
+  "97abac1cf13fa827": "Ce fichier ne contient aucun identifiant de site web.",
+  "7e65848dcdad608d": [
+    "Ce fichier contient plus de ",
+    ["limit"],
+    " identifiants. Divisez-le en fichiers plus petits."
+  ],
+  "03124bec915d7797": "Fichier CSV",
+  "343e7ca7b21075f4": "Choisissez au moins un identifiant.",
   "3daec6aee37493f1": "Donnez-lui un nom.",
   "8b485b8dba29e1bd": "Choisissez au moins un bot.",
+  "6c7a09486222a247": "Rechercher des identifiants",
+  "c22d2174787ad73e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Une entrée a été ignorée, car elle concerne une application ou n'a pas de mot de passe.",
+        "other": "Certaines entrées ont été ignorées, car elles concernent des applications ou n'ont pas de mot de passe."
+      }
+    ]
+  ],
+  "5ba66215fa72758a": ["Importer ", ["count"]],
+  "5158194d56e15273": "Importer des identifiants",
+  "56aa508b2ad7a818": "Dans Chrome, ouvrez le Gestionnaire de mots de passe de Google, puis Paramètres, et téléchargez vos mots de passe. Les exports d'autres navigateurs et gestionnaires de mots de passe fonctionnent aussi.",
+  "819c82e2cced5e2a": "Choisir un fichier CSV",
+  "b1877b4748b5e25c": "Vous choisirez ensuite les identifiants à importer.",
+  "6b4a53c91664aac0": "Choisir les identifiants",
+  "31e564fb446e9324": "Décochez ce dont vos bots n'ont pas besoin, comme votre banque ou votre messagerie personnelle.",
+  "cfbb926b9e403aa0": "Sélectionner tous les résultats",
+  "4fd114e9b2bfae99": "Aucun identifiant ne correspond.",
+  "9bae1d51015cffd6": "Deuxième mot de passe",
+  "184b361f54d2f222": "Met à jour le mot de passe",
+  "547307e2c65efe27": "Ils sont déjà dans le Coffre. Ils gardent leurs bots et leurs réglages.",
   "0b8e7ef868eda900": "Ajoutez le site web de cet identifiant.",
   "8c6b72ea042a260e": "Saisissez le mot de passe.",
   "22d69acbbe86dbeb": "Saisissez la date d'expiration au format MM/AA.",
@@ -9518,6 +9551,28 @@
   "50af133528277374": "BotDeck trouve le code dans une boîte mail que vous connectez dans le Coffre. Sinon, le bot vous le demande.",
   "1d0c2531ceb79950": "Me demander d'abord",
   "b626f29ecd8c5826": "Vous approuvez chaque connexion. Les routines attendent votre accord.",
+  "f19937a4fa51f45a": "Import terminé",
+  "a77787738af2be30": [
+    "Ajoutés : ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Mots de passe mis à jour : ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "8936904980e7a73a": "Supprimez maintenant le fichier CSV et videz votre corbeille. Toute personne qui l'ouvre peut lire tous les mots de passe qu'il contient.",
+  "f1a680c30b4cac3d": [
+    "Ignorés, car l'adresse n'est pas un site web public : ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "82a6792483bd7f3c": "Laissez le code de sécurité vide pour garder celui enregistré.",
   "c3f48da2a1a5808d": "Sans code de sécurité, le bot vous le demande à chaque paiement.",
   "cc7513dca141d56b": "Supprimer le code de sécurité enregistré",
@@ -18620,6 +18675,7 @@
   "7527989fbbc8b89a": "Suppression impossible",
   "788425088d401797": ["Ne plus chercher de codes dans ", ["address"], " ?"],
   "6fbd7c3d6d187f91": "Impossible de retirer la boîte mail",
+  "557302853a6fc25b": ["Tout afficher (", ["count"], ")"],
   "a7c6e72e54028a19": ["Retirer ", ["address"]],
   "14a39be35c81d2ac": "Vous ne pouvez pas voir ce coffre",
   "88c55d9f7f8ef579": "Cette session est en lecture seule. Connectez-vous en tant que propriétaire pour ouvrir le coffre.",
@@ -18627,6 +18683,7 @@
   "cd2de64d691148e9": "Les bots s'en servent pour se connecter et payer dans le navigateur. Ils ne voient jamais un mot de passe ni un numéro de carte : BotDeck les saisit pour eux. Un mot de passe ne va qu'au site web pour lequel vous l'avez enregistré.",
   "e464d25e063d7cc7": "Identifiants",
   "3ab22d7f1ab923e3": "Ajouter un identifiant",
+  "016662fc1161a692": "Importer un CSV",
   "cb946b48d9b1d7cd": "Aucun identifiant pour l'instant.",
   "5103290e622a01b3": "Cartes bancaires",
   "157634d7e619b1c5": "Un bot vous demande avant chaque paiement.",

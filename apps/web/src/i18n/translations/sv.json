@@ -9375,8 +9375,41 @@
     ". Slå på för att se på den här enheten vad som har ändrats efter varje uppdatering."
   ],
   "19356f639dec86c8": "Visa nyheter efter varje uppdatering",
+  "a9e34d282078bc42": "Filen är för stor för att vara en lösenordsexport.",
+  "714425b69fc59212": "Det är inte en lösenordsexport. Den behöver kolumner för webbplats, användarnamn och lösenord.",
+  "97abac1cf13fa827": "Det finns inga inloggningar till webbplatser i filen.",
+  "7e65848dcdad608d": [
+    "Filen har fler än ",
+    ["limit"],
+    " inloggningar. Dela upp den i mindre filer."
+  ],
+  "03124bec915d7797": "CSV-fil",
+  "343e7ca7b21075f4": "Välj minst en inloggning.",
   "3daec6aee37493f1": "Ge det ett namn.",
   "8b485b8dba29e1bd": "Välj minst en bot.",
+  "6c7a09486222a247": "Sök inloggningar",
+  "c22d2174787ad73e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "En post utelämnades eftersom den gäller en app eller saknar lösenord.",
+        "other": "Några poster utelämnades eftersom de gäller appar eller saknar lösenord."
+      }
+    ]
+  ],
+  "5ba66215fa72758a": ["Importera ", ["count"]],
+  "5158194d56e15273": "Importera inloggningar",
+  "56aa508b2ad7a818": "Öppna Google Lösenordshanteraren i Chrome, sedan Inställningar, och ladda ner dina lösenord. Exporter från andra webbläsare och lösenordshanterare fungerar också.",
+  "819c82e2cced5e2a": "Välj CSV-fil",
+  "b1877b4748b5e25c": "I nästa steg väljer du vilka inloggningar som ska importeras.",
+  "6b4a53c91664aac0": "Välj inloggningar",
+  "31e564fb446e9324": "Avmarkera det som dina botar inte behöver, till exempel din bank eller privata e-post.",
+  "cfbb926b9e403aa0": "Markera alla träffar",
+  "4fd114e9b2bfae99": "Inga inloggningar matchar.",
+  "9bae1d51015cffd6": "Andra lösenordet",
+  "184b361f54d2f222": "Uppdaterar lösenordet",
+  "547307e2c65efe27": "De här finns redan i valvet. De behåller sina botar och inställningar.",
   "0b8e7ef868eda900": "Lägg till webbplatsen som inloggningen gäller.",
   "8c6b72ea042a260e": "Ange lösenordet.",
   "22d69acbbe86dbeb": "Ange utgångsdatumet som MM/ÅÅ.",
@@ -9410,6 +9443,28 @@
   "50af133528277374": "BotDeck hittar koden i en brevlåda som du ansluter i valvet. Annars frågar boten dig efter den.",
   "1d0c2531ceb79950": "Fråga mig först",
   "b626f29ecd8c5826": "Du godkänner varje inloggning. Rutiner väntar tills du gör det.",
+  "f19937a4fa51f45a": "Importen är klar",
+  "a77787738af2be30": [
+    "Tillagda: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Uppdaterade lösenord: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "8936904980e7a73a": "Ta nu bort CSV-filen och töm papperskorgen. Den som öppnar filen kan läsa alla lösenord i den.",
+  "f1a680c30b4cac3d": [
+    "Utelämnade eftersom adressen inte är en offentlig webbplats: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "82a6792483bd7f3c": "Lämna säkerhetskoden tom för att behålla den sparade.",
   "c3f48da2a1a5808d": "Utan säkerhetskod frågar boten dig efter den vid varje betalning.",
   "cc7513dca141d56b": "Ta bort den sparade säkerhetskoden",
@@ -18427,6 +18482,7 @@
   "7527989fbbc8b89a": "Det gick inte att ta bort",
   "788425088d401797": ["Sluta leta efter koder i ", ["address"], "?"],
   "6fbd7c3d6d187f91": "Det gick inte att ta bort brevlådan",
+  "557302853a6fc25b": ["Visa alla ", ["count"]],
   "a7c6e72e54028a19": ["Ta bort ", ["address"]],
   "14a39be35c81d2ac": "Du kan inte se det här valvet",
   "88c55d9f7f8ef579": "Den här sessionen kan bara läsa. Logga in som ägare för att öppna valvet.",
@@ -18434,6 +18490,7 @@
   "cd2de64d691148e9": "Botar använder detta för att logga in och betala i webbläsaren. De ser aldrig ett lösenord eller kortnummer: BotDeck skriver in det åt dem. Ett lösenord går bara till webbplatsen du sparade det för.",
   "e464d25e063d7cc7": "Inloggningar",
   "3ab22d7f1ab923e3": "Lägg till inloggning",
+  "016662fc1161a692": "Importera CSV",
   "cb946b48d9b1d7cd": "Inga inloggningar än.",
   "5103290e622a01b3": "Bankkort",
   "157634d7e619b1c5": "En bot frågar dig före varje betalning.",

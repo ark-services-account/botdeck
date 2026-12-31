@@ -9,6 +9,13 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.07",
+    date: "2026-12-30",
+    changes: [
+      "Import your saved passwords into the Vault from a CSV file, such as the one Chrome exports. Pick which logins to bring in and which bots may use them.",
+    ],
+  },
+  {
     version: "1.06",
     date: "2026-12-29",
     changes: [

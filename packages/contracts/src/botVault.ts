@@ -13,7 +13,11 @@ export const VaultMailboxId = TrimmedNonEmptyString.pipe(Schema.brand("VaultMail
 export type VaultMailboxId = typeof VaultMailboxId.Type;
 
 const VAULT_SITES_MAX = 10;
-const VaultLine = Schema.String.check(Schema.isMaxLength(200));
+/** How many items the vault holds, and so how many logins one import takes. */
+export const VAULT_ITEMS_MAX = 1_000;
+export const VAULT_USERNAME_MAX = 200;
+export const VAULT_PASSWORD_MAX = 1_000;
+const VaultLine = Schema.String.check(Schema.isMaxLength(VAULT_USERNAME_MAX));
 const VaultName = TrimmedNonEmptyString.check(Schema.isMaxLength(80));
 /** A host such as `linkedin.com`. It stands for itself and every host below it. */
 const VaultSites = Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(300))).check(
@@ -77,7 +81,7 @@ export const VaultSaveInput = Schema.Union([
   Schema.Struct({
     ...vaultLoginFields,
     id: Schema.optionalKey(VaultItemId),
-    password: Schema.optionalKey(secret(1_000)),
+    password: Schema.optionalKey(secret(VAULT_PASSWORD_MAX)),
   }),
   Schema.Struct({
     ...vaultCardFields,
@@ -90,6 +94,33 @@ export const VaultSaveInput = Schema.Union([
 export type VaultSaveInput = typeof VaultSaveInput.Type;
 export const VaultDeleteInput = Schema.Struct({ id: VaultItemId });
 export type VaultDeleteInput = typeof VaultDeleteInput.Type;
+
+/**
+ * Logins from another password manager. One already saved for the same website and username only gets
+ * the new password. The rules are for the ones this adds.
+ */
+export const VaultImportInput = Schema.Struct({
+  logins: Schema.Array(
+    Schema.Struct({
+      name: VaultName,
+      site: TrimmedNonEmptyString.check(Schema.isMaxLength(300)),
+      username: VaultLine,
+      password: secret(VAULT_PASSWORD_MAX),
+    }),
+  ).check(Schema.isMinLength(1), Schema.isMaxLength(VAULT_ITEMS_MAX)),
+  botIds: vaultRules.botIds,
+  useEmailCode: Schema.Boolean,
+  scanInbox: Schema.Boolean,
+  askFirst: Schema.Boolean,
+});
+export type VaultImportInput = typeof VaultImportInput.Type;
+export const VaultImportResult = Schema.Struct({
+  added: Schema.Int,
+  updated: Schema.Int,
+  /** The names of those left out, because their address is not a public website. */
+  skipped: Schema.Array(Schema.String),
+});
+export type VaultImportResult = typeof VaultImportResult.Type;
 
 export const VaultMailbox = Schema.Struct({
   id: VaultMailboxId,

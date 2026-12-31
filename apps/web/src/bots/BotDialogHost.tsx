@@ -5,6 +5,7 @@ import { closeBotDialog, useBotDialog } from "./botDialogs";
 import { GroupDialogForm } from "./GroupDialog";
 import { RoomDialogForm } from "./RoomDialog";
 import { useRememberHiddenBotScope } from "./state";
+import { VaultImportForm } from "./vault/VaultImportForm";
 import { VaultItemForm } from "./vault/VaultItemForm";
 import { VaultMailboxForm } from "./vault/VaultMailboxForm";
 
@@ -40,6 +41,8 @@ export function BotDialogHost() {
             type={request.type}
             item={request.item}
           />
+        ) : request.kind === "vault-import" ? (
+          <VaultImportForm key={sequence} environmentId={request.environmentId} />
         ) : request.kind === "vault-mailbox" ? (
           <VaultMailboxForm key={sequence} environmentId={request.environmentId} />
         ) : request.kind === "create-room" ? (

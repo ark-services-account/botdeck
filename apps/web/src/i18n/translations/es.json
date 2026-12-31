@@ -9427,8 +9427,41 @@
     ". Activa esta opción para ver en este dispositivo qué ha cambiado después de cada actualización."
   ],
   "19356f639dec86c8": "Mostrar las novedades después de cada actualización",
+  "a9e34d282078bc42": "Ese archivo es demasiado grande para una exportación de contraseñas.",
+  "714425b69fc59212": "Eso no es una exportación de contraseñas. Necesita columnas de sitio web, usuario y contraseña.",
+  "97abac1cf13fa827": "No hay inicios de sesión de sitios web en ese archivo.",
+  "7e65848dcdad608d": [
+    "Ese archivo tiene más de ",
+    ["limit"],
+    " inicios de sesión. Divídelo en archivos más pequeños."
+  ],
+  "03124bec915d7797": "Archivo CSV",
+  "343e7ca7b21075f4": "Elige al menos un inicio de sesión.",
   "3daec6aee37493f1": "Ponle un nombre.",
   "8b485b8dba29e1bd": "Elige al menos un bot.",
+  "6c7a09486222a247": "Buscar inicios de sesión",
+  "c22d2174787ad73e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Se omitió una entrada porque es de una aplicación o no tiene contraseña.",
+        "other": "Se omitieron algunas entradas porque son de aplicaciones o no tienen contraseña."
+      }
+    ]
+  ],
+  "5ba66215fa72758a": ["Importar ", ["count"]],
+  "5158194d56e15273": "Importar inicios de sesión",
+  "56aa508b2ad7a818": "En Chrome, abre el Gestor de contraseñas de Google, luego Configuración, y descarga tus contraseñas. También sirven las exportaciones de otros navegadores y gestores de contraseñas.",
+  "819c82e2cced5e2a": "Elegir archivo CSV",
+  "b1877b4748b5e25c": "En el siguiente paso eliges qué inicios de sesión importar.",
+  "6b4a53c91664aac0": "Elegir inicios de sesión",
+  "31e564fb446e9324": "Desmarca lo que tus bots no necesiten, como tu banco o tu correo personal.",
+  "cfbb926b9e403aa0": "Seleccionar todos los que coinciden",
+  "4fd114e9b2bfae99": "Ningún inicio de sesión coincide.",
+  "9bae1d51015cffd6": "Segunda contraseña",
+  "184b361f54d2f222": "Actualiza la contraseña",
+  "547307e2c65efe27": "Estos ya están en la Bóveda. Conservan sus bots y ajustes.",
   "0b8e7ef868eda900": "Añade el sitio web de este inicio de sesión.",
   "8c6b72ea042a260e": "Introduce la contraseña.",
   "22d69acbbe86dbeb": "Introduce la fecha de caducidad como MM/AA.",
@@ -9462,6 +9495,28 @@
   "50af133528277374": "BotDeck busca el código en un buzón que conectes en la Bóveda. Sin esto, el bot te lo pide.",
   "1d0c2531ceb79950": "Preguntarme antes",
   "b626f29ecd8c5826": "Apruebas cada inicio de sesión. Las rutinas esperan hasta entonces.",
+  "f19937a4fa51f45a": "Importación terminada",
+  "a77787738af2be30": [
+    "Añadidos: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Contraseñas actualizadas: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "8936904980e7a73a": "Ahora elimina el archivo CSV y vacía la papelera. Cualquiera que lo abra puede leer todas las contraseñas que contiene.",
+  "f1a680c30b4cac3d": [
+    "Omitidos porque la dirección no es un sitio web público: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "82a6792483bd7f3c": "Deja vacío el código de seguridad para conservar el guardado.",
   "c3f48da2a1a5808d": "Sin código de seguridad, el bot te lo pide en cada pago.",
   "cc7513dca141d56b": "Quitar el código de seguridad guardado",
@@ -18535,6 +18590,7 @@
   "7527989fbbc8b89a": "No se pudo eliminar",
   "788425088d401797": ["¿Dejar de buscar códigos en ", ["address"], "?"],
   "6fbd7c3d6d187f91": "No se pudo quitar el buzón",
+  "557302853a6fc25b": ["Mostrar los ", ["count"]],
   "a7c6e72e54028a19": ["Quitar ", ["address"]],
   "14a39be35c81d2ac": "No puedes ver esta bóveda",
   "88c55d9f7f8ef579": "Esta sesión solo puede leer. Inicia sesión como propietario para abrir la bóveda.",
@@ -18542,6 +18598,7 @@
   "cd2de64d691148e9": "Los bots usan esto para iniciar sesión y pagar en el navegador. Nunca ven una contraseña ni un número de tarjeta: BotDeck los escribe por ellos. Una contraseña solo va al sitio web para el que la guardaste.",
   "e464d25e063d7cc7": "Inicios de sesión",
   "3ab22d7f1ab923e3": "Añadir inicio de sesión",
+  "016662fc1161a692": "Importar CSV",
   "cb946b48d9b1d7cd": "Aún no hay inicios de sesión.",
   "5103290e622a01b3": "Tarjetas bancarias",
   "157634d7e619b1c5": "Un bot te pregunta antes de cada pago.",

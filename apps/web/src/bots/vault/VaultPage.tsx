@@ -6,6 +6,7 @@ import {
   PencilIcon,
   PlusIcon,
   Trash2Icon,
+  UploadIcon,
 } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
@@ -13,6 +14,7 @@ import { type ReactNode, useState } from "react";
 import { RelativeTime } from "../../components/RelativeTime";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
 import { WorkspacePageContainer } from "../../components/WorkspacePageContainer";
 import { requestConfirmDialog } from "../../confirmDialog";
 import { useEnvironmentQuery } from "../../state/query";
@@ -24,6 +26,9 @@ import { BotListSkeleton, BotNotice, BotPageFrame, BotsUnavailable } from "../Bo
 import { ComputerChoice } from "../GeneralComposer";
 import { useBotEntries, useBotsLoadState } from "../state";
 import { formatExpiry, isExpired } from "./vaultForm.logic";
+
+/** A longer list of logins folds and gets a search box, so the cards below stay in reach. */
+const LOGINS_FOLDED = 10;
 
 export function VaultPage() {
   const loadState = useBotsLoadState();
@@ -58,6 +63,8 @@ function Vault({ environmentId }: { environmentId: EnvironmentId }) {
     reportFailure: false,
   });
   const act = useBotAction();
+  const [query, setQuery] = useState("");
+  const [unfolded, setUnfolded] = useState(false);
   if (!canManage) {
     return (
       <BotNotice
@@ -89,6 +96,13 @@ function Vault({ environmentId }: { environmentId: EnvironmentId }) {
       removeMailbox({ environmentId, input: { id: mailbox.id } }),
     );
   };
+  const logins = items.filter((item) => item.kind === "login");
+  const searchable = logins.length > LOGINS_FOLDED;
+  const wanted = searchable ? query.trim().toLowerCase() : "";
+  const matching = logins.filter((item) =>
+    [item.name, item.username, ...item.sites].some((text) => text.toLowerCase().includes(wanted)),
+  );
+  const folded = !unfolded && matching.length > LOGINS_FOLDED;
   const wantsInbox = items.some(({ scanInbox }) => scanInbox) && mailboxes.length === 0;
   return (
     <div className="flex flex-col gap-8">
@@ -105,23 +119,52 @@ function Vault({ environmentId }: { environmentId: EnvironmentId }) {
         onAdd={() =>
           openBotDialog({ kind: "vault-item", environmentId, type: "login", item: null })
         }
-        empty={<T>No logins yet.</T>}
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => openBotDialog({ kind: "vault-import", environmentId })}
+          >
+            <UploadIcon />
+            <T>Import CSV</T>
+          </Button>
+        }
+        search={
+          searchable ? (
+            <Input
+              type="search"
+              value={query}
+              aria-label={gt`Search logins`}
+              placeholder={gt`Search logins`}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          ) : null
+        }
+        footer={
+          folded ? (
+            <Button
+              className="self-center"
+              size="sm"
+              variant="ghost"
+              onClick={() => setUnfolded(true)}
+            >
+              {gt`Show all ${{ count: matching.length }}`}
+            </Button>
+          ) : null
+        }
+        empty={wanted === "" ? <T>No logins yet.</T> : <T>No logins match.</T>}
       >
-        {items.flatMap((item) =>
-          item.kind === "login"
-            ? [
-                <ItemRow
-                  key={item.id}
-                  environmentId={environmentId}
-                  item={item}
-                  icon={<KeyRoundIcon />}
-                  line={[item.username, item.sites.join(", ")].filter(Boolean).join(" · ")}
-                  onEdit={() => edit(item)}
-                  onDelete={() => void remove(item)}
-                />,
-              ]
-            : [],
-        )}
+        {(folded ? matching.slice(0, LOGINS_FOLDED) : matching).map((item) => (
+          <ItemRow
+            key={item.id}
+            environmentId={environmentId}
+            item={item}
+            icon={<KeyRoundIcon />}
+            line={[item.username, item.sites.join(", ")].filter(Boolean).join(" · ")}
+            onEdit={() => edit(item)}
+            onDelete={() => void remove(item)}
+          />
+        ))}
       </VaultSection>
       <VaultSection
         title={<T>Bank cards</T>}
@@ -201,6 +244,9 @@ function VaultSection({
   note,
   addLabel,
   onAdd,
+  action,
+  search,
+  footer,
   empty,
   children,
 }: {
@@ -208,6 +254,9 @@ function VaultSection({
   note?: ReactNode;
   addLabel: ReactNode;
   onAdd: () => void;
+  action?: ReactNode;
+  search?: ReactNode;
+  footer?: ReactNode;
   empty: ReactNode;
   children: ReadonlyArray<ReactNode>;
 }) {
@@ -218,11 +267,15 @@ function VaultSection({
           <h2 className="text-sm font-semibold">{title}</h2>
           {note ? <p className="text-xs text-pretty text-muted-foreground">{note}</p> : null}
         </div>
-        <Button size="sm" variant="outline" onClick={onAdd}>
-          <PlusIcon />
-          {addLabel}
-        </Button>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {action}
+          <Button size="sm" variant="outline" onClick={onAdd}>
+            <PlusIcon />
+            {addLabel}
+          </Button>
+        </div>
       </div>
+      {search}
       {children.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-3.5 py-5 text-center text-sm text-muted-foreground">
           {empty}
@@ -232,6 +285,7 @@ function VaultSection({
           {children}
         </ul>
       )}
+      {footer}
     </section>
   );
 }
