@@ -91,6 +91,7 @@ import { ThemeToolkit } from "../../mcp/toolkits/theme/tools.ts";
 import { BotMessagingToolkit } from "../../mcp/toolkits/bots/messagingTools.ts"; // bots:
 import { BotToolkit } from "../../mcp/toolkits/bots/tools.ts"; // bots:
 import { VaultToolkit } from "../../mcp/toolkits/vault/tools.ts"; // bots:
+import { ConnectorToolkit } from "../../mcp/toolkits/connectors/tools.ts"; // bots:
 import { HomeWidgetToolkit } from "../../mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../mcp/toolkits/thread/tools.ts";
 import { WorktreeToolkit } from "../../mcp/toolkits/worktree/tools.ts";
@@ -781,6 +782,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(HomeWidgetToolkit.tools),
       ...Object.values(BotToolkit.tools), // bots:
       ...Object.values(VaultToolkit.tools), // bots:
+      ...Object.values(ConnectorToolkit.tools), // bots:
       ...Object.values(BotMessagingToolkit.tools), // bots:
       ...Object.values(PreviewControlsToolkit.tools),
       ...Object.values(HtmlToolkit.tools),

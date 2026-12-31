@@ -290,7 +290,7 @@ function VaultSection({
   );
 }
 
-function Row({
+export function Row({
   icon,
   title,
   line,

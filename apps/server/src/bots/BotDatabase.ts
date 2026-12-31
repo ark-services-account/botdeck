@@ -281,6 +281,24 @@ const AddVault = Effect.gen(function* () {
   `;
 });
 
+/**
+ * Accounts signed in to through Composio, which holds the sign-ins. `remote_id` is the account there.
+ * `pending_id` is a sign-in the person has not finished, until `pending_until`; it takes the place of
+ * `remote_id` once they have.
+ */
+const AddConnectors = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE bot_connector_accounts (
+      account_id TEXT PRIMARY KEY NOT NULL,
+      details_json TEXT NOT NULL,
+      remote_id TEXT,
+      pending_id TEXT,
+      pending_until TEXT
+    )
+  `;
+});
+
 const run = Migrator.make({});
 
 export const runBotMigrations = run({
@@ -292,6 +310,7 @@ export const runBotMigrations = run({
     "5_AddOrgChart": AddOrgChart,
     "6_AddPickerVisibility": AddPickerVisibility,
     "7_AddVault": AddVault,
+    "8_AddConnectors": AddConnectors,
   }),
   table: "bot_migrations",
 }).pipe(Effect.withSpan("runBotMigrations"));

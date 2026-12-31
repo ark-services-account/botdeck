@@ -1746,6 +1746,14 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:bots:vault",
       tag: WS_METHODS.botsVaultSubscribe,
     }),
+    connectorsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:bots:connectors",
+      tag: WS_METHODS.botsConnectorsSubscribe,
+    }),
+    connectorApps: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:bots:connector-apps",
+      tag: WS_METHODS.botsConnectorsApps,
+    }),
     homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
@@ -2169,6 +2177,36 @@ export function createServerEnvironmentAtoms<R, E>(
     stopBotRoom: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:bots:room-stop",
       tag: WS_METHODS.botsRoomStop,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    saveConnectorsKey: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:connectors-key",
+      tag: WS_METHODS.botsConnectorsKey,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    addConnector: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:connectors-add",
+      tag: WS_METHODS.botsConnectorsAdd,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    reconnectConnector: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:connectors-reconnect",
+      tag: WS_METHODS.botsConnectorsReconnect,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    updateConnector: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:connectors-update",
+      tag: WS_METHODS.botsConnectorsUpdate,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteConnector: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:connectors-delete",
+      tag: WS_METHODS.botsConnectorsDelete,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

@@ -24,6 +24,8 @@ For running BotDeck, read [the self-hosting guide](./self-hosting.md).
 - **Inbox**: open approvals and questions from all bot threads.
 - **Vault**: logins and bank cards the bots may use in the browser, and mailboxes the server may read
   codes from.
+- **Connector**: an account in another app, such as Outlook, that the person signed in to and bots may
+  use through its API.
 - **Hop**: one message to a bot that another bot set off.
 - **Chain**: everything that follows from one message by the person, or from one routine.
 
@@ -59,7 +61,7 @@ the same pull request.
    chart. The server decides this from the stored chart. The change names the bot that made it and
    keeps what the person had until they settle it.
 10. **A bot never gets a secret from the vault.** The server types it into the page. See
-    [The vault](#the-vault).
+    [The vault](#the-vault). The same goes for a connector's sign-in and the Composio key.
 11. Follow [AGENTS.md](../../AGENTS.md) and the docs in `docs/internals`. Words on screen are British
     English, without em dashes.
 
@@ -80,6 +82,7 @@ the same pull request.
 | `BotInbox.ts`           | Inbox and approval rules                                                                            |
 | `BotRuleMatcher.ts`     | Which rule decides an approval                                                                      |
 | `vault/`                | The vault: see below                                                                                |
+| `connectors/`           | Accounts in other apps: see below                                                                   |
 | `../mcp/toolkits/bots/` | The tools bots can call                                                                             |
 
 `BotService.snapshot` puts together what the other modules add through small `Context.Service`s with
@@ -101,7 +104,7 @@ changing anything live).
 
 ### Tools
 
-`bot_vault`, `bot_vault_fill`, `bot_remember`, `bot_forget`, `bot_memories`, `bot_team`, `bot_message`, `bot_room_post`,
+`bot_vault`, `bot_vault_fill`, `bot_connectors`, `bot_connector_tools`, `bot_connector_run`, `bot_remember`, `bot_forget`, `bot_memories`, `bot_team`, `bot_message`, `bot_room_post`,
 `bot_update_self` (title and brief, asks first), `bot_update` (another bot's title and brief, asks
 first unless that bot is below; with neither it reads them, so bots can read each other's briefs), and existing T3 tools `schedule_task`,
 `request_secret`, `preview_*`. Only bot threads list `bot_*` tools. Each declares its access level.
@@ -128,6 +131,25 @@ hostile. `bot_vault` lists names (a few at a time, as an imported vault can hold
   copy of the database, not a copy of the whole data folder, such as a backup. Clients can replace a
   secret but never read one.
 
+### Connectors
+
+[Composio](https://composio.dev) runs the OAuth sign-ins, keeps the tokens and calls the apps. We chose
+it over an app registration for each provider because the person would have to make and maintain those.
+The price is that a third party holds the sign-ins and sees what goes through them.
+
+- **Many accounts of one app.** An account here is one sign-in with a name, its bots and its rules. A
+  bot always names the account, and nothing falls back to a default one. Signing in again gives a new
+  account at Composio, which takes the place of the old one here, so the bots keep the same id.
+- **Asking.** Only a tool Composio marks as reading, and as nothing else, runs without a question. The
+  person can switch the question off for an account. A yes covers one tool with exactly those
+  arguments, whatever the bot's permission mode or rules say.
+- **Staying inside the account.** A tool must belong to the account's own app. Composio also has tools
+  that run code or reach other apps.
+- **What comes back** is other people's text and is labelled so.
+- **The key** is a file in the server's `secrets` folder. It may be shared with other things the
+  person runs, so our accounts have their own user id at Composio, and removing one never revokes the
+  grant at the app: that can sign the person out of everything else that uses Composio.
+
 ### Fallback
 
 When a run on a bot thread ends in a usage-limit or signed-out failure, the thread moves to
@@ -144,8 +166,8 @@ text the model wrote about it. A compound command only matches `allow` if every 
 
 ## Web (`apps/web/src/bots/`)
 
-- Sidebar: new chat, artifacts, shared brain, vault, org chart, inbox, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. The footer shows the computer, routines, context and usage.
-- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`. `/org-chart`. `/vault`.
+- Sidebar: new chat, artifacts, shared brain, vault, connectors, org chart, inbox, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. The footer shows the computer, routines, context and usage.
+- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`. `/org-chart`. `/vault`. `/connectors`.
 - A bot's chat reuses T3's `ChatView` for its home thread, with a bot header (avatar, name, title,
   model, status) and a details panel: Brief, Sub-bots, Memory, Routines, Rules, Computer.
 - General chats are supervised threads with a `chat-` id on the shared computer. They have no bot identity. Home can also address a named bot. Coding controls stay out of bot chats: the browser, files and terminal are in the

@@ -72,6 +72,7 @@ export * from "./scheduledTask.ts";
 export * from "./homeWidget.ts";
 export * from "./bots.ts";
 export * from "./botVault.ts"; // bots:
+export * from "./botConnectors.ts"; // bots:
 export * from "./milestones.ts";
 export * from "./workflow.ts";
 export * from "./worktreeMcp.ts";

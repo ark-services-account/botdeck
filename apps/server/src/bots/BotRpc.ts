@@ -12,6 +12,12 @@ import {
   type BotRuleSaveInput,
   type BotsSubscribeInput,
   type BotUpdateInput,
+  type ConnectorAccountIdInput,
+  type ConnectorAddInput,
+  type ConnectorAppsInput,
+  type ConnectorsKeyInput,
+  type ConnectorsSubscribeInput,
+  type ConnectorUpdateInput,
   type VaultDeleteInput,
   type VaultImportInput,
   type VaultMailboxConnectInput,
@@ -27,6 +33,7 @@ import * as Effect from "effect/Effect";
 import * as BotContributions from "./BotContributions.ts";
 import * as BotMemory from "./BotMemory.ts";
 import * as BotService from "./BotService.ts";
+import * as BotConnectors from "./connectors/BotConnectors.ts";
 import * as BotVault from "./vault/BotVault.ts";
 import * as VaultMailboxes from "./vault/VaultMailboxes.ts";
 
@@ -38,6 +45,7 @@ export const handlers = Effect.gen(function* () {
   const rules = yield* BotContributions.BotRules;
   const vault = yield* BotVault.BotVault;
   const mailboxes = yield* VaultMailboxes.VaultMailboxes;
+  const connectors = yield* BotConnectors.BotConnectors;
   return {
     [WS_METHODS.botsSubscribe]: (_input: BotsSubscribeInput) => bots.subscribe(),
     [WS_METHODS.botsCreate]: (input: BotCreateInput) => bots.create(input),
@@ -65,5 +73,14 @@ export const handlers = Effect.gen(function* () {
       mailboxes.startMicrosoft(input),
     [WS_METHODS.botsVaultMicrosoftFinish]: (input: VaultMicrosoftFinishInput) =>
       mailboxes.finishMicrosoft(input),
+    [WS_METHODS.botsConnectorsSubscribe]: (_input: ConnectorsSubscribeInput) =>
+      connectors.subscribe(),
+    [WS_METHODS.botsConnectorsKey]: (input: ConnectorsKeyInput) => connectors.saveKey(input),
+    [WS_METHODS.botsConnectorsApps]: (input: ConnectorAppsInput) => connectors.apps(input),
+    [WS_METHODS.botsConnectorsAdd]: (input: ConnectorAddInput) => connectors.add(input),
+    [WS_METHODS.botsConnectorsReconnect]: (input: ConnectorAccountIdInput) =>
+      connectors.reconnect(input),
+    [WS_METHODS.botsConnectorsUpdate]: (input: ConnectorUpdateInput) => connectors.update(input),
+    [WS_METHODS.botsConnectorsDelete]: (input: ConnectorAccountIdInput) => connectors.delete(input),
   };
 });

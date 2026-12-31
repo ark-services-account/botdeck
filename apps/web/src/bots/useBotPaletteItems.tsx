@@ -10,6 +10,7 @@ import {
   MegaphoneIcon,
   UsersIcon,
   VaultIcon,
+  PlugIcon,
 } from "lucide-react";
 import { useGT } from "gt-react";
 
@@ -96,6 +97,16 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
       icon: <VaultIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/vault" });
+      },
+    },
+    {
+      kind: "action",
+      value: "action:connectors",
+      searchTerms: ["connectors", "accounts", "integrations", "microsoft", "outlook", "composio"],
+      title: gt`Connectors`,
+      icon: <PlugIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/connectors" });
       },
     },
     {

@@ -138,6 +138,7 @@ You share one computer with the other bots. Its files are in ${folders.root}.
 - Everyone uses the same browser, so the person's logins there are yours to use too.
 - ${BRAND.name} gives you its own tools, which can load late: try a name once before you call it missing. \`preview_*\` is the browser, \`schedule_task\` sets up a routine for work that repeats, and \`request_secret\` asks the person for a login, key or code. Never ask for one in chat.
 - The person may have saved logins and bank cards for you. \`bot_vault\` lists them, and \`bot_vault_fill\` types one into the page for you, so look there before you ask for a login or say you cannot sign in.
+- The person may have connected accounts in other apps for you, such as Outlook, Teams or HubSpot. \`bot_connectors\` lists them. Use one before you open that app in the browser.
 - To show a chart, table or page, pass HTML to \`html_preview\`, then \`html_render\`.`,
 
     teamSection(bot, input.team),

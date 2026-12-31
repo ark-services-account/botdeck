@@ -75,6 +75,26 @@ Microsoft 365 needs an app registration in Microsoft Entra:
 3. In the Vault choose **Connect mailbox**, then **Microsoft 365**, and enter the app's client ID and tenant ID.
 4. Sign in with Microsoft. Your browser ends on a `http://localhost` page that does not load. Copy its whole address and paste it into BotDeck.
 
+## Connectors
+
+Open **Connectors** in the sidebar to connect your accounts in other apps, such as Microsoft 365, Gmail, HubSpot or Slack. Bots then work in them directly, without the browser. Ask for the result, such as "find the invoices in my work Outlook from last week".
+
+BotDeck uses [Composio](https://composio.dev) for this. Composio keeps the sign-ins and passes on what bots read and send.
+
+1. Create an account at [platform.composio.dev](https://platform.composio.dev), copy your project's API key and paste it into **Connectors**. You do this once.
+2. Choose an app and **Connect**. Name the account and choose which bots may use it.
+3. Open the sign-in page, sign in, and come back.
+
+**Microsoft 365** covers mail, calendar, contacts, files, notes and tasks in one sign-in. Connect Microsoft Teams and SharePoint as well if bots need those. Choose Outlook or OneDrive instead to give bots only that part. A work account may need an administrator to approve Composio first.
+
+**Several accounts.** Connect the same app again for each account, and give each a clear name. Your browser may sign in with the first account by itself. If so, copy the link into a private window. The list shows who each account is signed in as, where the app says.
+
+**Ask me before changes** is on for each new account. Bots read without asking, and you approve each email, edit or deletion first. Routines wait until you do, so switch it off for an account that a routine works in alone.
+
+General chats cannot use connected accounts, only bots can. Disconnecting an account removes it from Composio. To withdraw the permission as well, remove Composio in that app's own security settings.
+
+To sign in through your own app registration, create an auth config in Composio with a name that starts with `BotDeck`. New sign-ins for that app then use it.
+
 ## Versions and updates
 
 The version sits beside the name in the sidebar. Click it to read what changed.

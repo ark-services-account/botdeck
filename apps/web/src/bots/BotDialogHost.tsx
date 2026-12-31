@@ -2,6 +2,11 @@ import { Dialog, DialogPopup } from "../components/ui/dialog";
 import { Library } from "./Library";
 import { BotDialogForm } from "./BotDialog";
 import { closeBotDialog, useBotDialog } from "./botDialogs";
+import {
+  ConnectorAddForm,
+  ConnectorEditForm,
+  ConnectorSignInForm,
+} from "./connectors/ConnectorForms";
 import { GroupDialogForm } from "./GroupDialog";
 import { RoomDialogForm } from "./RoomDialog";
 import { useRememberHiddenBotScope } from "./state";
@@ -45,6 +50,25 @@ export function BotDialogHost() {
           <VaultImportForm key={sequence} environmentId={request.environmentId} />
         ) : request.kind === "vault-mailbox" ? (
           <VaultMailboxForm key={sequence} environmentId={request.environmentId} />
+        ) : request.kind === "connector-add" ? (
+          <ConnectorAddForm
+            key={sequence}
+            environmentId={request.environmentId}
+            app={request.app}
+            name={request.name}
+          />
+        ) : request.kind === "connector-edit" ? (
+          <ConnectorEditForm
+            key={sequence}
+            environmentId={request.environmentId}
+            account={request.account}
+          />
+        ) : request.kind === "connector-sign-in" ? (
+          <ConnectorSignInForm
+            key={sequence}
+            environmentId={request.environmentId}
+            account={request.account}
+          />
         ) : request.kind === "create-room" ? (
           <RoomDialogForm
             key={sequence}
