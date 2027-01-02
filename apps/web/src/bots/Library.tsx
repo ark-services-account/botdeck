@@ -10,6 +10,7 @@ import { useFileDownload } from "../components/files/useFileDownload";
 import { Button } from "../components/ui/button";
 import { DialogHeader, DialogPanel, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
+import { SettingsPageContainer } from "../components/settings/settingsLayout";
 import { Textarea } from "../components/ui/textarea";
 import { environmentProjects, projectEnvironment } from "../state/projects";
 import { useEnvironmentQuery } from "../state/query";
@@ -18,36 +19,26 @@ import { useEnvironmentScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useBotFailure, useCanManageBots } from "./botCommands";
 import { Memories } from "./BotMemorySection";
-import { closeBotDialog } from "./botDialogs";
 import { generalDraftAtom } from "./HomeComposer";
 import { ComputerChoice } from "./GeneralComposer";
 import { snapshotAtom } from "./state";
 
-export function Library({ brain }: { brain: boolean }) {
+export function ArtifactsDialog() {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{brain ? <T>Shared brain</T> : <T>Artifacts</T>}</DialogTitle>
+        <DialogTitle>
+          <T>Artifacts</T>
+        </DialogTitle>
         <DialogDescription>
-          {brain ? (
-            <T>
-              Shared memories update on all your devices. Local notes stay private until you share
-              them.
-            </T>
-          ) : (
-            <T>
-              Ask a bot or general chat to save its work in shared/. Everyone on this computer can
-              use it.
-            </T>
-          )}
+          <T>
+            Ask a bot or general chat to save its work in shared/. Everyone on this computer can use
+            it.
+          </T>
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
-        {brain ? (
-          <SharedBrain />
-        ) : (
-          <ComputerChoice>{(id) => <Artifacts key={id} environmentId={id} />}</ComputerChoice>
-        )}
+        <ComputerChoice>{(id) => <Artifacts key={id} environmentId={id} />}</ComputerChoice>
       </DialogPanel>
     </>
   );
@@ -202,15 +193,19 @@ function useAddToChat() {
   return (text: string) => {
     const quote = text.trim().replace(/^/gm, "> ");
     addToDraft((previous) => [previous.trimEnd(), quote].filter(Boolean).join("\n\n") + "\n\n");
-    closeBotDialog();
     void navigate({ to: "/bots" });
   };
 }
 
-function SharedBrain() {
+export function BrainPage() {
   const add = useAddToChat();
   return (
-    <div className="flex flex-col gap-4">
+    <SettingsPageContainer>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        <T>
+          Shared memories update on all your devices. Local notes stay private until you share them.
+        </T>
+      </p>
       <ComputerChoice>
         {(id) => <Memories key={id} environmentId={id} botId={null} onAdd={add} />}
       </ComputerChoice>
@@ -220,7 +215,7 @@ function SharedBrain() {
         </h3>
         <Brain />
       </div>
-    </div>
+    </SettingsPageContainer>
   );
 }
 

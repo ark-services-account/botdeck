@@ -1,5 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { ConnectorsPage } from "../bots/connectors/ConnectorsPage";
-
-export const Route = createFileRoute("/_chat/connectors")({ component: ConnectorsPage });
+/** Kept for links from before this page moved into Settings. */
+export const Route = createFileRoute("/_chat/connectors")({
+  beforeLoad: () => {
+    throw redirect({ to: "/settings/connectors", replace: true });
+  },
+});

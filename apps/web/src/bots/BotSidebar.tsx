@@ -1,20 +1,16 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import {
-  BrainIcon,
-  Building2Icon,
   PanelsTopLeftIcon,
   CircleAlertIcon,
   SquarePenIcon,
   InboxIcon,
   NetworkIcon,
-  VaultIcon,
-  PlugIcon,
   PlusIcon,
 } from "lucide-react";
 import { T, useGT } from "gt-react";
 import * as Schema from "effect/Schema";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { CollapsibleSectionHeader } from "../components/ui/collapsible-section-header";
 import { Badge } from "../components/ui/badge";
@@ -70,12 +66,9 @@ export function BotSidebar({
     <div className="flex flex-col gap-1 pb-2">
       {searching ? null : (
         <>
-          <LibraryLinks />
-          <VaultLink />
-          <ConnectorsLink />
-          <OrgChartLink />
           <InboxLink />
-          <WorkspaceLink />
+          <ArtifactsLink />
+          <OrgChartLink />
         </>
       )}
       <GeneralHistory query={search} excluded={excludedEnvironmentIds} />
@@ -228,54 +221,20 @@ export function HomeLink() {
   );
 }
 
-function LibraryLinks() {
+function ArtifactsLink() {
   const close = useCloseMobileSidebar();
-  return (
-    <SidebarMenu>
-      {[false, true].map((brain) => (
-        <SidebarMenuItem key={String(brain)}>
-          <SidebarMenuButton
-            onClick={() => {
-              close();
-              openBotDialog({ kind: "library", brain });
-            }}
-          >
-            {brain ? <BrainIcon /> : <PanelsTopLeftIcon />}
-            <span>{brain ? <T>Shared brain</T> : <T>Artifacts</T>}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
-    </SidebarMenu>
-  );
-}
-
-function VaultLink() {
-  const close = useCloseMobileSidebar();
-  const active = useRouterState({ select: (state) => state.location.pathname === "/vault" });
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton isActive={active} render={<Link to="/vault" onClick={close} />}>
-          <VaultIcon />
+        <SidebarMenuButton
+          onClick={() => {
+            close();
+            openBotDialog({ kind: "artifacts" });
+          }}
+        >
+          <PanelsTopLeftIcon />
           <span>
-            <T>Vault</T>
-          </span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  );
-}
-
-function ConnectorsLink() {
-  const close = useCloseMobileSidebar();
-  const active = useRouterState({ select: (state) => state.location.pathname === "/connectors" });
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton isActive={active} render={<Link to="/connectors" onClick={close} />}>
-          <PlugIcon />
-          <span>
-            <T>Connectors</T>
+            <T>Artifacts</T>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -293,35 +252,6 @@ function OrgChartLink() {
           <NetworkIcon />
           <span>
             <T>Org chart</T>
-          </span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  );
-}
-
-function WorkspaceLink() {
-  const [available, setAvailable] = useState(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Only the external sign-in gateway advertises workspace navigation.
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch("/account", { method: "HEAD", signal: controller.signal, redirect: "error" })
-      .then((response) => {
-        if (response.headers.get("X-BotDeck-Workspace") === "1") setAvailable(true);
-      })
-      .catch(() => {
-        /* A standalone computer has no workspace gateway. */
-      });
-    return () => controller.abort();
-  }, []);
-  if (!available) return null;
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton render={<a href="/account" />}>
-          <Building2Icon />
-          <span>
-            <T>Workspace</T>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>

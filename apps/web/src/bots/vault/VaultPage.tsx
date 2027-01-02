@@ -22,14 +22,14 @@ import { RelativeTime } from "../../components/RelativeTime";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
-import { WorkspacePageContainer } from "../../components/WorkspacePageContainer";
+import { SettingsPageContainer } from "../../components/settings/settingsLayout";
 import { requestConfirmDialog } from "../../confirmDialog";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useBotAction, useCanManageBots } from "../botCommands";
 import { openBotDialog } from "../botDialogs";
-import { BotListSkeleton, BotNotice, BotPageFrame, BotsUnavailable } from "../BotPageFrame";
+import { BotListSkeleton, BotNotice, BotsUnavailable } from "../BotPageFrame";
 import { ComputerChoice } from "../GeneralComposer";
 import { useBotEntries, useBotsLoadState } from "../state";
 import { formatExpiry, isExpired } from "./vaultForm.logic";
@@ -40,22 +40,13 @@ const LOGINS_FOLDED = 10;
 export function VaultPage() {
   const loadState = useBotsLoadState();
   return (
-    <BotPageFrame
-      area="vault"
-      header={
-        <h1 className="truncate text-sm font-medium">
-          <T>Vault</T>
-        </h1>
-      }
-    >
+    <SettingsPageContainer>
       {loadState !== "ready" ? (
         <BotsUnavailable state={loadState} />
       ) : (
-        <WorkspacePageContainer width="readable">
-          <ComputerChoice>{(id) => <Vault key={id} environmentId={id} />}</ComputerChoice>
-        </WorkspacePageContainer>
+        <ComputerChoice>{(id) => <Vault key={id} environmentId={id} />}</ComputerChoice>
       )}
-    </BotPageFrame>
+    </SettingsPageContainer>
   );
 }
 
@@ -275,7 +266,7 @@ function MailAccountRow({
         .filter((text, at, all) => all.indexOf(text) === at)
         .join(" · ")}
       actions={
-        <Button size="sm" variant="ghost" render={<Link to="/connectors" />}>
+        <Button size="sm" variant="ghost" render={<Link to="/settings/connectors" />}>
           <T>Open Connectors</T>
         </Button>
       }
@@ -332,8 +323,8 @@ function VaultSection({
 }) {
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <h2 className="text-sm font-semibold">{title}</h2>
           {note ? <p className="text-xs text-pretty text-muted-foreground">{note}</p> : null}
         </div>

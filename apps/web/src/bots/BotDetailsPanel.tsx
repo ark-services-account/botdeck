@@ -16,9 +16,10 @@ import { BotRoutinesSection } from "./BotRoutinesSection";
 import { BotRulesSection } from "./BotRulesSection";
 import { SectionNote } from "./BotSectionParts";
 import { BotTeamSection } from "./BotTeamSection";
+import { ThreadStatus } from "./ComputerStatus";
 import { type BotEntry, useBotActivity } from "./state";
 
-type Section = "brief" | "team" | "memory" | "routines" | "rules" | "computer";
+type Section = "brief" | "team" | "memory" | "routines" | "rules";
 
 export interface BotComputerActions {
   readonly onOpenBrowser: (() => void) | undefined;
@@ -39,21 +40,18 @@ export function BotDetailsPanel({
 } & BotComputerActions &
   Pick<ComponentProps<typeof ThreadDetailsCard>, "anchor" | "handle">) {
   const gt = useGT();
-  const [picked, setPicked] = useState<Section | null>("brief");
-  const open = entry ? picked : "computer";
+  // A change by another bot waits in the brief, so that opens by itself.
+  const [open, setOpen] = useState<Section | null>(entry?.bot.edited ? "brief" : null);
   // One open at a time, so every header stays in reach.
-  const sections: ReadonlyArray<readonly [Section, string]> = [
-    ...(entry
-      ? ([
-          ["brief", gt`Brief`],
-          ["team", gt`Sub-bots`],
-          ["memory", gt`Memory`],
-          ["routines", gt`Routines`],
-          ["rules", gt`Rules`],
-        ] as const)
-      : []),
-    ["computer", gt`Computer`],
-  ];
+  const sections: ReadonlyArray<readonly [Section, string]> = entry
+    ? [
+        ["brief", gt`Brief`],
+        ["team", gt`Sub-bots`],
+        ["memory", gt`Memory`],
+        ["routines", gt`Routines`],
+        ["rules", gt`Rules`],
+      ]
+    : [];
   return (
     <ThreadDetailsCard
       threadRef={threadRef}
@@ -62,35 +60,39 @@ export function BotDetailsPanel({
       contentKey={open ?? "closed"}
     >
       {() => (
-        <div className="flex flex-col p-1.5">
-          {sections.map(([section, title]) => (
-            <section key={section} className="flex flex-col">
-              <CollapsibleSectionHeader
-                variant="panel"
-                expanded={open === section}
-                onClick={() => setPicked(open === section ? null : section)}
-              >
-                {title}
-              </CollapsibleSectionHeader>
-              {open === section ? (
-                <div className="px-2 pt-1 pb-3">
-                  {entry && section === "brief" ? <BriefSection entry={entry} /> : null}
-                  {entry && section === "team" ? <BotTeamSection entry={entry} /> : null}
-                  {entry && section === "memory" ? (
-                    <BotMemorySection key={entry.bot.id} entry={entry} />
-                  ) : null}
-                  {entry && section === "routines" ? (
-                    <BotRoutinesSection key={entry.bot.id} entry={entry} />
-                  ) : null}
-                  {entry && section === "rules" ? (
-                    <BotRulesSection key={entry.bot.id} entry={entry} />
-                  ) : null}
-                  {section === "computer" ? <ComputerSection {...computer} /> : null}
-                </div>
-              ) : null}
-            </section>
-          ))}
-        </div>
+        <>
+          <ThreadStatus threadRef={threadRef}>
+            <ComputerButtons {...computer} />
+          </ThreadStatus>
+          <div className="flex flex-col p-1.5 empty:hidden">
+            {sections.map(([section, title]) => (
+              <section key={section} className="flex flex-col">
+                <CollapsibleSectionHeader
+                  variant="panel"
+                  expanded={open === section}
+                  onClick={() => setOpen(open === section ? null : section)}
+                >
+                  {title}
+                </CollapsibleSectionHeader>
+                {open === section ? (
+                  <div className="px-2 pt-1 pb-3">
+                    {entry && section === "brief" ? <BriefSection entry={entry} /> : null}
+                    {entry && section === "team" ? <BotTeamSection entry={entry} /> : null}
+                    {entry && section === "memory" ? (
+                      <BotMemorySection key={entry.bot.id} entry={entry} />
+                    ) : null}
+                    {entry && section === "routines" ? (
+                      <BotRoutinesSection key={entry.bot.id} entry={entry} />
+                    ) : null}
+                    {entry && section === "rules" ? (
+                      <BotRulesSection key={entry.bot.id} entry={entry} />
+                    ) : null}
+                  </div>
+                ) : null}
+              </section>
+            ))}
+          </div>
+        </>
       )}
     </ThreadDetailsCard>
   );
@@ -188,16 +190,10 @@ function EditedNote({ entry, edited }: { entry: BotEntry; edited: BotEdit }) {
   );
 }
 
-function ComputerSection({ onOpenBrowser, onOpenFiles, onOpenTerminal }: BotComputerActions) {
+function ComputerButtons({ onOpenBrowser, onOpenFiles, onOpenTerminal }: BotComputerActions) {
   return (
-    <div className="flex flex-col gap-3">
-      <SectionNote>
-        <T>
-          All your bots share one computer. Watch the browser and take control when a site needs you
-          to sign in. The sign-in stays for every bot.
-        </T>
-      </SectionNote>
-      <div className="flex flex-col items-stretch gap-1.5">
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
         <ComputerButton onClick={onOpenBrowser}>
           <AppWindowIcon />
           <T>Browser</T>
@@ -228,8 +224,13 @@ function ComputerButton({
   children: React.ReactNode;
 }) {
   return (
-    <Button variant="outline" size="sm-touch" disabled={!onClick} onClick={onClick}>
+    <button
+      type="button"
+      disabled={!onClick}
+      onClick={onClick}
+      className="flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-foreground/[0.03] px-1 py-2.5 font-medium outline-none hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:text-muted-foreground"
+    >
       {children}
-    </Button>
+    </button>
   );
 }

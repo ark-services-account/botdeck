@@ -1,5 +1,5 @@
 import { Dialog, DialogPopup } from "../components/ui/dialog";
-import { Library } from "./Library";
+import { ArtifactsDialog } from "./Library";
 import { BotDialogForm } from "./BotDialog";
 import { closeBotDialog, useBotDialog } from "./botDialogs";
 import {
@@ -20,9 +20,9 @@ export function BotDialogHost() {
   const { open, sequence, request } = useBotDialog();
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : closeBotDialog())}>
-      <DialogPopup className={request?.kind === "library" ? "max-w-3xl" : undefined}>
-        {request === null ? null : request.kind === "library" ? (
-          <Library key={sequence} brain={request.brain} />
+      <DialogPopup className={request?.kind === "artifacts" ? "max-w-3xl" : undefined}>
+        {request === null ? null : request.kind === "artifacts" ? (
+          <ArtifactsDialog key={sequence} />
         ) : request.kind === "create-bot" ? (
           <BotDialogForm
             key={sequence}

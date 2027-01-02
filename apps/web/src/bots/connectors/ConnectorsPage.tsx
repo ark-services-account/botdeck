@@ -8,7 +8,7 @@ import { RelativeTime } from "../../components/RelativeTime";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
-import { WorkspacePageContainer } from "../../components/WorkspacePageContainer";
+import { SettingsPageContainer } from "../../components/settings/settingsLayout";
 import { requestConfirmDialog } from "../../confirmDialog";
 import { useDebouncedValue } from "../../state/queries";
 import { useEnvironmentQuery } from "../../state/query";
@@ -17,7 +17,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { useBotAction, useBotFailure, useCanManageBots } from "../botCommands";
 import { openBotDialog } from "../botDialogs";
 import { BotField, describedBy } from "../BotField";
-import { BotListSkeleton, BotNotice, BotPageFrame, BotsUnavailable } from "../BotPageFrame";
+import { BotListSkeleton, BotNotice, BotsUnavailable } from "../BotPageFrame";
 import { ComputerChoice } from "../GeneralComposer";
 import { useBotEntries, useBotsLoadState } from "../state";
 import { Row } from "../vault/VaultPage";
@@ -29,22 +29,13 @@ const KEYS_PAGE = "https://platform.composio.dev";
 export function ConnectorsPage() {
   const loadState = useBotsLoadState();
   return (
-    <BotPageFrame
-      area="connectors"
-      header={
-        <h1 className="truncate text-sm font-medium">
-          <T>Connectors</T>
-        </h1>
-      }
-    >
+    <SettingsPageContainer>
       {loadState !== "ready" ? (
         <BotsUnavailable state={loadState} />
       ) : (
-        <WorkspacePageContainer width="readable">
-          <ComputerChoice>{(id) => <Connectors key={id} environmentId={id} />}</ComputerChoice>
-        </WorkspacePageContainer>
+        <ComputerChoice>{(id) => <Connectors key={id} environmentId={id} />}</ComputerChoice>
       )}
-    </BotPageFrame>
+    </SettingsPageContainer>
   );
 }
 

@@ -10,7 +10,7 @@ import {
   MegaphoneIcon,
   UsersIcon,
   VaultIcon,
-  PlugIcon,
+  CableIcon,
 } from "lucide-react";
 import { useGT } from "gt-react";
 
@@ -29,18 +29,24 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
   const rooms = useRoomEntries();
   const inbox = useInboxCount();
   return [
-    ...[false, true].map((brain): CommandPaletteActionItem => ({
+    {
       kind: "action",
-      value: brain ? "action:brain" : "action:artifacts",
-      searchTerms: brain ? ["brain", "memory", "notes"] : ["artifacts", "files", "computer"],
-      title: brain ? gt`Shared brain` : gt`Artifacts`,
-      icon: brain ? (
-        <BrainIcon className={ITEM_ICON_CLASS} />
-      ) : (
-        <PanelsTopLeftIcon className={ITEM_ICON_CLASS} />
-      ),
-      run: async () => openBotDialog({ kind: "library", brain }),
-    })),
+      value: "action:artifacts",
+      searchTerms: ["artifacts", "files", "computer"],
+      title: gt`Artifacts`,
+      icon: <PanelsTopLeftIcon className={ITEM_ICON_CLASS} />,
+      run: async () => openBotDialog({ kind: "artifacts" }),
+    },
+    {
+      kind: "action",
+      value: "action:brain",
+      searchTerms: ["brain", "memory", "notes"],
+      title: gt`Shared brain`,
+      icon: <BrainIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/settings/brain" });
+      },
+    },
     ...bots.filter(inBotPicker).map(({ bot }): CommandPaletteActionItem => ({
       kind: "action",
       value: `bot:${bot.id}`,
@@ -96,7 +102,7 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
       title: gt`Vault`,
       icon: <VaultIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/vault" });
+        await navigate({ to: "/settings/vault" });
       },
     },
     {
@@ -104,9 +110,9 @@ export function useBotPaletteItems(): ReadonlyArray<CommandPaletteActionItem> {
       value: "action:connectors",
       searchTerms: ["connectors", "accounts", "integrations", "microsoft", "outlook", "composio"],
       title: gt`Connectors`,
-      icon: <PlugIcon className={ITEM_ICON_CLASS} />,
+      icon: <CableIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/connectors" });
+        await navigate({ to: "/settings/connectors" });
       },
     },
     {

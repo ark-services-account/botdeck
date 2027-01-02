@@ -18,6 +18,10 @@ import { commandLabel } from "./KeybindingsSettings.logic";
 import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
+  // bots:
+  | "/settings/brain"
+  | "/settings/vault"
+  | "/settings/connectors"
   | "/settings/projects"
   | "/settings/general"
   | "/settings/diagnostics"
@@ -102,6 +106,10 @@ export interface SettingsSearchAvailability {
 }
 
 export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
+  // bots:
+  "/settings/brain": msg("Shared brain"),
+  "/settings/vault": msg("Vault"),
+  "/settings/connectors": msg("Connectors"),
   "/settings/diagnostics": msg("Diagnostics"),
   "/settings/projects": msg("Projects"),
   "/settings/general": msg("General"),
@@ -155,6 +163,11 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/voice",
       "/settings/snap-shot",
     ],
+  },
+  // bots:
+  {
+    heading: msg("Bots"),
+    paths: ["/settings/brain", "/settings/vault", "/settings/connectors"],
   },
   {
     heading: msg("Agents"),
@@ -1141,6 +1154,24 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   // bots:
   {
+    id: "shared-brain",
+    title: msg("Shared brain"),
+    to: "/settings/brain",
+    searchTerms: [msg("memory memories notes facts knowledge markdown folder")],
+  },
+  {
+    id: "vault",
+    title: msg("Vault"),
+    to: "/settings/vault",
+    searchTerms: [msg("password login bank card 2fa code mailbox import csv")],
+  },
+  {
+    id: "connectors",
+    title: msg("Connectors"),
+    to: "/settings/connectors",
+    searchTerms: [msg("accounts apps integrations microsoft outlook gmail hubspot composio")],
+  },
+  {
     id: "whats-new",
     title: msg("Show what's new after updates"),
     to: "/settings/about",
@@ -1752,6 +1783,10 @@ export type SettingsSearchItemId = (typeof SETTINGS_SEARCH_ITEMS)[number]["id"];
 const SEARCH_ITEMS_BY_ID = new Map(SETTINGS_SEARCH_ITEMS.map((item) => [item.id, item] as const));
 
 const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScope | null>> = {
+  // bots:
+  "/settings/brain": null,
+  "/settings/vault": null,
+  "/settings/connectors": null,
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/general": null,
