@@ -9457,6 +9457,49 @@
   "516ba3b741c07f77": "Paramètres de lancement du terminal non valides",
   "49413c094f376c9d": "Cet environnement n’a pas pu signaler son utilisation.",
   "78a3c5c5e2ef4710": "Cette connexion ne peut pas modifier les fils ni les projets.",
+  "6c73cb875c00a135": "Impossible de modifier la mise à jour",
+  "9202740ac5e49e7f": "L’installer maintenant ? BotDeck redémarre pendant une demi-minute environ. Les bots au travail reprennent ensuite, mais il faut le demander à celui qui attend votre réponse. Un terminal ouvert se ferme.",
+  "5fa67eefd179b603": "Installer les mises à jour automatiquement",
+  "42b2881057c268e5": [
+    "Préparation de la version ",
+    ["version"],
+    ". Vos bots continuent de travailler."
+  ],
+  "ca3bc7002f0a7fec": [
+    "Installation de la version ",
+    ["version"],
+    ". BotDeck redémarre pendant une demi-minute environ."
+  ],
+  "b69522c67fc9c8cf": [
+    "La version ",
+    ["version"],
+    " n’a pas été installée. La précédente fonctionne toujours, avec vos données inchangées."
+  ],
+  "a1eba8637c815792": [
+    "La version ",
+    ["version"],
+    " modifie des fichiers de l’ordinateur lui-même et doit y être installée avec update.sh."
+  ],
+  "e8dd06cd212453b0": ["La version ", ["version"], " est prête à être installée."],
+  "e057f016c7750efa": [
+    "La version ",
+    ["version"],
+    " est prête. Elle attend qu’aucun bot ne travaille ou n’attende votre réponse."
+  ],
+  "4d15bf0507d6d542": [
+    "La version ",
+    ["version"],
+    " est prête. Elle s’installe après cinq minutes de calme."
+  ],
+  "6e54b871bb779e70": [
+    "La version ",
+    ["version"],
+    " est prête. Elle s’installe après la routine sur le point de démarrer."
+  ],
+  "a51b7607dc1f8046": ["La version ", ["version"], " est sur le point d’être installée."],
+  "b40d0764c867a7e6": "Installer maintenant",
+  "f3666e9cc7c9c81f": "À jour. Les nouvelles versions s’installent quand aucun bot ne travaille.",
+  "327c527c20b3bde5": "Dernière vérification",
   "0ac5f228235a6d05": [["app"], " version ", ["version"], ". Voir les nouveautés"],
   "358644e457b3828e": "Mettre à jour",
   "fa3b3d4b1b2987a2": "Mettre à jour plus tard",
@@ -21993,6 +22036,8 @@
   "6f0bb38bb1594c3e": "mémoire souvenirs notes faits connaissances markdown dossier",
   "06f28632b1e3ce14": "mot de passe connexion carte bancaire 2fa code boîte mail importer csv",
   "b9dabb67ae127f37": "comptes applications intégrations microsoft outlook gmail hubspot composio",
+  "488894c9b68517b1": "Mises à jour automatiques",
+  "0cf62a53356c355d": "mise à jour installer nouvelle version redémarrer",
   "07f30f8ac290a910": "Afficher les nouveautés après les mises à jour",
   "b33543ca77b257d3": "version notes nouveautés changements changelog mise à jour fenêtre",
   "44d8a71d6a8af6ff": "canal de publication stable latest nightly préversion",

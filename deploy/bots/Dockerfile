@@ -38,8 +38,22 @@ RUN set -eu; \
     --version "$(node -p 'require("./apps/server/package.json").version')" --output-dir /tmp/cli; \
   mkdir -p /out/app; \
   tar -xzf /tmp/cli/*.tar.gz -C /out/app --strip-components=1
+
+# What CI offers to scripts/auto-update.sh. It leaves out Claude Code and Chrome, which are not ours
+# to hand out.
+FROM scratch AS bundle
+LABEL botdeck.stage=bundle
+COPY --from=build /out/app /app
+COPY --from=confine /botdeck-confine /botdeck-confine
+
+# scripts/build-prebuilt.sh uses only the stages from here on.
+FROM python:3.14-slim-trixie AS browser
+LABEL botdeck.stage=browser
+RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
+COPY deploy/bots/image/fetch-browser.py /fetch-browser.py
+COPY apps/server/src/preview/PreviewBrowser.ts /PreviewBrowser.ts
 # The browser release, size and hash come from the server's own pin, so the two cannot drift.
-RUN python3 deploy/bots/image/fetch-browser.py apps/server/src/preview/PreviewBrowser.ts /out/browser
+RUN python3 /fetch-browser.py /PreviewBrowser.ts /out/browser
 
 FROM node:26.14.0-trixie-slim AS runtime
 ARG CLAUDE_CODE_VERSION=2.1.358
@@ -62,7 +76,7 @@ RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/c
 # Not uid 1000: that is usually the host's own admin account.
 RUN userdel -r node && useradd --uid 10001 --user-group --create-home --home-dir /home/bot --shell /bin/bash bot
 COPY --from=build /out/app /opt/botdeck
-COPY --from=build /out/browser /opt/botdeck-browser
+COPY --from=browser /out/browser /opt/botdeck-browser
 COPY --from=confine /botdeck-confine /usr/local/libexec/botdeck-confine
 COPY deploy/bots/image/entrypoint.sh /usr/local/bin/botdeck-entrypoint
 COPY deploy/bots/image/policy.json /etc/t3code/policy.json

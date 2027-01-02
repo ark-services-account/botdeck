@@ -24,6 +24,50 @@ lock() {
 
 current_image() { [ -f "$ENV_FILE" ] && sed -n 's/^BOTDECK_IMAGE=//p' "$ENV_FILE" | tail -n 1 || true; }
 
+# The files here that run on the host, some of them as root. An automatic update never replaces them.
+host_files_hash() {
+  (cd "$DEPLOY_DIR" && find compose.yaml seccomp.json netguard scripts -type f -print0 \
+    | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+}
+
+# docker_build TAG REVISION DOCKERFILE < CONTEXT.tar
+# The classic builder honours these limits, so a build cannot starve the host. BuildKit ignores them.
+docker_build() {
+  local args=() name cpus="${BOTDECK_BUILD_CPUS:-3}" EXTRA_PACKAGES="${EXTRA_PACKAGES:-}"
+  if [ -z "$EXTRA_PACKAGES" ] && [ -f "$ENV_FILE" ]; then
+    EXTRA_PACKAGES="$(sed -n 's/^BOTDECK_EXTRA_PACKAGES=//p' "$ENV_FILE" | tail -n 1)"
+  fi
+  for name in CLAUDE_CODE_VERSION CODEX_VERSION EXTRA_PACKAGES BUILD_HEAP_MB; do
+    [ -z "${!name:-}" ] || args+=(--build-arg "$name=${!name}")
+  done
+  DOCKER_BUILDKIT=0 nice -n 10 docker build \
+    --memory "${BOTDECK_BUILD_MEMORY:-4g}" --memory-swap "${BOTDECK_BUILD_MEMORY_AND_SWAP:-7g}" \
+    --cpu-period 100000 --cpu-quota "$((cpus * 100000))" --cpu-shares 256 \
+    --label org.opencontainers.image.revision="$2" "${args[@]}" -t "$1" -f "$3" -
+}
+
+# build_with_retries COMMAND [ARG]...
+# The classic builder keeps its unfinished work as untagged images. If something else on the host
+# runs `docker image prune` at that moment, such as an auto-updater, Docker loses a layer. On a busy
+# host that can happen more than once.
+build_with_retries() {
+  local log attempt=1 lost
+  log="$(mktemp)"
+  until "$@" 2>&1 | tee "$log" >&2; do
+    lost="$(tail -n 5 "$log" | grep -iE 'failed to export layer|no such image|layer does not exist' || true)"
+    if [ -z "$lost" ] || [ "$attempt" -ge 4 ]; then
+      rm -f "${log:?}"
+      [ -n "$lost" ] || fail "the build failed"
+      fail "something keeps removing layers during the build. Stop whatever runs docker image prune, then try again"
+    fi
+    attempt=$((attempt + 1))
+    say "Something removed a layer during the build, most likely a docker image prune. Attempt $attempt of 4" >&2
+  done
+  rm -f "${log:?}"
+  # The build stages are several GB. Keep them only when you are working on the image.
+  [ -n "${BOTDECK_KEEP_BUILD_CACHE:-}" ] || docker image prune -f --filter label=botdeck.stage >&2
+}
+
 # set_env NAME [VALUE]: without a value the line goes.
 set_env() {
   local rest=""

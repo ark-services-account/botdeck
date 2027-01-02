@@ -78,6 +78,7 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.botsRoomMessagesSubscribe
   | typeof WS_METHODS.botsVaultSubscribe
   | typeof WS_METHODS.botsConnectorsSubscribe
+  | typeof WS_METHODS.botsHostUpdateSubscribe
   | typeof WS_METHODS.workflowsSubscribe
   | typeof WS_METHODS.workflowsCounts
   | typeof WS_METHODS.serverGetStorageCleanupReport

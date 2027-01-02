@@ -18,6 +18,8 @@ import {
   type ConnectorsKeyInput,
   type ConnectorsSubscribeInput,
   type ConnectorUpdateInput,
+  type HostUpdateSetInput,
+  type HostUpdateSubscribeInput,
   type VaultDeleteInput,
   type VaultImportInput,
   type VaultMailboxConnectInput,
@@ -30,6 +32,7 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
+import * as HostUpdates from "../hostUpdates/HostUpdates.ts";
 import * as BotContributions from "./BotContributions.ts";
 import * as BotMemory from "./BotMemory.ts";
 import * as BotService from "./BotService.ts";
@@ -46,6 +49,7 @@ export const handlers = Effect.gen(function* () {
   const vault = yield* BotVault.BotVault;
   const mailboxes = yield* VaultMailboxes.VaultMailboxes;
   const connectors = yield* BotConnectors.BotConnectors;
+  const hostUpdates = yield* HostUpdates.HostUpdates;
   return {
     [WS_METHODS.botsSubscribe]: (_input: BotsSubscribeInput) => bots.subscribe(),
     [WS_METHODS.botsCreate]: (input: BotCreateInput) => bots.create(input),
@@ -81,6 +85,9 @@ export const handlers = Effect.gen(function* () {
     [WS_METHODS.botsConnectorsReconnect]: (input: ConnectorAccountIdInput) =>
       connectors.reconnect(input),
     [WS_METHODS.botsConnectorsUpdate]: (input: ConnectorUpdateInput) => connectors.update(input),
+    [WS_METHODS.botsHostUpdateSubscribe]: (_input: HostUpdateSubscribeInput) =>
+      hostUpdates.subscribe(),
+    [WS_METHODS.botsHostUpdateSet]: (input: HostUpdateSetInput) => hostUpdates.set(input),
     [WS_METHODS.botsConnectorsDelete]: (input: ConnectorAccountIdInput) => connectors.delete(input),
   };
 });

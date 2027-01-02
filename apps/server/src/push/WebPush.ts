@@ -36,13 +36,22 @@ const MAX_TITLE_LENGTH = 120;
 /** How long a push service keeps a message for a device that is off. */
 const TTL_SECONDS = 24 * 60 * 60;
 
-export type PushReason = "approval" | "question" | "finished" | "failed" | "test";
+export type PushReason =
+  | "approval"
+  | "question"
+  | "finished"
+  | "failed"
+  | "update-failed"
+  | "update-waiting"
+  | "test";
 
 const REASON_TEXT: Record<PushReason, string> = {
   approval: "Needs your approval",
   question: "Has a question for you",
   finished: "Finished",
   failed: "Stopped with an error",
+  "update-failed": "An update was not installed. Open Settings, then About",
+  "update-waiting": "An update has waited a day for your bots to finish",
   test: "Notifications work on this device",
 };
 
@@ -74,11 +83,13 @@ export function pushMessage(note: PushNote): typeof PushMessage.Type {
     body: REASON_TEXT[note.reason],
     tag:
       note.thread === null
-        ? "push-test"
+        ? `push-${note.reason}`
         : threadNotificationTag(note.thread.environmentId, note.thread.threadId),
     path:
       note.thread === null
-        ? "/"
+        ? note.reason === "test"
+          ? "/"
+          : "/settings/about"
         : `/${encodeURIComponent(note.thread.environmentId)}/${encodeURIComponent(note.thread.threadId)}`,
   };
 }

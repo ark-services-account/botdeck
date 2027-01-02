@@ -217,6 +217,7 @@ import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as AuthHttp from "./auth/http.ts";
 import * as OwnerLoginHttp from "./auth/ownerLogin/ownerLoginHttp.ts"; // bots:
 import * as PushHttp from "./push/pushHttp.ts"; // bots:
+import * as HostUpdates from "./hostUpdates/HostUpdates.ts"; // bots:
 import * as ReplayMarkers from "./auth/replayMarkers.ts";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as CodexManagedTokenBroker from "./provider/CodexManagedTokenBroker.ts";
@@ -845,6 +846,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ),
   layerThreadPullRequestWorker,
   KeepAwake.layer,
+  HostUpdates.layer, // bots:
   DelegatedTaskAnalytics.layer,
   Layer.effectDiscard(
     Effect.gen(function* () {

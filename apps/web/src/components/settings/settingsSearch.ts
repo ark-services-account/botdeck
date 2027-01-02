@@ -1172,6 +1172,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("accounts apps integrations microsoft outlook gmail hubspot composio")],
   },
   {
+    id: "automatic-updates",
+    title: msg("Automatic updates"),
+    to: "/settings/about",
+    searchTerms: [msg("update install new version upgrade restart")],
+  },
+  {
     id: "whats-new",
     title: msg("Show what's new after updates"),
     to: "/settings/about",

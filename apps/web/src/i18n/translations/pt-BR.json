@@ -9437,6 +9437,45 @@
   "516ba3b741c07f77": "Entrada de inicialização do terminal inválida",
   "49413c094f376c9d": "Este ambiente não conseguiu informar o uso.",
   "78a3c5c5e2ef4710": "Esta conexão não pode alterar threads nem projetos.",
+  "6c73cb875c00a135": "Não foi possível alterar a atualização",
+  "9202740ac5e49e7f": "Instalar agora? O BotDeck reinicia por cerca de meio minuto. Os bots que estão trabalhando continuam depois, mas é preciso pedir isso a um que espera sua resposta. Um terminal aberto é fechado.",
+  "5fa67eefd179b603": "Instalar atualizações automaticamente",
+  "42b2881057c268e5": ["Preparando a versão ", ["version"], ". Seus bots continuam trabalhando."],
+  "ca3bc7002f0a7fec": [
+    "Instalando a versão ",
+    ["version"],
+    ". O BotDeck reinicia por cerca de meio minuto."
+  ],
+  "b69522c67fc9c8cf": [
+    "A versão ",
+    ["version"],
+    " não foi instalada. A anterior continua funcionando, com seus dados como estavam."
+  ],
+  "a1eba8637c815792": [
+    "A versão ",
+    ["version"],
+    " altera arquivos do próprio computador, então precisa ser instalada lá com update.sh."
+  ],
+  "e8dd06cd212453b0": ["A versão ", ["version"], " está pronta para instalar."],
+  "e057f016c7750efa": [
+    "A versão ",
+    ["version"],
+    " está pronta. Ela espera até que nenhum bot esteja trabalhando ou aguardando sua resposta."
+  ],
+  "4d15bf0507d6d542": [
+    "A versão ",
+    ["version"],
+    " está pronta. Ela é instalada após cinco minutos de calma."
+  ],
+  "6e54b871bb779e70": [
+    "A versão ",
+    ["version"],
+    " está pronta. Ela é instalada após a rotina que está prestes a ser executada."
+  ],
+  "a51b7607dc1f8046": ["A versão ", ["version"], " está prestes a ser instalada."],
+  "b40d0764c867a7e6": "Instalar agora",
+  "f3666e9cc7c9c81f": "Atualizado. Novas versões são instaladas quando nenhum bot está trabalhando.",
+  "327c527c20b3bde5": "Última verificação",
   "0ac5f228235a6d05": [["app"], " versão ", ["version"], ". Ver novidades"],
   "358644e457b3828e": "Atualizar",
   "fa3b3d4b1b2987a2": "Atualizar depois",
@@ -21899,6 +21938,8 @@
   "6f0bb38bb1594c3e": "memória lembranças notas fatos conhecimento markdown pasta",
   "06f28632b1e3ce14": "senha login cartão bancário 2fa código caixa de e-mail importar csv",
   "b9dabb67ae127f37": "contas aplicativos integrações microsoft outlook gmail hubspot composio",
+  "488894c9b68517b1": "Atualizações automáticas",
+  "0cf62a53356c355d": "atualizar atualização instalar nova versão reiniciar",
   "07f30f8ac290a910": "Mostrar novidades após atualizações",
   "b33543ca77b257d3": "versão notas novidades mudanças changelog atualização janela",
   "44d8a71d6a8af6ff": "canal de versões estável latest nightly pré-lançamento",

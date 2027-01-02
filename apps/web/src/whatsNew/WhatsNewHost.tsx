@@ -21,6 +21,7 @@ import {
   checkForUpdate,
   CURRENT_VERSION,
   hideUpdate,
+  reloadIfUnused,
   releasesAfter,
   setWhatsNewOpen,
   useAvailableUpdate,
@@ -30,6 +31,7 @@ import {
 } from "./state";
 
 const CHECK_EVERY_MS = 5 * 60_000;
+const RELOAD_HIDDEN_AFTER_MS = 60_000;
 
 /** Mounted once for the signed-in app: looks for a newer build, and says what changed. */
 export function WhatsNewHost() {
@@ -38,15 +40,23 @@ export function WhatsNewHost() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Asks the server for its build on a timer, on return to the page and on reconnect.
   useEffect(() => {
     if (!connected) return;
-    const check = () => {
-      if (document.visibilityState === "visible") void checkForUpdate();
+    let hiddenSince = document.hidden ? Date.now() : null;
+    const check = async () => {
+      if (!document.hidden) hiddenSince = null;
+      else hiddenSince ??= Date.now();
+      await checkForUpdate();
+      // Nobody sees it happen, and the page is up to date when they come back.
+      if (hiddenSince !== null && Date.now() - hiddenSince > RELOAD_HIDDEN_AFTER_MS) {
+        reloadIfUnused();
+      }
     };
-    check();
-    const timer = setInterval(check, CHECK_EVERY_MS);
-    document.addEventListener("visibilitychange", check);
+    void check();
+    const timer = setInterval(() => void check(), CHECK_EVERY_MS);
+    const onVisibility = () => void check();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [connected]);
   return (

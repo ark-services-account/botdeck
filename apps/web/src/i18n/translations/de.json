@@ -9487,6 +9487,45 @@
   "516ba3b741c07f77": "Ungültige Eingabe zum Starten des Terminals",
   "49413c094f376c9d": "Diese Umgebung konnte keine Nutzung melden.",
   "78a3c5c5e2ef4710": "Diese Verbindung kann keine Threads oder Projekte ändern.",
+  "6c73cb875c00a135": "Das Update konnte nicht geändert werden",
+  "9202740ac5e49e7f": "Jetzt installieren? BotDeck startet etwa eine halbe Minute lang neu. Arbeitende Bots machen danach weiter, aber einen Bot, der auf deine Antwort wartet, musst du dazu auffordern. Ein offenes Terminal wird geschlossen.",
+  "5fa67eefd179b603": "Updates automatisch installieren",
+  "42b2881057c268e5": ["Version ", ["version"], " wird vorbereitet. Deine Bots arbeiten weiter."],
+  "ca3bc7002f0a7fec": [
+    "Version ",
+    ["version"],
+    " wird installiert. BotDeck startet etwa eine halbe Minute lang neu."
+  ],
+  "b69522c67fc9c8cf": [
+    "Version ",
+    ["version"],
+    " wurde nicht installiert. Die vorherige Version läuft weiter, mit deinen Daten wie zuvor."
+  ],
+  "a1eba8637c815792": [
+    "Version ",
+    ["version"],
+    " ändert Dateien auf dem Computer selbst und muss dort mit update.sh installiert werden."
+  ],
+  "e8dd06cd212453b0": ["Version ", ["version"], " kann installiert werden."],
+  "e057f016c7750efa": [
+    "Version ",
+    ["version"],
+    " ist bereit. Sie wartet, bis kein Bot arbeitet oder auf deine Antwort wartet."
+  ],
+  "4d15bf0507d6d542": [
+    "Version ",
+    ["version"],
+    " ist bereit. Sie wird nach fünf ruhigen Minuten installiert."
+  ],
+  "6e54b871bb779e70": [
+    "Version ",
+    ["version"],
+    " ist bereit. Sie wird nach der Routine installiert, die gleich läuft."
+  ],
+  "a51b7607dc1f8046": ["Version ", ["version"], " wird gleich installiert."],
+  "b40d0764c867a7e6": "Jetzt installieren",
+  "f3666e9cc7c9c81f": "Auf dem neuesten Stand. Neue Versionen werden installiert, wenn kein Bot arbeitet.",
+  "327c527c20b3bde5": "Zuletzt geprüft",
   "0ac5f228235a6d05": [["app"], " Version ", ["version"], ". Neuigkeiten ansehen"],
   "358644e457b3828e": "Aktualisieren",
   "fa3b3d4b1b2987a2": "Später aktualisieren",
@@ -21953,6 +21992,8 @@
   "6f0bb38bb1594c3e": "gedächtnis erinnerungen notizen fakten wissen markdown ordner",
   "06f28632b1e3ce14": "passwort anmeldung bankkarte 2fa code postfach import csv",
   "b9dabb67ae127f37": "konten apps integrationen microsoft outlook gmail hubspot composio",
+  "488894c9b68517b1": "Automatische Updates",
+  "0cf62a53356c355d": "update aktualisierung installieren neue version neustart",
   "07f30f8ac290a910": "Neuigkeiten nach Updates anzeigen",
   "b33543ca77b257d3": "version versionshinweise änderungen changelog update popup",
   "44d8a71d6a8af6ff": "release-kanal stabil latest nightly vorabversion",

@@ -112,6 +112,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.botsConnectorsReconnect]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsConnectorsUpdate]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsConnectorsDelete]: AuthOrchestrationOperateScope,
+  [WS_METHODS.botsHostUpdateSet]: AuthSettingsWriteScope,
   [WS_METHODS.homeWidgetsDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.homeWidgetsApplyEdits]: AuthOrchestrationOperateScope,
   [WS_METHODS.scheduledTasksRunNow]: AuthOrchestrationOperateScope,

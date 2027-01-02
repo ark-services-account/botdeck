@@ -9,6 +9,15 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.11",
+    date: "2027-01-02",
+    changes: [
+      "BotDeck can now update itself when no bot is working. It saves your data first and goes back to the version before if something is wrong.",
+      "See what an update is waiting for, install it straight away or switch this off in Settings, under About.",
+      "Pages left open in the background move to the new version by themselves.",
+    ],
+  },
+  {
     version: "1.10",
     date: "2027-01-02",
     changes: [

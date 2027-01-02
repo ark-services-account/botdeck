@@ -1746,6 +1746,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:bots:vault",
       tag: WS_METHODS.botsVaultSubscribe,
     }),
+    hostUpdateLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:bots:host-update",
+      tag: WS_METHODS.botsHostUpdateSubscribe,
+    }),
     connectorsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:bots:connectors",
       tag: WS_METHODS.botsConnectorsSubscribe,
@@ -2177,6 +2181,12 @@ export function createServerEnvironmentAtoms<R, E>(
     stopBotRoom: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:bots:room-stop",
       tag: WS_METHODS.botsRoomStop,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    setHostUpdate: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:bots:host-update-set",
+      tag: WS_METHODS.botsHostUpdateSet,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),
