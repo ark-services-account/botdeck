@@ -45,7 +45,7 @@ export function VaultMailboxForm({ environmentId }: { environmentId: Environment
           <Button
             size="sm"
             variant="outline"
-            render={<Link to="/connectors" onClick={closeBotDialog} />}
+            render={<Link to="/settings/connectors" onClick={closeBotDialog} />}
           >
             <T>Open Connectors</T>
           </Button>

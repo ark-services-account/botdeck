@@ -1,5 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { VaultPage } from "../bots/vault/VaultPage";
-
-export const Route = createFileRoute("/_chat/vault")({ component: VaultPage });
+/** Kept for links from before this page moved into Settings. */
+export const Route = createFileRoute("/_chat/vault")({
+  beforeLoad: () => {
+    throw redirect({ to: "/settings/vault", replace: true });
+  },
+});

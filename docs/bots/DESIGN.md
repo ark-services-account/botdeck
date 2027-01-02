@@ -169,12 +169,13 @@ text the model wrote about it. A compound command only matches `allow` if every 
 
 ## Web (`apps/web/src/bots/`)
 
-- Sidebar: new chat, artifacts, shared brain, vault, connectors, org chart, inbox, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. The footer shows the computer, routines, context and usage.
-- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`. `/org-chart`. `/vault`. `/connectors`.
+- Sidebar: new chat, inbox, artifacts, org chart, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. Behind a team sign-in, a menu at the top switches workspace. Things you set up once, such as the shared brain, vault and connectors, belong in Settings.
+- `/bots`: home with a general composer and templates. `/bots/$botId`: chat. `/rooms/$roomId`. `/inbox`. `/org-chart`. `/settings/brain`, `/settings/vault` and `/settings/connectors`.
 - A bot's chat reuses T3's `ChatView` for its home thread, with a bot header (avatar, name, title,
-  model, status) and a details panel: Brief, Sub-bots, Memory, Routines, Rules, Computer.
+  model, status) and a details panel: the computer, context and subscription use, then Brief, Sub-bots,
+  Memory, Routines and Rules.
 - General chats are supervised threads with a `chat-` id on the shared computer. They have no bot identity. Home can also address a named bot. Coding controls stay out of bot chats: the browser, files and terminal are in the
-  details panel under Computer, and how hard a model thinks is inside the model picker.
+  details panel, and how hard a model thinks is inside the model picker.
 - The look is `apps/web/src/bots/look.css`. It covers only the default look, so a chosen theme wins.
   Keep text at 4.5:1 or better; `look.test.ts` checks it. Bot replies use `--font-reading`, a stack
   of serifs already on the device.

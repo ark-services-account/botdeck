@@ -10,6 +10,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import {
+  BrainIcon, // bots:
+  CableIcon, // bots:
+  VaultIcon, // bots:
   CircleAlertIcon,
   ArchiveIcon,
   FlaskConicalIcon,
@@ -103,6 +106,10 @@ const T3ConnectSidebarAvatar = lazy(() =>
 const SETTINGS_SECTION_ICONS: Readonly<
   Record<SettingsPath, ComponentType<{ className?: string }>>
 > = {
+  // bots:
+  "/settings/brain": BrainIcon,
+  "/settings/vault": VaultIcon,
+  "/settings/connectors": CableIcon,
   "/settings/general": Settings2Icon,
   "/settings/diagnostics": WrenchIcon,
   "/settings/voice": MicIcon,

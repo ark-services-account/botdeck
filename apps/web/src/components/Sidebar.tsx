@@ -115,6 +115,7 @@ import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { BotSidebar, HomeLink, useSidebarSection } from "../bots/BotSidebar";
+import { WorkspaceSwitcher } from "../bots/WorkspaceSwitcher"; // bots:
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
@@ -3765,6 +3766,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               if (showRecentSearches) setSearchHighlightKey(null);
             }}
           >
+            <WorkspaceSwitcher /> {/* bots: */}
             <HomeLink /> {/* bots: */}
             <SidebarThreadHeader
               searchInputRef={threadSearchInputRef}

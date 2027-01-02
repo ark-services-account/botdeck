@@ -9,6 +9,15 @@ export interface Release {
 /** Newest first. The first entry is the version this source builds. */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.10",
+    date: "2027-01-02",
+    changes: [
+      "The sidebar is shorter: New chat, Inbox, Artifacts and Org chart. Shared brain, Vault and Connectors are now in Settings.",
+      "The details panel on the right shows the computer, this chat's context and how much of each subscription is used. Browser, Files and Terminal open from there too.",
+      "If you sign in with a team account, switch between your BotDeck and your workspaces at the top of the sidebar.",
+    ],
+  },
+  {
     version: "1.09",
     date: "2026-12-31",
     changes: [

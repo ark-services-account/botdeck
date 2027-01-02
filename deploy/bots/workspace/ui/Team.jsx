@@ -102,12 +102,30 @@ function Navigation({ context, chat, openChat, start, signOut }) {
           </div>
         </SidebarHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-2">
+          {(data.space || data.computerOwner) && (
+            <select
+              aria-label="Switch workspace"
+              className={selectStyle + " mb-2 w-full"}
+              value={data.space?.id ?? ""}
+              onChange={(e) => {
+                const workspaceId = e.target.value;
+                if (workspaceId === "computer") return location.assign("/bots");
+                run(async () => {
+                  await api("switch", { workspaceId });
+                  await refresh();
+                });
+              }}
+            >
+              {!data.space && <option value="">Choose where to work</option>}
+              {data.computerOwner && <option value="computer">My BotDeck</option>}
+              {data.spaces.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
           <SidebarMenu>
-            {data.computerOwner && (
-              <MenuItem icon={MonitorIcon} action={() => location.assign("/bots")}>
-                My BotDeck
-              </MenuItem>
-            )}
             {ready && (
               <>
                 <MenuItem icon={SquarePenIcon} action={() => start()} active={page === "home"}>
@@ -176,26 +194,6 @@ function Navigation({ context, chat, openChat, start, signOut }) {
           )}
         </div>
         <SidebarFooter>
-          {data.space && (
-            <select
-              aria-label="Workspace"
-              className={selectStyle}
-              value={data.space.id}
-              onChange={(e) => {
-                const workspaceId = e.target.value;
-                run(async () => {
-                  await api("switch", { workspaceId });
-                  await refresh();
-                });
-              }}
-            >
-              {data.spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          )}
           <div className="flex items-center justify-between">
             {ready && (
               <>

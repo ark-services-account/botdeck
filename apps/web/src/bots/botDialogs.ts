@@ -12,7 +12,7 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import type { BotEntry, RoomEntry } from "./state";
 
 export type BotDialogRequest =
-  | { readonly kind: "library"; readonly brain: boolean }
+  | { readonly kind: "artifacts" }
   | { readonly kind: "create-bot"; readonly templateId?: string; readonly manager?: BotEntry }
   | {
       readonly kind: "group";

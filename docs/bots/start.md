@@ -44,7 +44,7 @@ General chats appear under **Recent chats**. Each starts a thread on the shared 
 
 ## Vault
 
-Open **Vault** in the sidebar to save logins and bank cards for your bots. Then ask for the result, such as "sign in to LinkedIn Ads and download last month's report". The bot signs in through BotDeck's browser. It never sees the password or card number, because BotDeck types it in.
+Open **Settings → Vault** to save logins and bank cards for your bots. Then ask for the result, such as "sign in to LinkedIn Ads and download last month's report". The bot signs in through BotDeck's browser. It never sees the password or card number, because BotDeck types it in.
 
 - **Logins.** Enter the website of the sign-in page. The password is only typed there. Choose every bot or only some. Bots sign in without asking, so routines work while you are away. Tick **Ask me first** to approve each sign-in.
 - **Bank cards.** You approve every payment and see the site, the amount and the reason first. The amount is what the bot reports, so check the browser if you are unsure. If you leave the security code out, the bot asks you for it in a private card.
@@ -79,7 +79,7 @@ A login that is already in the Vault only gets its new password. It keeps its bo
 
 ## Connectors
 
-Open **Connectors** in the sidebar to connect your accounts in other apps, such as Microsoft 365, Gmail, HubSpot or Slack. Bots then work in them directly, without the browser. Ask for the result, such as "find the invoices in my work Outlook from last week".
+Open **Settings → Connectors** to connect your accounts in other apps, such as Microsoft 365, Gmail, HubSpot or Slack. Bots then work in them directly, without the browser. Ask for the result, such as "find the invoices in my work Outlook from last week".
 
 BotDeck uses [Composio](https://composio.dev) for this. Composio keeps the sign-ins and passes on what bots read and send.
 
@@ -97,6 +97,16 @@ General chats cannot use connected accounts, only bots can. Disconnecting an acc
 
 To sign in through your own app registration, create an auth config in Composio with a name that starts with `BotDeck`. New sign-ins for that app then use it.
 
+## What a chat is using
+
+Open the details panel at the top right of a chat. It shows the computer the chat runs on, how full the chat's context is, and how much of each subscription you have used and when it resets. In a bot chat or general chat you can also open the browser, files and terminal from there.
+
+When the context fills up, choose **Compact now**, or turn on **Compact at 85%** to have it done for you while the chat is open.
+
+## Switch workspace
+
+If you open BotDeck through a team sign-in, the menu at the top of the sidebar moves between your own BotDeck and each workspace you belong to. It does not appear on a private address, such as a Tailscale one, because nobody is signed in to a team account there.
+
 ## Versions and updates
 
 The version sits beside the name in the sidebar. Click it to read what changed.
@@ -109,7 +119,7 @@ The first time you open this version, BotDeck asks whether to show what's new af
 
 General chat automatically receives the shared memories on its computer, including in existing chats when you next send a message. Private bot memories stay separate. If the list is too long, facts matching your message and recent updates take priority. **Add to chat** still lets you quote a specific fact in a draft.
 
-Open **Shared brain** to view, add, edit or forget shared memories. Changes appear on connected devices. If a memory changed while you were editing it, copy your draft, cancel and review the latest version before saving.
+Open **Settings → Shared brain** to view, add, edit or forget shared memories. Changes appear on connected devices. If a memory changed while you were editing it, copy your draft, cancel and review the latest version before saving.
 
 Chats with a guest link receive no new shared memories while the link is open. Sharing a chat or forgetting a fact does not erase earlier messages or context the model has already received.
 
