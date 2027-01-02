@@ -3,6 +3,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
 import { PushNotificationSettings } from "../../push/PushNotificationSettings"; // bots:
+import { HostUpdateSettings } from "../../whatsNew/HostUpdateSettings"; // bots:
 import { WhatsNewSettings } from "../../whatsNew/WhatsNewSettings"; // bots:
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
@@ -2655,6 +2656,7 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
+        <HostUpdateSettings /> {/* bots: */}
         <WhatsNewSettings /> {/* bots: */}
         {primaryEnvironmentId === null ? null : (
           <SettingsRow

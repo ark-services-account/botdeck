@@ -101,7 +101,34 @@ them. Install Antigravity again if you use it. If a bot has ever run on the olde
 version's secrets as seen: sign out every device, set the owner login again and sign in to your
 providers again.
 
-Updates inside the app are switched off, because they would replace BotDeck with T3 Code.
+The updates T3 Code has inside the app are switched off, because they would replace BotDeck with
+T3 Code.
+
+### Automatic updates
+
+```sh
+deploy/bots/scripts/auto-update.sh --enable
+```
+
+This adds a timer that looks for a new build of `main` every few minutes. It needs `python3` and
+sudo without a password. Each build has passed the project's checks, but nobody reviews it for you:
+whoever can merge to `main` can run code on your computer. Leave this off if you want to read changes
+first.
+
+The new version is downloaded and made ready while your bots work. It goes in when no bot is working
+or waiting for your answer, nothing has run for five minutes and no routine is due within two. The
+switch is the same as in `update.sh`, so your data is saved first and a version that is not healthy
+goes back. A version that failed is not tried again by itself.
+
+**Settings → About** shows what an update is waiting for. You can install it at once there, or pause
+updates. With notifications on, you hear about an update that failed or has waited a day.
+
+Files that run on the host itself, such as `compose.yaml`, the firewall and these scripts, are never
+replaced automatically. When a version changes them, Settings says so and you run `git pull` and
+`update.sh`.
+
+`auto-update.sh --disable` removes the timer. The last run's output is in
+`deploy/bots/.auto-update/last.log` and `journalctl -u botdeck-auto-update`.
 
 ## Back up and restore
 
@@ -131,7 +158,8 @@ Put these in `deploy/bots/.env`, then run `install.sh` again.
 | `BOTDECK_TIMEZONE`               | the host's           | Clock for routines, such as `Europe/London`          |
 
 To give the bots more tools, build with
-`EXTRA_PACKAGES="ffmpeg fonts-noto-cjk" deploy/bots/scripts/install.sh`. Set it again on each update.
+`EXTRA_PACKAGES="ffmpeg fonts-noto-cjk" deploy/bots/scripts/install.sh`. To keep them through
+updates, put `BOTDECK_EXTRA_PACKAGES=ffmpeg fonts-noto-cjk` in `.env`.
 
 ## How it is locked down
 

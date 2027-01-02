@@ -10380,6 +10380,45 @@
   "516ba3b741c07f77": "Nieprawidłowe dane wejściowe uruchomienia terminala",
   "49413c094f376c9d": "To środowisko nie mogło zgłosić użycia.",
   "78a3c5c5e2ef4710": "To połączenie nie może zmieniać wątków ani projektów.",
+  "6c73cb875c00a135": "Nie udało się zmienić aktualizacji",
+  "9202740ac5e49e7f": "Zainstalować teraz? BotDeck uruchomi się ponownie w około pół minuty. Pracujące boty będą potem kontynuować, ale botowi czekającemu na twoją odpowiedź trzeba to powiedzieć. Otwarty terminal zostanie zamknięty.",
+  "5fa67eefd179b603": "Instaluj aktualizacje automatycznie",
+  "42b2881057c268e5": ["Przygotowywanie wersji ", ["version"], ". Twoje boty dalej pracują."],
+  "ca3bc7002f0a7fec": [
+    "Instalowanie wersji ",
+    ["version"],
+    ". BotDeck uruchomi się ponownie w około pół minuty."
+  ],
+  "b69522c67fc9c8cf": [
+    "Wersja ",
+    ["version"],
+    " nie została zainstalowana. Poprzednia nadal działa, z niezmienionymi danymi."
+  ],
+  "a1eba8637c815792": [
+    "Wersja ",
+    ["version"],
+    " zmienia pliki na samym komputerze, więc trzeba ją tam zainstalować za pomocą update.sh."
+  ],
+  "e8dd06cd212453b0": ["Wersja ", ["version"], " jest gotowa do instalacji."],
+  "e057f016c7750efa": [
+    "Wersja ",
+    ["version"],
+    " jest gotowa. Czeka, aż żaden bot nie będzie pracować ani czekać na twoją odpowiedź."
+  ],
+  "4d15bf0507d6d542": [
+    "Wersja ",
+    ["version"],
+    " jest gotowa. Zainstaluje się po pięciu spokojnych minutach."
+  ],
+  "6e54b871bb779e70": [
+    "Wersja ",
+    ["version"],
+    " jest gotowa. Zainstaluje się po rutynie, która zaraz się uruchomi."
+  ],
+  "a51b7607dc1f8046": ["Wersja ", ["version"], " zaraz zostanie zainstalowana."],
+  "b40d0764c867a7e6": "Zainstaluj teraz",
+  "f3666e9cc7c9c81f": "Aktualne. Nowe wersje instalują się, gdy żaden bot nie pracuje.",
+  "327c527c20b3bde5": "Ostatnio sprawdzono",
   "0ac5f228235a6d05": [["app"], ", wersja ", ["version"], ". Zobacz, co nowego"],
   "358644e457b3828e": "Aktualizuj",
   "fa3b3d4b1b2987a2": "Aktualizuj później",
@@ -23406,6 +23445,8 @@
   "6f0bb38bb1594c3e": "pamięć wspomnienia notatki fakty wiedza markdown folder",
   "06f28632b1e3ce14": "hasło logowanie karta bankowa 2fa kod skrzynka import csv",
   "b9dabb67ae127f37": "konta aplikacje integracje microsoft outlook gmail hubspot composio",
+  "488894c9b68517b1": "Automatyczne aktualizacje",
+  "0cf62a53356c355d": "aktualizacja instalacja nowa wersja ponowne uruchomienie",
   "07f30f8ac290a910": "Pokazuj nowości po aktualizacjach",
   "b33543ca77b257d3": "wersja informacje o wydaniu zmiany changelog aktualizacja okienko",
   "44d8a71d6a8af6ff": "kanał wydań stable najnowszy nightly przedpremierowy",

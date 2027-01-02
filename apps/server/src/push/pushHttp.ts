@@ -8,6 +8,7 @@ import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { isSameOriginRequest } from "../auth/ownerLogin/ownerLoginHttp.ts";
+import * as HostUpdatePush from "./HostUpdatePush.ts";
 import * as ThreadPush from "./ThreadPush.ts";
 import * as WebPush from "./WebPush.ts";
 
@@ -130,6 +131,6 @@ const layerRoutes = HttpRouter.use(
 );
 
 /** The routes and the watcher on one `WebPush`. */
-export const layer = Layer.mergeAll(layerRoutes, ThreadPush.layer).pipe(
+export const layer = Layer.mergeAll(layerRoutes, ThreadPush.layer, HostUpdatePush.layer).pipe(
   Layer.provide(WebPush.layer),
 );

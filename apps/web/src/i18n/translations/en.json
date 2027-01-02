@@ -9255,6 +9255,41 @@
   "516ba3b741c07f77": "Invalid terminal launch input",
   "49413c094f376c9d": "This environment could not report usage.",
   "78a3c5c5e2ef4710": "This connection cannot change threads or projects.",
+  "6c73cb875c00a135": "Could not change the update",
+  "9202740ac5e49e7f": "Install it now? BotDeck restarts for about half a minute. Bots that are working carry on afterwards, but one that waits for your answer has to be told to. An open terminal closes.",
+  "5fa67eefd179b603": "Install updates automatically",
+  "42b2881057c268e5": ["Getting version ", ["version"], " ready. Your bots keep working."],
+  "ca3bc7002f0a7fec": [
+    "Installing version ",
+    ["version"],
+    ". BotDeck restarts for about half a minute."
+  ],
+  "b69522c67fc9c8cf": [
+    "Version ",
+    ["version"],
+    " was not installed. The version before it still runs, with your data as it was."
+  ],
+  "a1eba8637c815792": [
+    "Version ",
+    ["version"],
+    " changes files on the computer itself, so it has to be installed there with update.sh."
+  ],
+  "e8dd06cd212453b0": ["Version ", ["version"], " is ready to install."],
+  "e057f016c7750efa": [
+    "Version ",
+    ["version"],
+    " is ready. It waits until no bot is working or waiting for your answer."
+  ],
+  "4d15bf0507d6d542": ["Version ", ["version"], " is ready. It goes in after five quiet minutes."],
+  "6e54b871bb779e70": [
+    "Version ",
+    ["version"],
+    " is ready. It goes in after the routine that is about to run."
+  ],
+  "a51b7607dc1f8046": ["Version ", ["version"], " is about to be installed."],
+  "b40d0764c867a7e6": "Install now",
+  "f3666e9cc7c9c81f": "Up to date. New versions go in when no bot is working.",
+  "327c527c20b3bde5": "Last checked",
   "0ac5f228235a6d05": [["app"], " version ", ["version"], ". See what's new"],
   "358644e457b3828e": "Update",
   "fa3b3d4b1b2987a2": "Update later",
@@ -21609,6 +21644,8 @@
   "6f0bb38bb1594c3e": "memory memories notes facts knowledge markdown folder",
   "06f28632b1e3ce14": "password login bank card 2fa code mailbox import csv",
   "b9dabb67ae127f37": "accounts apps integrations microsoft outlook gmail hubspot composio",
+  "488894c9b68517b1": "Automatic updates",
+  "0cf62a53356c355d": "update install new version upgrade restart",
   "07f30f8ac290a910": "Show what's new after updates",
   "b33543ca77b257d3": "version release notes changelog update popup",
   "44d8a71d6a8af6ff": "release channel stable latest nightly prerelease",

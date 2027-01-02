@@ -9353,6 +9353,45 @@
   "516ba3b741c07f77": "Ogiltig indata för terminalstart",
   "49413c094f376c9d": "Den här miljön kunde inte rapportera användning.",
   "78a3c5c5e2ef4710": "Den här anslutningen kan inte ändra trådar eller projekt.",
+  "6c73cb875c00a135": "Det gick inte att ändra uppdateringen",
+  "9202740ac5e49e7f": "Installera nu? BotDeck startar om i ungefär en halv minut. Bottar som arbetar fortsätter efteråt, men en som väntar på ditt svar måste få veta det. En öppen terminal stängs.",
+  "5fa67eefd179b603": "Installera uppdateringar automatiskt",
+  "42b2881057c268e5": ["Förbereder version ", ["version"], ". Dina bottar fortsätter arbeta."],
+  "ca3bc7002f0a7fec": [
+    "Installerar version ",
+    ["version"],
+    ". BotDeck startar om i ungefär en halv minut."
+  ],
+  "b69522c67fc9c8cf": [
+    "Version ",
+    ["version"],
+    " installerades inte. Den tidigare versionen körs fortfarande, med dina data som de var."
+  ],
+  "a1eba8637c815792": [
+    "Version ",
+    ["version"],
+    " ändrar filer på själva datorn och måste installeras där med update.sh."
+  ],
+  "e8dd06cd212453b0": ["Version ", ["version"], " är redo att installeras."],
+  "e057f016c7750efa": [
+    "Version ",
+    ["version"],
+    " är redo. Den väntar tills ingen bot arbetar eller väntar på ditt svar."
+  ],
+  "4d15bf0507d6d542": [
+    "Version ",
+    ["version"],
+    " är redo. Den installeras efter fem lugna minuter."
+  ],
+  "6e54b871bb779e70": [
+    "Version ",
+    ["version"],
+    " är redo. Den installeras efter rutinen som strax ska köras."
+  ],
+  "a51b7607dc1f8046": ["Version ", ["version"], " installeras strax."],
+  "b40d0764c867a7e6": "Installera nu",
+  "f3666e9cc7c9c81f": "Uppdaterad. Nya versioner installeras när ingen bot arbetar.",
+  "327c527c20b3bde5": "Senast kontrollerad",
   "0ac5f228235a6d05": [["app"], " version ", ["version"], ". Se nyheter"],
   "358644e457b3828e": "Uppdatera",
   "fa3b3d4b1b2987a2": "Uppdatera senare",
@@ -21757,6 +21796,8 @@
   "6f0bb38bb1594c3e": "minne minnen anteckningar fakta kunskap markdown mapp",
   "06f28632b1e3ce14": "lösenord inloggning bankkort 2fa kod brevlåda importera csv",
   "b9dabb67ae127f37": "konton appar integrationer microsoft outlook gmail hubspot composio",
+  "488894c9b68517b1": "Automatiska uppdateringar",
+  "0cf62a53356c355d": "uppdatera uppdatering installera ny version omstart",
   "07f30f8ac290a910": "Visa nyheter efter uppdateringar",
   "b33543ca77b257d3": "version versionsinformation ändringar changelog uppdatering popup",
   "44d8a71d6a8af6ff": "versionskanal stabil latest nightly förhandsversion",

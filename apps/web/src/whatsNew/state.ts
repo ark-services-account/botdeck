@@ -80,6 +80,23 @@ export async function checkForUpdate(): Promise<void> {
   }
 }
 
+/** Loads the new version, unless that could lose something half done. */
+export function reloadIfUnused(): void {
+  if (appAtomRegistry.get(updateAtom) === null) return;
+  const open = document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]');
+  const typed = Array.from(
+    document.querySelectorAll<HTMLElement>("textarea, input, [contenteditable='true']"),
+  ).some((field) =>
+    field instanceof HTMLInputElement
+      ? !["checkbox", "radio", "button", "range", "hidden"].includes(field.type) &&
+        field.value !== ""
+      : field instanceof HTMLTextAreaElement
+        ? field.value !== ""
+        : field.textContent.trim() !== "",
+  );
+  if (open === null && !typed) window.location.reload();
+}
+
 const Preference = Schema.Struct({
   /** Null until the person has answered. */
   show: Schema.NullOr(Schema.Boolean),

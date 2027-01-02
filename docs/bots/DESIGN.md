@@ -167,6 +167,21 @@ When a bot's run asks for approval, `ask` rules leave it for the person; else a 
 `allow` rule answers it once and records activity. Match on the real command or tool name, never on
 text the model wrote about it. A compound command only matches `allow` if every part does.
 
+### Updates
+
+The container cannot replace itself, and giving it the Docker socket would hand a hostile bot the
+host. So a timer on the host installs updates, and the server only says when.
+
+- **Two files.** They talk through `userdata/host-update`, which bots cannot reach. The host writes
+  what is on offer, the server writes which version may go in. The host reads that as data and never
+  runs any of it.
+- **The answer expires.** The server renews it every few seconds. A server that hangs or is too old to
+  know about updates therefore never lets one in.
+- **Short waits.** A bot's routine may run every 15 minutes, so the quiet time and the gap before a
+  routine together have to stay well below that, or an update never gets in.
+- **The host's own files stay.** `compose.yaml`, the firewall and the scripts run on the host, some as
+  root. A build that changes them waits for a person.
+
 ## Web (`apps/web/src/bots/`)
 
 - Sidebar: new chat, inbox, artifacts, org chart, recent general chats, bots (groups, with sub-bots folded under their lead), rooms and collapsible coding projects. Behind a team sign-in, a menu at the top switches workspace. Things you set up once, such as the shared brain, vault and connectors, belong in Settings.

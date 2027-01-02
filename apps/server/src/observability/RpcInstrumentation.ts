@@ -157,6 +157,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.botsConnectorsReconnect]: "bots",
   [WS_METHODS.botsConnectorsUpdate]: "bots",
   [WS_METHODS.botsConnectorsDelete]: "bots",
+  [WS_METHODS.botsHostUpdateSubscribe]: "bots",
+  [WS_METHODS.botsHostUpdateSet]: "bots",
   [WS_METHODS.homeWidgetsSubscribe]: "homeWidgets",
   [WS_METHODS.homeWidgetsDelete]: "homeWidgets",
   [WS_METHODS.homeWidgetsApplyEdits]: "homeWidgets",

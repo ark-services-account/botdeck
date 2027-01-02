@@ -147,6 +147,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.botsSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.botsMemorySubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.botsRoomMessagesSubscribe]: AuthOrchestrationReadScope,
+  [WS_METHODS.botsHostUpdateSubscribe]: AuthOrchestrationReadScope,
   // bots: names the person's accounts, which a read-only guest has no business with.
   [WS_METHODS.botsVaultSubscribe]: AuthOrchestrationOperateScope,
   [WS_METHODS.botsConnectorsSubscribe]: AuthOrchestrationOperateScope,

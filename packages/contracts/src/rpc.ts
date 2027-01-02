@@ -555,6 +555,7 @@ import {
   ConnectorsSubscribeInput,
   ConnectorUpdateInput,
 } from "./botConnectors.ts";
+import { HostUpdateSetInput, HostUpdateState, HostUpdateSubscribeInput } from "./hostUpdates.ts"; // bots:
 import {
   SecretRequestAnswerInput,
   SecretRequestError,
@@ -798,6 +799,8 @@ export const WS_METHODS = {
   botsConnectorsReconnect: "bots.connectors.reconnect",
   botsConnectorsUpdate: "bots.connectors.update",
   botsConnectorsDelete: "bots.connectors.delete",
+  botsHostUpdateSubscribe: "bots.hostUpdate.subscribe",
+  botsHostUpdateSet: "bots.hostUpdate.set",
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
@@ -2905,6 +2908,19 @@ const WsBotsVaultMicrosoftFinishRpc = Rpc.make(WS_METHODS.botsVaultMicrosoftFini
   error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
 });
 
+const WsBotsHostUpdateSubscribeRpc = Rpc.make(WS_METHODS.botsHostUpdateSubscribe, {
+  payload: HostUpdateSubscribeInput,
+  success: HostUpdateState,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsBotsHostUpdateSetRpc = Rpc.make(WS_METHODS.botsHostUpdateSet, {
+  payload: HostUpdateSetInput,
+  success: BotsAck,
+  error: Schema.Union([BotsError, EnvironmentAuthorizationError]),
+});
+
 const WsBotsConnectorsSubscribeRpc = Rpc.make(WS_METHODS.botsConnectorsSubscribe, {
   payload: ConnectorsSubscribeInput,
   success: ConnectorsSnapshot,
@@ -3162,6 +3178,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsBotsConnectorsReconnectRpc,
   WsBotsConnectorsUpdateRpc,
   WsBotsConnectorsDeleteRpc,
+  WsBotsHostUpdateSubscribeRpc,
+  WsBotsHostUpdateSetRpc,
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,
