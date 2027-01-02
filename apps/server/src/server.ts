@@ -816,7 +816,6 @@ const layerServerRestart = Layer.effect(
 const layerBotKnowledge = Layer.mergeAll(
   BotIdentity.layer,
   BotMemory.layer,
-  HostUpdates.layer,
   VaultMailboxes.layer.pipe(
     Layer.provideMerge(BotVault.layer),
     Layer.provideMerge(BotConnectors.layer),
@@ -847,6 +846,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ),
   layerThreadPullRequestWorker,
   KeepAwake.layer,
+  HostUpdates.layer, // bots:
   DelegatedTaskAnalytics.layer,
   Layer.effectDiscard(
     Effect.gen(function* () {
